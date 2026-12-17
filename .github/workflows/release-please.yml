@@ -79,7 +79,9 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Render the formula
-        run: packaging/homebrew/render-formula.sh "${{ needs.release-please.outputs.tag_name }}" > "$RUNNER_TEMP/sdlc-skills.rb"
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: packaging/homebrew/render-formula.sh "$TAG" > "$RUNNER_TEMP/sdlc-skills.rb"
 
       # v4.4.0
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

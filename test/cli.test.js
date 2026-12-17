@@ -203,3 +203,39 @@ test("list shows every agent", () => {
   assert.equal(r.status, 0, r.stderr);
   for (const id of ["claude", "antigravity", "codex", "opencode", "pi", "qwen", "kilocode"]) assert.match(r.stdout, new RegExp(`^${id}\\b`, "m"));
 });
+
+// A copy of the package at a Homebrew-like path, without the skills (help needs none).
+function brewCopy() {
+  const root = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sdlc-skills-brew-")), "Cellar", "sdlc-skills", "1.0.0", "libexec");
+  fs.mkdirSync(path.join(root, "cli"), { recursive: true });
+  fs.copyFileSync(CLI, path.join(root, "cli", "sdlc-skills.js"));
+  fs.copyFileSync(path.join(ROOT, "package.json"), path.join(root, "package.json"));
+  return path.join(root, "cli", "sdlc-skills.js");
+}
+
+test("help shows npx for any launcher but Homebrew", () => {
+  for (const npm_command of ["exec", undefined]) {
+    const env = { ...process.env, npm_command };
+    if (npm_command === undefined) delete env.npm_command;
+    const out = execFileSync(process.execPath, [CLI, "--help"], { encoding: "utf8", env });
+    assert.match(out, /^  npx sdlc-skills install /m);
+    assert.match(out, /^  npx sdlc-skills@latest update /m);
+    assert.doesNotMatch(out, /brew upgrade/);
+  }
+});
+
+test("help shows the bare command when installed by Homebrew", () => {
+  const out = execFileSync(process.execPath, [brewCopy(), "--help"], { encoding: "utf8" });
+  assert.match(out, /^  sdlc-skills install /m);
+  assert.match(out, /^  sdlc-skills update /m);
+  assert.match(out, /brew upgrade sdlc-skills/);
+  assert.doesNotMatch(out, /npx/);
+});
+
+test("not-installed hint names the command for the launcher", () => {
+  const { run } = sandbox();
+  assert.match(run("update").stderr, /Run: npx sdlc-skills install/);
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "sdlc-skills-proj-"));
+  const r = spawnSync(process.execPath, [brewCopy(), "update"], { cwd, encoding: "utf8" });
+  assert.match(r.stderr, /Run: sdlc-skills install\b/);
+});

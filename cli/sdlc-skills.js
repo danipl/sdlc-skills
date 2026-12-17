@@ -76,18 +76,19 @@ const AGENTS = {
   },
 };
 
-// How the user runs this tool: through npx, or as an installed command
-// (Homebrew, npm install -g). Help and hints show the same form back.
-const VIA_NPX = process.env.npm_command === "exec";
-const CMD = VIA_NPX ? "npx sdlc-skills" : "sdlc-skills";
-const UPDATE_CMD = VIA_NPX ? "npx sdlc-skills@latest update" : "sdlc-skills update";
+// Help and hints show `sdlc-skills` only when this runs from a Homebrew
+// install, where that command is on the PATH. Every other launcher (npx,
+// pnpm dlx, yarn dlx, bunx, a clone) gets `npx sdlc-skills`, which works everywhere.
+const VIA_BREW = /[\\/]Cellar[\\/]sdlc-skills[\\/]/.test(PKG_ROOT);
+const CMD = VIA_BREW ? "sdlc-skills" : "npx sdlc-skills";
+const UPDATE_CMD = VIA_BREW ? "sdlc-skills update" : "npx sdlc-skills@latest update";
 
 const HELP = `sdlc-skills ${PKG.version}: install the sdlc skills for your coding agents.
 
 Usage:
   ${CMD} install   [--agent <ids>] [--global] [--dir <path>] [--force] [--dry-run]
   ${UPDATE_CMD} [--global] [--dir <path>] [--dry-run]
-                  (updates the current project; pass --global or --dir to update those)${VIA_NPX ? "" : "\n                  (get the new version first: brew upgrade sdlc-skills, or npm install -g sdlc-skills)"}
+                  (updates the current project; pass --global or --dir to update those)${VIA_BREW ? "\n                  (get the new version first: brew upgrade sdlc-skills)" : ""}
   ${CMD} uninstall [--agent <ids>] [--global] [--dir <path>] [--dry-run]
   ${CMD} list      [--global]
 
