@@ -4,12 +4,14 @@
 Usage:
   design_check.py design FILE [--blast-radius done]   the "## Design Review" part of a design.md
   design_check.py report FILE                          the "## 4. Design Review" section of a kickoff report
+  design_check.py proposal FILE DESIGN.md...           an epic proposal against the design.md of each subtask
 
 "design" checks the fixed sections, their tables, the interface code blocks, SOLID results, reuse
 decisions, and the blast radius block. With "--blast-radius done" (the user chose the analysis), the
 blast radius result table is required.
 "report" checks the summary section of the chat report and that a recommended blast radius is offered
 as an option at the approval stop.
+"proposal" checks that an epic proposal offers a "Blast radius" option when any design.md recommends one.
 
 Prints one line per problem: "ERROR <line>: <message>" or "WARN <line>: <message>".
 Last line: "RESULT PASS" or "RESULT FAIL" (exit 1 on FAIL). Warnings do not fail.
@@ -67,7 +69,7 @@ class Checker:
 def find_heading(lines, pattern, start=0, end=None):
     end = len(lines) if end is None else end
     for i in range(start, end):
-        if re.match(pattern, lines[i]):
+        if re.match(pattern, lines[i]) and not in_fence(lines, i):
             return i
     return None
 
@@ -81,13 +83,21 @@ def block_end(lines, start, level):
     return len(lines)
 
 
+_FENCE_MASKS = {}
+
+
 def in_fence(lines, idx):
-    fence = None
-    for i in range(idx):
-        m = re.match(r"^\s*(```+|~~~+)", lines[i])
-        if m:
-            fence = None if fence and lines[i].strip().startswith(fence) else (fence or m.group(1))
-    return fence is not None
+    """True when line idx is inside a code fence. The mask is built once per list of lines."""
+    mask = _FENCE_MASKS.get(id(lines))
+    if mask is None or len(mask) != len(lines):
+        mask, fence = [], None
+        for line in lines:
+            mask.append(fence is not None)
+            m = re.match(r"^\s*(```+|~~~+)", line)
+            if m:
+                fence = None if fence and line.strip().startswith(fence) else (fence or m.group(1))
+        _FENCE_MASKS[id(lines)] = mask
+    return mask[idx]
 
 
 def content(lines, start, end):
@@ -119,7 +129,9 @@ def tables(lines, start, end):
 
 
 def cells(line):
-    return [c.strip() for c in line.strip().strip("|").split("|")]
+    """Split a table row on unescaped pipes; an escaped pipe (\\|) stays inside its cell."""
+    inner = re.sub(r"^\||(?<!\\)\|$", "", line.strip())
+    return [c.strip() for c in re.split(r"(?<!\\)\|", inner)]
 
 
 def fences(lines, start, end):
@@ -200,7 +212,7 @@ def check_interfaces(c, start, end):
     heads = {}
     for i in range(start, end):
         m = re.match(r"^####\s+`([^`]+)`\s+\((new|changed|new implementation)\)\s*$", c.lines[i], re.I)
-        if m:
+        if m and not in_fence(c.lines, i):
             heads[m.group(1)] = (i, m.group(2).lower())
     for n, name, status in names:
         if name not in heads:
@@ -360,16 +372,41 @@ def check_report(lines):
     return c.finish()
 
 
+def check_proposal(lines, designs):
+    c = Checker(lines)
+    offered = any(re.match(r"^\d+\.\s+\*\*Blast radius\*\*", l) for l in lines)
+    for path, design in designs:
+        if any(l.strip().startswith("Not run — recommended:") for l in design):
+            if not offered:
+                c.err(1, "%s recommends a blast radius: the proposal needs a numbered '**Blast radius**' option" % path)
+    return c.finish()
+
+
+def read(path):
+    if path == "-":
+        return sys.stdin.read().splitlines()
+    with open(path, encoding="utf-8") as fh:
+        return fh.read().splitlines()
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["design", "report"])
+    ap.add_argument("mode", choices=["design", "report", "proposal"])
     ap.add_argument("file")
+    ap.add_argument("designs", nargs="*", help="proposal mode: the design.md of each subtask")
     ap.add_argument("--blast-radius", choices=["done"], help="the user chose the blast radius analysis")
     args = ap.parse_args()
-    text = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8").read()
-    lines = text.splitlines()
+    try:
+        lines = read(args.file)
+        designs = [(p, read(p)) for p in args.designs]
+    except OSError as exc:
+        print("ERROR 1: cannot read %s (%s)" % (exc.filename or args.file, exc.strerror or exc))
+        print("RESULT FAIL")
+        return 1
     if args.mode == "design":
         return check_design(lines, args.blast_radius == "done")
+    if args.mode == "proposal":
+        return check_proposal(lines, designs)
     return check_report(lines)
 
 

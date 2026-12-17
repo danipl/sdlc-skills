@@ -249,11 +249,11 @@ openspec instructions <artifact-id> --change "<change>" --json
    scope, every requirement has a WHEN/THEN scenario, tasks are small and ordered by layer, and every
    task includes its verification.
 3. **Design check:** `python3 -I <config>/scripts/design_check.py design openspec/changes/<change>/design.md`
-   (add `--blast-radius done` once the user chose the blast radius), and `output_lint.py --kind
+   (`$SCRATCH/<id>-plan.md` when OpenSpec is disabled; add `--blast-radius done` once the user chose the blast radius), and `output_lint.py --kind
    artifact` on `design.md`. Section 5 of [`design-review.md`](../sdlc-config/references/design-review.md) lists what fails.
 
 If any check fails:
-- Fix format and structure problems yourself, then run both checks again.
+- Fix format and structure problems yourself, then run all three checks again.
 - If a fix would change scope, behavior, or a confirmed decision, do not guess: add it to Open
   Questions (`design.md` and report section 7) as a Decision Brief, and leave it for the user.
 - Stop after 3 rounds that still fail. Report the remaining errors (`Validation: FAIL`) and recommend
@@ -419,7 +419,7 @@ Triggered by **Proceed**, in this session or in a new one (Phase 0 routes a new 
    git diff <plan-commit> -- openspec/changes/<change>/
    ```
    If they did, the edited files are the plan. Mention the edits in one line.
-3. **Validation loop (after approval):** run the two checks of Phase 4.3.
+3. **Validation loop (after approval):** run the three checks of Phase 4.3.
    - **Pass:** go to step 4 at once. Do not ask again.
    - **Fail:** fix format and structure problems yourself and run the checks again. If a fix would
      change scope, behavior, or a confirmed decision, ask the user one question at a time, each with a

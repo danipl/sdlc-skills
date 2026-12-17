@@ -154,7 +154,7 @@ autonomy:
   # false (default): skills stop at every gate. The user can override it in the chat for the current task.
   auto_mode: false
   # Per-gate override: ask | auto. Gates: decision, ticket.create, ticket.update, plan.approve,
-  # feedback.apply, review.post, manual_test, land, release.publish.
+  # design.blast_radius, feedback.apply, review.post, manual_test, land, release.publish.
   gates: {}                               # e.g. { land: ask, release.publish: ask }
   # Decisions in these categories always stop, even in auto mode. Default: all of them.
   critical: [scope_change, confirmed_decision, security, invariant, data_loss, breaking_change,

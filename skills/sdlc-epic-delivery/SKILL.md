@@ -167,7 +167,7 @@ For each open subtask, following `openspec-propose` (or the CLI steps in
    subtask (`skip_specs: true`) still gets `proposal.md`, `design.md`, and `tasks.md`, only without
    delta specs. `design.md` includes the `## Design Review` of [`design-review.md`](../sdlc-config/references/design-review.md) (or `N/A — reason`).
 3. **Validate** with `openspec validate <change> --strict`, the project rules, and the design check
-   (`design_check.py design <change>/design.md`, [`design-review.md`](../sdlc-config/references/design-review.md) section 5). For a `skip_specs`
+   (`design_check.py design openspec/changes/<change>/design.md`, [`design-review.md`](../sdlc-config/references/design-review.md) section 5). For a `skip_specs`
    change, `--strict` reports "no deltas": that error is expected; check the project rules by hand.
 4. **Commit** the change on the ticket branch (`{{repo.commit_pattern}}`, summary
    `Add OpenSpec change`). Do not write application code yet.
@@ -224,7 +224,9 @@ the first wave runs, because later waves need the earlier ones merged).
 - **The user chooses Blast radius:** run it for each subtask named ([`design-review.md`](../sdlc-config/references/design-review.md) section 4), run the design check
   with `--blast-radius done`, amend the commit, and show the report again. Blast radius never starts
   the implementation.
-- **Check the proposal before sending it:** `output_lint.py --kind report` on the report file.
+- **Check the proposal before sending it:** `output_lint.py --kind report` on the report file, and
+  `design_check.py proposal <report file> openspec/changes/<change>/design.md ...` with the change of every subtask (it fails
+  when a subtask recommends a blast radius and the proposal has no `**Blast radius**` option).
 - **Auto mode:** a blast radius trigger runs the analysis first (gate `design.blast_radius`). When every change validated and no decision is critical, write
   `Auto: plan.approve → Accept — <reason>`, show the report, and continue.
 - **The user accepts:** set the epic's stage to `in_progress` and go to Phase 4. Do not ask again

@@ -226,3 +226,28 @@ class DesignCheckTest(RepoTestCase):
     def test_report_blast_radius_value(self):
         self.assertFail("report", REPORT.replace("- **Blast radius:** Recommended:", "- **Blast radius:** Maybe:"),
                         "Blast radius must be")
+
+    def test_escaped_pipe_stays_in_cell(self):
+        text = DESIGN.replace("| `OrderService.place` |\n| `OrderRepo.save`", "| `Foo \\| Bar` |\n| `OrderRepo.save`")
+        self.assertIn("Foo \\| Bar", text)
+        self.assertPass("design", text)
+
+    def test_missing_file_fails_cleanly(self):
+        code, out = self.run_script(SCRIPT, "design", os.path.join(self.repo, "missing.md"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("ERROR 1: cannot read", out)
+        self.assertNotIn("Traceback", out)
+
+    def test_heading_inside_fence_is_ignored(self):
+        text = DESIGN.replace("## Design Review\n", "## Design Review\n\n```markdown\n### Reuse\n```\n", 1)
+        self.assertPass("design", text)
+
+    def test_proposal_needs_blast_radius_option(self):
+        design = os.path.join(self.repo, "design.md")
+        with open(design, "w", encoding="utf-8") as fh:
+            fh.write(DESIGN)
+        report = "1. **Accept** — start.\n2. **Suggest changes** — edit.\n"
+        code, out = self.check("proposal", report, design)
+        self.assertEqual(code, 1, out)
+        self.assertIn("needs a numbered '**Blast radius**' option", out)
+        self.assertPass("proposal", report + "3. **Blast radius** — analyze.\n", design)
