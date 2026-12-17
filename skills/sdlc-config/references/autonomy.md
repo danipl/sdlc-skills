@@ -86,6 +86,9 @@ Never split a critical decision into small non-critical steps to avoid the stop.
 - The verification gate, OpenSpec validation, the quality gates, and every read-back check.
 - Stops for failures: a check still failing after 3 fix rounds, a rejected push, a missing tool.
 - In `sdlc-manual-test`, the developer's answer to each check (only the developer can say it passed).
+- Before creating a PR, the question **ready for review or draft** (`integration.md`, "Ready or
+  draft"). Auto mode may pass gate `land`, but it still stops here once, unless the user's own words
+  already gave the answer.
 
 ## 5. Record every automatic decision
 

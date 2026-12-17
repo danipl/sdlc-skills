@@ -11,7 +11,7 @@ The skills name an **operation** from the table below. GitLab calls a pull reque
 | `pr-list <words>` | `gh pr list --repo R --state all --search "<words>" --json number,title,state,headRefName,url` | `glab mr list --repo R --all --search "<words>" --output json` |
 | `pr-view` | `gh pr view <pr> --repo R --json number,title,body,state,headRefName,mergedAt,url` | `glab mr view <pr> --repo R --output json` |
 | `pr-comments` | `gh pr view <pr> --repo R --comments` and `gh api repos/R/pulls/<pr>/comments` (line comments) | `glab mr view <pr> --repo R --comments` |
-| `pr-create` | `gh pr create --repo R --base {{repo.default_branch}} --head <branch> --title "<t>" --body-file <file>` | `glab mr create --repo R --target-branch {{repo.default_branch}} --source-branch <branch> --title "<t>" --description "$(cat <file>)" --yes` |
+| `pr-create` | `gh pr create --repo R --base {{repo.default_branch}} --head <branch> --title "<t>" --body-file <file> [--draft]` | `glab mr create --repo R --target-branch {{repo.default_branch}} --source-branch <branch> --title "<t>" --description "$(cat <file>)" [--draft] --yes` |
 | `pr-checks` | `gh pr checks <pr> --repo R [--watch]` | `glab ci status --repo R --branch <branch>` (or `glab ci view`) |
 | `pr-review <verdict>` | `gh pr review <pr> --repo R --approve \| --request-changes \| --comment --body-file <file>` | approve: `glab mr approve <pr> --repo R`; request changes / comment: `glab mr note <pr> --repo R --message "$(cat <file>)"` |
 | `pr-comment` | `gh pr comment <pr> --repo R --body-file <file>` | `glab mr note <pr> --repo R --message "$(cat <file>)"` |

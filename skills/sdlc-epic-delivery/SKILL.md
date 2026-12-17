@@ -244,9 +244,12 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    `integration.md`:
    - **`direct`:** archive the change, squash-commit onto the up-to-date default branch, push, close
      the ticket.
-   - **`pr`:** archive the change on the branch, push the branch, create the PR, wait for its checks
-     (code host `pr-checks`), then merge it (`integration.md` "Land"). The Phase 3 acceptance
-     covers this merge. If the merge is blocked by required reviews, stop landing, finish the other
+   - **`pr`:** before the first PR of the run, ask once **ready for review or draft**
+     (`integration.md`, "Ready or draft"; auto mode still asks). Then for each subtask: archive the
+     change on the branch, push the branch, create the PR (draft or ready, as answered), wait for
+     its checks (code host `pr-checks`), then merge it (`integration.md` "Land"). The Phase 3
+     acceptance covers this merge. A **draft** PR is not merged: leave it open and list it in the
+     report as waiting to be marked ready. If the merge is blocked by required reviews, stop landing, finish the other
      work that does not depend on it, and list the waiting PRs in the report.
    - For a parallel worker's branch: check out its branch here, review the diff against `design.md`
      and the DoD, run the verification gate on top of the current `<BASE>`, then land it.
