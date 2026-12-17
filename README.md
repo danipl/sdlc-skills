@@ -86,15 +86,21 @@ These skills give every session the same process:
 
 ## Quick start
 
-**1. Install the skills.** Run the installer with Node.js 18 or later. It copies every skill into
-the folder your agent reads, for all your projects:
+**1. Install the skills.** Run the installer with Node.js 18 or later, in the root folder of your
+project. It copies every skill into the folder your agent reads, for this project only:
 
 ```bash
 npx sdlc-skills install
 ```
 
+To install for all your projects, in your home folder, add `--global`:
+
+```bash
+npx sdlc-skills install --global
+```
+
 With no `--agent`, it installs for every supported agent it finds on this machine. See
-[Install](#install) for one agent, one project, updates, and other ways to install.
+[Install](#install) for one agent, updates, and other ways to install.
 
 **2. Configure the project.** Open your agent in the project and say:
 
@@ -128,19 +134,21 @@ OpenSpec plan, and stops for your approval. Say `Proceed PROJ-12` to build it.
 `npx sdlc-skills` copies the skills into the skills folder of each agent. Keep all skills in one
 folder: they share files through `sdlc-config`, and the installer always installs them together.
 
-| Agent | `--agent` | Global folder (default) | Project folder (`--project`) |
+| Agent | `--agent` | Project folder (default) | Global folder (`--global`) |
 | :--- | :--- | :--- | :--- |
-| Claude Code | `claude` | `~/.claude/skills` | `.claude/skills` |
-| Antigravity | `antigravity` | `~/.gemini/config/skills` | `.agents/skills` |
-| Codex | `codex` | `~/.agents/skills` | `.agents/skills` |
-| OpenCode | `opencode` | `~/.agents/skills` | `.agents/skills` |
-| Pi | `pi` | `~/.agents/skills` | `.agents/skills` |
-| Qwen Code | `qwen` | `~/.agents/skills` | `.agents/skills` |
-| Kilo Code | `kilocode` | `~/.agents/skills` | `.agents/skills` |
+| Claude Code | `claude` | `.claude/skills` | `~/.claude/skills` |
+| Antigravity | `antigravity` | `.agents/skills` | `~/.gemini/config/skills` |
+| Codex | `codex` | `.agents/skills` | `~/.agents/skills` |
+| OpenCode | `opencode` | `.agents/skills` | `~/.agents/skills` |
+| Pi | `pi` | `.agents/skills` | `~/.agents/skills` |
+| Qwen Code | `qwen` | `.agents/skills` | `~/.agents/skills` |
+| Kilo Code | `kilocode` | `.agents/skills` | `~/.agents/skills` |
 
-Agents that share a folder get one copy of the skills.
+Agents that share a folder get one copy of the skills. The project folder is relative to the folder
+you run the command in. When you do not pass `--project` or `--global`, `install` prints a note that
+it installs into the current project only.
 
-Install for chosen agents, for every project:
+Install for chosen agents, into the current project:
 
 ```bash
 npx sdlc-skills install --agent claude,codex,antigravity
@@ -152,10 +160,10 @@ Install for every supported agent:
 npx sdlc-skills install --agent all
 ```
 
-Install into the current project only:
+Install for every project, in your home folder:
 
 ```bash
-npx sdlc-skills install --agent claude --project
+npx sdlc-skills install --agent claude --global
 ```
 
 Install into any other agent's skills folder:
@@ -164,20 +172,21 @@ Install into any other agent's skills folder:
 npx sdlc-skills install --dir ~/.my-agent/skills
 ```
 
-Update the global copies to the latest version. A copy installed with `--project` or `--dir` is
-updated only when you pass the same option again:
+Update the copies in the current project to the latest version. A copy installed with `--global`
+or `--dir` is updated only when you pass the same option again:
 
 ```bash
 npx sdlc-skills@latest update
 ```
 
-Show each agent, its folder, and the installed version:
+Show each agent, its folder in the current project, and the installed version (add `--global`
+for the home folders):
 
 ```bash
 npx sdlc-skills list
 ```
 
-Remove the skills:
+Remove the skills from the current project (add `--global` for the home folders):
 
 ```bash
 npx sdlc-skills uninstall

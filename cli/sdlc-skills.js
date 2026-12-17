@@ -79,17 +79,17 @@ const AGENTS = {
 const HELP = `sdlc-skills ${PKG.version}: install the sdlc skills for your coding agents.
 
 Usage:
-  npx sdlc-skills install   [--agent <ids>] [--project] [--dir <path>] [--force] [--dry-run]
-  npx sdlc-skills@latest update [--project] [--dir <path>] [--dry-run]
-                  (updates the global folders; pass --project or --dir to update those)
-  npx sdlc-skills uninstall [--agent <ids>] [--project] [--dir <path>] [--dry-run]
-  npx sdlc-skills list      [--project]
+  npx sdlc-skills install   [--agent <ids>] [--global] [--dir <path>] [--force] [--dry-run]
+  npx sdlc-skills@latest update [--global] [--dir <path>] [--dry-run]
+                  (updates the current project; pass --global or --dir to update those)
+  npx sdlc-skills uninstall [--agent <ids>] [--global] [--dir <path>] [--dry-run]
+  npx sdlc-skills list      [--global]
 
 Options:
   --agent <ids>   Comma-separated agents, or "all". Default: the agents found on this machine.
                   Agents: ${Object.keys(AGENTS).join(", ")}
-  --global        Install for every project, in your home folder (default).
-  --project       Install into the current project instead.
+  --project       Install into the current project, the folder you run this in (default).
+  --global        Install for every project, in your home folder, instead.
   --dir <path>    Install into this skills folder, for any other agent.
   --force         Replace skill folders that this tool did not install (for example old symlinks).
   --dry-run       Show what would change and change nothing.
@@ -99,7 +99,7 @@ Options:
 Examples:
   npx sdlc-skills install --agent claude
   npx sdlc-skills install --agent claude,codex,antigravity
-  npx sdlc-skills install --agent all --project
+  npx sdlc-skills install --agent all --global
 `;
 
 function fail(msg) {
@@ -108,7 +108,7 @@ function fail(msg) {
 }
 
 function parseArgs(argv) {
-  const opts = { command: null, agents: null, scope: "global", dir: null, force: false, dryRun: false };
+  const opts = { command: null, agents: null, scope: "project", scopeSet: false, dir: null, force: false, dryRun: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -121,8 +121,8 @@ function parseArgs(argv) {
     else if (a === "-v" || a === "--version") opts.command = "version";
     else if (a === "--agent" || a === "-a" || a.startsWith("--agent=")) {
       opts.agents = (opts.agents || []).concat(value().split(",").map((s) => s.trim()).filter(Boolean));
-    } else if (a === "--global" || a === "-g") opts.scope = "global";
-    else if (a === "--project" || a === "-p") opts.scope = "project";
+    } else if (a === "--global" || a === "-g") Object.assign(opts, { scope: "global", scopeSet: true });
+    else if (a === "--project" || a === "-p") Object.assign(opts, { scope: "project", scopeSet: true });
     else if (a === "--dir" || a.startsWith("--dir=")) opts.dir = path.resolve(value().replace(/^~(?=$|\/)/, home()));
     else if (a === "--force" || a === "-f") opts.force = true;
     else if (a === "--dry-run" || a === "-n") opts.dryRun = true;
@@ -264,6 +264,15 @@ function uninstallFrom({ dir, agents }, opts) {
   return true;
 }
 
+// The default scope is the project, so say where the skills go when the
+// user did not choose one.
+function warnDefaultScope() {
+  console.warn(
+    `Note: installing into this project only (${process.cwd()}).\n` +
+      "      To install for every project, in your home folder, run again with --global."
+  );
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   switch (opts.command) {
@@ -277,9 +286,10 @@ function main() {
     case "install":
     case "i":
     case "add": {
+      if (!opts.dir && !opts.scopeSet) warnDefaultScope();
       const list = targets(opts, opts.dir ? [] : pickAgents(opts));
       const ok = list.map((t) => installInto(t, opts)).filter(Boolean).length;
-      if (ok && !opts.dryRun) console.log("\nDone. Restart your agent, then open a project and say: set up sdlc for this project");
+      if (ok && !opts.dryRun) console.log(`\nDone. Restart your agent, then open ${opts.scope === "project" && !opts.dir ? "this" : "a"} project and say: set up sdlc for this project`);
       if (ok < list.length) process.exit(1);
       return;
     }
@@ -287,7 +297,7 @@ function main() {
     case "upgrade": {
       if (opts.agents) fail("update needs no --agent: it updates every folder where sdlc-skills is installed");
       const list = allKnownDirs(opts).filter((t) => readManifest(t.dir));
-      if (!list.length) fail(`sdlc-skills is not installed ${opts.scope === "project" ? "in this project" : "globally"}. Run: npx sdlc-skills install`);
+      if (!list.length) fail(`sdlc-skills is not installed ${opts.scope === "project" ? "in this project" : "globally"}. Run: npx sdlc-skills install${opts.scope === "global" ? " --global" : ""}`);
       // Folders this tool installed are owned, so no conflicts are expected here.
       const ok = list.map((t) => installInto(t, opts)).filter(Boolean).length;
       if (ok < list.length) process.exit(1);
