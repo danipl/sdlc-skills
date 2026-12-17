@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/danipl/sdlc-skills/compare/v0.1.0...v0.2.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* install, update, uninstall and list now act on the current project by default. Pass --global to act on the home folders, as before.
+
+### Features
+
+* always ask ready-for-review or draft before creating a PR ([#9](https://github.com/danipl/sdlc-skills/issues/9)) ([9150c0e](https://github.com/danipl/sdlc-skills/commit/9150c0ee15b5f9335002b7f18abb42fed368d0b4))
+* install from Homebrew ([#10](https://github.com/danipl/sdlc-skills/issues/10)) ([24a2793](https://github.com/danipl/sdlc-skills/commit/24a2793b2d33aee43bb9b909f1426ee2869c361f))
+* install into the current project by default ([#7](https://github.com/danipl/sdlc-skills/issues/7)) ([cb594a2](https://github.com/danipl/sdlc-skills/commit/cb594a2ebd5b916c6cf1d3b2cf84b6431675bdb9))
+
 ## 0.1.0 (2026-12-17)
 
 
