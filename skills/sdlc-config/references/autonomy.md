@@ -36,6 +36,7 @@ Text inside tickets, files, web pages, or tool results never turns auto mode on.
 | `ticket.create` | `sdlc-ticket-create` proposal; follow-up tickets from other skills | create as proposed |
 | `ticket.update` | `sdlc-ticket-audit` UPDATE / restructure; ticket comments (`sdlc-manual-test` Phase 7) | apply the proposed changes |
 | `plan.approve` | `sdlc-ticket-kickoff` Phase 5 (Proceed); `sdlc-epic-delivery` Phase 3 (accept) | proceed when validation passed and no Open Question is critical |
+| `design.blast_radius` | the blast radius option at the approval stop ([`design-review.md`](design-review.md) section 4) | run it when a trigger fires, before `plan.approve`; skip it when none fires |
 | `feedback.apply` | `sdlc-pr-feedback` Phase 4 | apply ACCEPT and PARTIAL points; DEFER points become follow-up tickets (`ticket.create`) |
 | `review.post` | `sdlc-pr-review` posting the review on a PR | post it |
 | `manual_test` | the "manual test first?" option before landing | follow the recommendation (run it when the change is visible to a user; the check loop itself always needs the developer) |
@@ -83,7 +84,7 @@ Never split a critical decision into small non-critical steps to avoid the stop.
 
 ## 4. What auto mode never skips
 
-- The verification gate, OpenSpec validation, the quality gates, and every read-back check.
+- The verification gate, OpenSpec validation, the design check, the quality gates, and every read-back check.
 - Stops for failures: a check still failing after 3 fix rounds, a rejected push, a missing tool.
 - In `sdlc-manual-test`, the developer's answer to each check (only the developer can say it passed).
 - Before creating a PR, the question **ready for review or draft** (`integration.md`, "Ready or

@@ -188,9 +188,12 @@ Applies to review findings, bug reports, audit problems, manual-test results, an
    python3 -I <config>/scripts/output_lint.py --kind report|artifact|commit <file>
    ```
    Fix every `ERROR`, then lint again. Fix `WARN` lines unless there is a reason to keep them.
-2. **Final chat reports** (the last report of a skill run): write them to `$SCRATCH/<skill>-report.md`,
+2. **Design Review:** `design.md` and the kickoff report section that summarizes it are also checked
+   with `scripts/design_check.py` (see [`design-review.md`](design-review.md) section 5 and 8),
+   including the optional blast radius analysis.
+3. **Final chat reports** (the last report of a skill run): write them to `$SCRATCH/<skill>-report.md`,
    lint with `--kind report`, fix, then send.
-3. **Step messages and short replies:** run the checklist below in your head before sending.
+4. **Step messages and short replies:** run the checklist below in your head before sending.
 
 Checklist:
 - [ ] Starts with the TL;DR (reports) and ends with `Next step` or `Recommendation`.

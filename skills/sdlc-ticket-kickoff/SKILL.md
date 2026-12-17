@@ -91,7 +91,7 @@ graph TD
    - Every later step (approval, validation, implementation, review) reads the files again instead of
      relying on chat memory.
 5. **No question without a Decision Brief:** every question to the user — in Phase 3.5, 4.3, 5.5, and
-   report section 6 — follows
+   report section 7 — follows
    [`../sdlc-config/references/decision-brief.md`](../sdlc-config/references/decision-brief.md).
 
 ---
@@ -211,7 +211,7 @@ is clear, skip it and write `Grill: skipped — no open decisions` in the report
    or N/A. Every question uses a Decision Brief: the chat message with the context comes first, then
    the question. Do not skip the grill and ask with only a question dialog.
 3. Feed the Decision Record into Phase 4: confirmed decisions and defaults shape the OpenSpec files,
-   and deferred questions go into `design.md` (Open Questions) and report section 6.
+   and deferred questions go into `design.md` (Open Questions) and report section 7.
 
 ---
 
@@ -238,7 +238,7 @@ openspec instructions <artifact-id> --change "<change>" --json
 | :--- | :--- |
 | `proposal.md` | Why (`<ID>` + ADRs), In Scope / Out of Scope, drift reconciliation, capabilities affected. For `skip_specs: true` tickets: `skip_specs: true` and the reason |
 | `specs/<capability>/spec.md` | Delta specs: `ADDED` / `MODIFIED` / `REMOVED Requirements`, RFC 2119 words, `#### Scenario:` WHEN/THEN blocks. None for `skip_specs` |
-| `design.md` | Layer by layer in `{{layers}}` order: what changes in each layer, both sides of each `{{rules.paired_files}}` group touched, how each touched invariant stays true; file changes table; decisions, trade-offs, Open Questions |
+| `design.md` | Layer by layer in `{{layers}}` order: what changes in each layer, both sides of each `{{rules.paired_files}}` group touched, how each touched invariant stays true; file changes table; the `## Design Review` (code paths, state machines, interfaces with code previews, SOLID and patterns, reuse, blast radius) as [`design-review.md`](../sdlc-config/references/design-review.md) says; decisions, trade-offs, Open Questions |
 | `tasks.md` | `- [ ] X.Y` checkboxes grouped by layer in `{{layers}}` order (a task-order rule in `openspec/config.yaml` wins); each task names its verification |
 
 ### 4.3 Validation loop (before approval)
@@ -248,11 +248,14 @@ openspec instructions <artifact-id> --change "<change>" --json
    `openspec/config.yaml` — for example, the proposal references the ticket and states what is out of
    scope, every requirement has a WHEN/THEN scenario, tasks are small and ordered by layer, and every
    task includes its verification.
+3. **Design check:** `python3 -I <config>/scripts/design_check.py design openspec/changes/<change>/design.md`
+   (add `--blast-radius done` once the user chose the blast radius), and `output_lint.py --kind
+   artifact` on `design.md`. Section 5 of [`design-review.md`](../sdlc-config/references/design-review.md) lists what fails.
 
-If either check fails:
+If any check fails:
 - Fix format and structure problems yourself, then run both checks again.
 - If a fix would change scope, behavior, or a confirmed decision, do not guess: add it to Open
-  Questions (`design.md` and report section 6) as a Decision Brief, and leave it for the user.
+  Questions (`design.md` and report section 7) as a Decision Brief, and leave it for the user.
 - Stop after 3 rounds that still fail. Report the remaining errors (`Validation: FAIL`) and recommend
   **Refine**.
 
@@ -313,7 +316,13 @@ Short summary. Full detail: `design.md`.
 
 ---
 
-## 4. Non-Functional Implications
+## 4. Design Review
+<The fixed summary of [`design-review.md`](../sdlc-config/references/design-review.md) section 8: link, code-path diagram, then the State machines, Interfaces,
+SOLID, Patterns, Reuse, and Blast radius bullets. Or: N/A — reason.>
+
+---
+
+## 5. Non-Functional Implications
 Short summary, one line each. Full detail: `design.md`.
 - **Project invariants:** one line per rule in `{{rules.invariants}}` the ticket touches — how it stays true.
 - **Security & permissions:** <who can do what; data exposure>.
@@ -323,7 +332,7 @@ Short summary, one line each. Full detail: `design.md`.
 
 ---
 
-## 5. Implementation Plan (OpenSpec)
+## 6. Implementation Plan (OpenSpec)
 
 | Field | Value |
 | :--- | :--- |
@@ -339,7 +348,7 @@ Short summary, one line each. Full detail: `design.md`.
 
 ---
 
-## 6. Open Questions
+## 7. Open Questions
 <One short Decision Brief per question: how it works today, the problem, the options with what each
 gives and costs, and the Recommendation. Say which default `design.md` uses if the user does not
 answer. If there are none: N/A — No open architectural questions.>
@@ -348,19 +357,29 @@ answer. If there are none: N/A — No open architectural questions.>
 
 ## Awaiting Your Approval
 
-Please review the files above:
-- **Proceed:** approve the plan. The agent validates it again and starts the implementation automatically.
-- **Refine:** request changes. The agent updates the files, validates them, and shows this report again.
-- **Clarify:** answer the open questions first.
+Please review the files above. You can also edit them directly, or give feedback on one section
+(for example "Interfaces: split `PaymentPort` in two"). Every option except Proceed shows this report again.
+
+1. **Proceed** — approve the plan. The agent validates it again and starts the implementation automatically.
+2. **Refine** — request changes, or say that you edited the files. The agent updates them, validates them, and shows this report again.
+3. **Clarify** — answer the open questions first.
+4. **Blast radius** — analyze what else the change can affect or break, add it to `design.md`, and show this report again. <Only when a trigger fires.>
 
 You can switch the model or the harness now. In the new session, say `Proceed <ID>` and it continues from these files.
 
-**Recommendation:** <Proceed | Refine | Clarify> — <one-sentence reason based on the analysis above>.
+**Recommendation:** <Proceed | Refine | Clarify | Blast radius> — <one-sentence reason based on the analysis above>.
 ````
+
+**Check the report before sending it** (write it to `$SCRATCH/sdlc-ticket-kickoff-report.md`):
+`output_lint.py --kind report` and `design_check.py report` on that file. Fix every `ERROR`. After a
+Refine, Clarify, or Blast radius round, check the new report the same way: the feedback loop is in
+[`design-review.md`](../sdlc-config/references/design-review.md) section 7.
 
 ### Diagram rules (section 1)
 
 The diagram is **optional**. Add one only when a picture explains the change faster than the text.
+When the Design Review is required, its code-path diagram (report section 4) is the diagram: do not
+draw a second one here.
 
 **Draw a diagram when** at least one is true:
 - The change crosses layers or components (for example screen → API → service → database).
@@ -383,6 +402,8 @@ simple bug fix, or a refactor with no behavior change. Do not write `N/A` for a 
 > **Auto mode** (`../sdlc-config/references/autonomy.md`): pass the gate and go to Phase 5.5 at once
 > when validation passed and no Open Question is critical; show the report anyway, with
 > `Auto: plan.approve → Proceed — <reason>`. Critical Open Questions stop here as Decision Briefs.
+> A blast radius trigger (gate `design.blast_radius`) runs the analysis first; a breaking interface or
+> state machine change in the Design Review is critical (`breaking_change`) and stops here.
 
 ---
 

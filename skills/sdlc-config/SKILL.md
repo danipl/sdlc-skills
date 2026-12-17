@@ -47,6 +47,7 @@ All paths are relative to this skill's folder (`../sdlc-config/` from any other 
 | `references/code-host.md` | Pull requests / merge requests, CI, releases on GitHub (`gh`) or GitLab (`glab`) |
 | `references/integration.md` | How work lands: `pr` mode and `direct` mode (squash to the default branch) |
 | `references/decision-brief.md` | How to ask the user a decision |
+| `references/design-review.md` | Design Review in `design.md`: code paths, state machines, interfaces, SOLID, reuse, blast radius; the approval feedback loop |
 | `references/autonomy.md` | Auto mode, gates, and critical decisions |
 | `references/ai-agent-prompt.md` | AI Agent Prompt format for tickets and reviews |
 | `references/openspec.md` | OpenSpec commands and ownership rules |
@@ -55,6 +56,7 @@ All paths are relative to this skill's folder (`../sdlc-config/` from any other 
 | `scripts/sdlc_config.py` | Reads the config for scripts (`path`, `check`, `get <key>`) and runs the configuration gate (`ready --skill <name>`) |
 | `scripts/doctor.py` | Checks the tools this project needs; prints install and login commands; installs nothing |
 | `scripts/output_lint.py` | Lints a report, artifact, or commit message against the output standard |
+| `scripts/design_check.py` | Checks the Design Review in `design.md` and its summary in the kickoff report |
 
 ---
 

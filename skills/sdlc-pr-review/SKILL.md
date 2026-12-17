@@ -155,6 +155,11 @@ The OpenSpec change is the approved plan for the ticket (written in `sdlc-ticket
   - Nothing in the diff is listed as Out of Scope in `proposal.md`.
   - Deliberate drift from the ticket text is documented in `design.md`.
 - [ ] **Specs match behavior:** delta specs describe the behavior the diff actually adds, changes, or removes.
+- [ ] **Design Review matches the code** ([`design-review.md`](../sdlc-config/references/design-review.md) section 9): run `design_check.py design <change>/design.md`
+  (a failure is a BLOCKER); every new or changed interface and state machine in the diff is declared,
+  with the same signature; no undeclared call between components; no new SOLID violation without a
+  decision; no duplicate of a structure the reuse table chose to reuse; every blast radius mitigation
+  task is done.
 
 ### Project rules
 - [ ] Every rule in `{{rules.invariants}}` the diff touches still holds (cite the code).

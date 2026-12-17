@@ -165,8 +165,9 @@ For each open subtask, following `openspec-propose` (or the CLI steps in
    earlier one, describe the code as it will be after the earlier subtask, and name that subtask in
    `design.md`. Every subtask gets an OpenSpec change, with no exception: a docs-only or tooling
    subtask (`skip_specs: true`) still gets `proposal.md`, `design.md`, and `tasks.md`, only without
-   delta specs.
-3. **Validate** with `openspec validate <change> --strict` plus the project rules. For a `skip_specs`
+   delta specs. `design.md` includes the `## Design Review` of [`design-review.md`](../sdlc-config/references/design-review.md) (or `N/A — reason`).
+3. **Validate** with `openspec validate <change> --strict`, the project rules, and the design check
+   (`design_check.py design <change>/design.md`, [`design-review.md`](../sdlc-config/references/design-review.md) section 5). For a `skip_specs`
    change, `--strict` reports "no deltas": that error is expected; check the project rules by hand.
 4. **Commit** the change on the ticket branch (`{{repo.commit_pattern}}`, summary
    `Add OpenSpec change`). Do not write application code yet.
@@ -197,9 +198,9 @@ the first wave runs, because later waves need the earlier ones merged).
 
 > **TL;DR** — NEEDS YOUR DECISION: <n> OpenSpec changes written and validated. **You need to:** accept the proposal or suggest changes.
 
-| Subtask | OpenSpec change | What it does (one line) | Wave | Validation |
-| :--- | :--- | :--- | :--- | :--- |
-| <ID> | [`<change>`](openspec/changes/<change>/proposal.md) | ... | 1 | `--strict` passed |
+| Subtask | OpenSpec change | What it does (one line) | Wave | Validation | Design Review |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| <ID> | [`<change>`](openspec/changes/<change>/proposal.md) | ... | 1 | `--strict` passed | [design.md](openspec/changes/<change>/design.md#design-review): <n> interfaces, <n> state machines, SOLID <holds or n justified>, blast radius <Not run or Recommended or Done> / N/A |
 
 | Wave | Subtasks | Run | Why |
 | :--- | :--- | :--- | :--- |
@@ -211,15 +212,20 @@ the first wave runs, because later waves need the earlier ones merged).
 **Decisions I made** (in each `design.md`): <one line each, or "None">
 
 1. **Accept** — the implementation starts and runs to the end. (Recommended)
-2. **Suggest changes** — I update the changes and show this proposal again.
+2. **Suggest changes** — I update the changes and show this proposal again. You can name a subtask and a Design Review section, or edit the files.
+3. **Blast radius** — for <subtasks with a trigger>: analyze what else each change can break, add it to `design.md`, and show this proposal again. <Only when a trigger fires.>
 
 **Recommendation:** Accept — <reason>.
 ```
 
-- **The user suggests changes:** update the affected changes (`openspec-update-change`, and the waves
-  if they move), re-validate, amend the change commit, and show the report again. Repeat until the
-  user accepts.
-- **Auto mode:** when every change validated and no decision is critical, write
+- **The user suggests changes or edits the files:** update the affected changes
+  (`openspec-update-change`, and the waves if they move), re-validate (design check included),
+  amend the change commit, and show the report again. Repeat until the user accepts.
+- **The user chooses Blast radius:** run it for each subtask named ([`design-review.md`](../sdlc-config/references/design-review.md) section 4), run the design check
+  with `--blast-radius done`, amend the commit, and show the report again. Blast radius never starts
+  the implementation.
+- **Check the proposal before sending it:** `output_lint.py --kind report` on the report file.
+- **Auto mode:** a blast radius trigger runs the analysis first (gate `design.blast_radius`). When every change validated and no decision is critical, write
   `Auto: plan.approve → Accept — <reason>`, show the report, and continue.
 - **The user accepts:** set the epic's stage to `in_progress` and go to Phase 4. Do not ask again
   before any later subtask.

@@ -328,6 +328,13 @@ always say what was found, why it matters, and how to fix it.
 and commit messages for filler words, unverified claims, missing sections, and leftover
 placeholders. The rules: [`output-standard.md`](skills/sdlc-config/references/output-standard.md).
 
+Before you approve a plan, `design.md` has a Design Review: a diagram of the code paths, the state
+machines and interfaces the change adds or changes (with a code preview of each interface), a SOLID
+check, and what existing code it reuses. You can give feedback on any part, or ask for a blast radius
+analysis (what else the change can break). [`design_check.py`](skills/sdlc-config/scripts/design_check.py)
+checks its format, and `sdlc-pr-review` checks the code against it. The rules:
+[`design-review.md`](skills/sdlc-config/references/design-review.md).
+
 ## Repository layout
 
 ```text
@@ -339,8 +346,8 @@ test/                       installer tests (npm test)
 skills/
   sdlc-config/              settings skill + everything the other skills share
     references/             Step 0, schema, tracker adapters, code host, landing steps,
-                            autonomy, Decision Brief, output standard, OpenSpec guide
-    scripts/                sdlc_config.py (read the config), doctor.py, output_lint.py
+                            autonomy, Decision Brief, design review, output standard, OpenSpec guide
+    scripts/                sdlc_config.py (read the config), doctor.py, output_lint.py, design_check.py
     examples/               filled sdlc.yaml files
   sdlc-manual-test/scripts/ env_ready.py, stack_stop.py (local stack)
   sdlc-pr-review/scripts/   pr_review_checks.py, i18n_audit.py
