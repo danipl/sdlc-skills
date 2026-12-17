@@ -1,4 +1,33 @@
-# sdlc-skills
+<div align="center">
+
+<a href="#quick-start">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+    <img alt="sdlc-skills: the software development lifecycle for AI coding agents. Idea, Ticket, Plan, Code, Test, Review, Release." src=".github/assets/banner-light.svg" width="100%">
+  </picture>
+</a>
+
+**From idea to release: one process for every AI coding agent session.**
+
+[![Checks](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml/badge.svg)](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Skills](https://img.shields.io/badge/skills-11-8250df.svg)](#skills)
+[![GitHub stars](https://img.shields.io/github/stars/danipl/sdlc-skills?style=flat&logo=github)](https://github.com/danipl/sdlc-skills/stargazers)
+<br>
+[![Claude Code](https://img.shields.io/badge/Claude_Code-ready-d97757?logo=claude&logoColor=white)](#supported-tools)
+[![Codex](https://img.shields.io/badge/Codex-ready-000000?logo=openai&logoColor=white)](#supported-tools)
+[![OpenCode](https://img.shields.io/badge/OpenCode-ready-2f81f7)](#supported-tools)
+[![OpenSpec](https://img.shields.io/badge/plans-OpenSpec-3fb950)](https://github.com/Fission-AI/OpenSpec)
+
+[Quick start](#quick-start) ·
+[Skills](#skills) ·
+[Configuration](#configuration) ·
+[Auto mode](#auto-mode-and-critical-decisions) ·
+[Contributing](#contributing)
+
+</div>
+
+---
 
 Agent skills that run the software development lifecycle for AI coding agents: from an idea to a
 ticket, a reviewed plan, working code, a manual test, a review, and a release. Every step follows
