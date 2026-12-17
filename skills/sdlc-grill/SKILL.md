@@ -241,6 +241,6 @@ End the question with `**Recommendation:** <hand-off target> — <reason>` (for 
   Done; Deferred Questions → the ticket's `## Open Questions` section.
 - **Invoked from `sdlc-ticket-kickoff`:** return to kickoff Phase 4. Confirmed decisions and defaults
   shape the OpenSpec change files; deferred questions go into `design.md` Open Questions and report
-  section 6.
+  section 7.
 - **An OpenSpec change already exists:** offer `openspec-update-change` to fold the decisions into
   `proposal.md`, `design.md`, specs, and tasks.
