@@ -9,7 +9,7 @@
 
 **From idea to release: one process for every AI coding agent session.**
 
-[![Checks](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml/badge.svg)](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml)
+[![Release workflow](https://github.com/danipl/sdlc-skills/actions/workflows/release-please.yml/badge.svg)](https://github.com/danipl/sdlc-skills/actions/workflows/release-please.yml)
 [![Release](https://img.shields.io/github/v/release/danipl/sdlc-skills?sort=semver)](https://github.com/danipl/sdlc-skills/releases)
 [![npm](https://img.shields.io/npm/v/sdlc-skills?logo=npm)](https://www.npmjs.com/package/sdlc-skills)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -333,6 +333,8 @@ placeholders. The rules: [`output-standard.md`](skills/sdlc-config/references/ou
 ```text
 cli/sdlc-skills.js          npm installer (npx sdlc-skills)
 test/                       installer tests (npm test)
+  check_skills.py           skill structure gate: frontmatter, sizes, triggers, links, paths
+  python/                   unit tests for the skill scripts (python3 -m unittest)
 .claude-plugin/             Claude Code plugin and marketplace manifests
 skills/
   sdlc-config/              settings skill + everything the other skills share
@@ -355,6 +357,8 @@ Improvements found while using the skills in a real project are welcome.
    [`tracker-contract.md`](skills/sdlc-config/references/tracker-contract.md) or
    [`code-host.md`](skills/sdlc-config/references/code-host.md).
 4. Lint what you write: `python3 -I skills/sdlc-config/scripts/output_lint.py --kind artifact --template <file>`.
+5. Run the checks that CI runs (they need PyYAML: `python3 -m pip install pyyaml`):
+   `npm test`, `python3 -I test/check_skills.py`, and `python3 -m unittest discover -s test/python`.
 
 ## Releases
 

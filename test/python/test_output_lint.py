@@ -1,0 +1,101 @@
+import os
+
+from helpers import CONFIG_SCRIPTS, RepoTestCase
+
+SCRIPT = os.path.join(CONFIG_SCRIPTS, "output_lint.py")
+
+REPORT = """\
+# Review: PROJ-1 Add login
+
+> **TL;DR** — DONE: the login form works. **You need to:** merge the pull request.
+
+The form checks the email and the password.
+
+**Next step:** merge the pull request.
+"""
+
+
+class OutputLintTest(RepoTestCase):
+    def lint(self, text, kind="artifact", *extra):
+        code, out = self.run_script(SCRIPT, "--kind", kind, *extra, stdin=text)
+        return code, out
+
+    def assertPass(self, text, kind="artifact", *extra):
+        code, out = self.lint(text, kind, *extra)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.strip().splitlines()[-1], "RESULT PASS")
+        return out
+
+    def assertFail(self, text, expected, kind="artifact", *extra):
+        code, out = self.lint(text, kind, *extra)
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.strip().splitlines()[-1], "RESULT FAIL")
+        self.assertIn(expected, out)
+        return out
+
+    def test_plain_text_passes(self):
+        self.assertPass("The build ran and 12 tests passed.\n")
+
+    def test_banned_word_and_inflection(self):
+        self.assertFail("We leverage the cache.\n", "banned word 'leverage'")
+        self.assertFail("We leveraged the cache.\n", "banned word 'leveraged'")
+
+    def test_banned_phrase(self):
+        self.assertFail("Let me know if it fails.\n", "banned phrase 'let me know if'")
+
+    def test_code_is_not_linted(self):
+        self.assertPass("Run `leverage --robust` now.\n\n```\nleverage robust\n```\n")
+
+    def test_lint_off_region(self):
+        self.assertPass("Avoid these words:\n<!-- lint-off -->\nleverage, robust\n<!-- lint-on -->\nDone.\n")
+
+    def test_chatty_opener_and_exclamation(self):
+        self.assertFail("Sure, the file is saved.\n", "chatty opener")
+        self.assertFail("It works!\n", "exclamation mark")
+
+    def test_emoji_rules(self):
+        self.assertFail("Done 🎉\n", "emoji")
+        self.assertPass("| Check | Result |\n| :--- | :--- |\n| lint | ✅ |\n")
+        out = self.assertPass("Lint ✅\n")
+        self.assertIn("WARN 1: result emoji outside a table", out)
+
+    def test_attribution_line_is_allowed(self):
+        self.assertPass("Fix the bug.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n")
+
+    def test_placeholders(self):
+        self.assertFail("Ticket <ID> is done.\n", "unfilled placeholder <ID>")
+        self.assertFail("Ticket {{tracker.key}} is done.\n", "unfilled placeholder")
+        self.assertPass("Ticket <ID> is done.\n", "artifact", "--template")
+
+    def test_warnings_do_not_fail(self):
+        out = self.assertPass("It should work in order to pass.\n")
+        self.assertIn("unverified claim", out)
+        self.assertIn("use 'to'", out)
+
+    def test_report_shape(self):
+        self.assertPass(REPORT, "report")
+        self.assertFail(REPORT.replace("# Review: PROJ-1", "Review PROJ-1"), "first line must be", "report")
+        self.assertFail(REPORT.replace("> **TL;DR**", "TL;DR"), "missing TL;DR line", "report")
+        self.assertFail(REPORT.replace("DONE:", "OK:"), "TL;DR must be", "report")
+        self.assertFail(REPORT.replace("**Next step:**", "Next:"), "last line must be", "report")
+        self.assertFail(REPORT.replace("**Next step:** merge the pull request.", "**Recommendation:** merge it."),
+                        "recommendation needs", "report")
+
+    def test_commit_message(self):
+        self.assertPass("Fix the login redirect\n\nThe form now sends the user home.\n", "commit")
+        self.assertFail("x" * 73 + "\n", "max 72", "commit")
+        self.assertFail("Fix the login redirect.\n", "ends with a period", "commit")
+        self.assertFail("Fix the login redirect\nbody\n", "blank line", "commit")
+        out = self.assertPass("fix: Fixed the login redirect\n", "commit")
+        self.assertIn("imperative mood", out)
+
+    def test_project_terms_from_config(self):
+        self.config("communication:\n  banned_extra: [synergize]\n  allow: [robust]\n")
+        self.assertFail("We synergize teams.\n", "banned phrase 'synergize'")
+        self.assertPass("The parser is robust.\n")
+
+    def test_reads_a_file(self):
+        path = self.write("out.md", "Done 🎉\n")
+        code, out = self.run_script(SCRIPT, "--kind", "artifact", path)
+        self.assertEqual(code, 1)
+        self.assertIn("emoji", out)

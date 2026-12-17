@@ -241,7 +241,7 @@ manual_test:
   dev_doc: ""                             # doc that explains local setup, seed users, login
   env_file: ".env"
   env_example: ".env.example"
-  # Services the local stack needs. env-ready.py builds/starts only what is needed and waits for health.
+  # Services the local stack needs. env_ready.py builds/starts only what is needed and waits for health.
   services: []
     # - name: server
     #   cwd: "."

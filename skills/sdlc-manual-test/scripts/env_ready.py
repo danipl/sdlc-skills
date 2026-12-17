@@ -119,7 +119,8 @@ def listeners(port):
 
 def read_pid(path):
     try:
-        return int(open(path, encoding="utf-8").read().strip())
+        with open(path, encoding="utf-8") as fh:
+            return int(fh.read().strip())
     except (OSError, ValueError):
         return None
 

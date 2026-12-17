@@ -1,9 +1,8 @@
 name: checks
 
+# Pull requests only. A push to main runs release-please.yml (release, installer tests, publish).
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -52,18 +51,9 @@ jobs:
           done
           exit $status
 
-      - name: Example configs are ready for every skill
-        run: |
-          status=0
-          for example in skills/sdlc-config/examples/*.yaml; do
-            dir=$(mktemp -d)
-            git -C "$dir" init -q
-            mkdir -p "$dir/.agents"
-            cp "$example" "$dir/.agents/sdlc.yaml"
-            for skill in skills/sdlc-*/ skills/wild-frontend-designer/; do
-              name=$(basename "$skill")
-              [ "$name" = "sdlc-config" ] && continue
-              (cd "$dir" && python -I "$GITHUB_WORKSPACE/skills/sdlc-config/scripts/sdlc_config.py" ready --skill "$name") > ready.out || { echo "::error file=$example::not ready for $name"; cat ready.out; status=1; }
-            done
-          done
-          exit $status
+      - name: Skill structure (frontmatter, sizes, triggers, links, paths)
+        run: python -I test/check_skills.py
+
+      # Also checks that every example config is ready for every skill.
+      - name: Script unit tests
+        run: python -m unittest discover -s test/python -v
