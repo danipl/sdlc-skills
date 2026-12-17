@@ -8,7 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  # The npm installer and the Homebrew formula.
+  installer:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +34,12 @@ jobs:
           grep -q "sdlc-skills-$version.tgz" "$RUNNER_TEMP/sdlc-skills.rb"
           if grep -n "@[A-Z0-9]*@" "$RUNNER_TEMP/sdlc-skills.rb"; then echo "::error::placeholder left in formula"; exit 1; fi
 
+  # The skill files: structure, links, and writing style.
+  skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
@@ -53,6 +60,19 @@ jobs:
 
       - name: Skill structure (frontmatter, sizes, triggers, links, paths)
         run: python -I test/check_skills.py
+
+  # The helper scripts the skills run.
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PyYAML
+        run: python -m pip install --quiet pyyaml
 
       # Also checks that every example config is ready for every skill.
       - name: Script unit tests
