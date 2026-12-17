@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/danipl/sdlc-skills/compare/v0.2.1...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* add design review to the plan approval ([#14](https://github.com/danipl/sdlc-skills/issues/14)) ([599ff22](https://github.com/danipl/sdlc-skills/commit/599ff22a999c02a0e65daf02af38f1cb513e324a))
+
 ## [0.2.1](https://github.com/danipl/sdlc-skills/compare/v0.2.0...v0.2.1) (2026-12-17)
 
 
