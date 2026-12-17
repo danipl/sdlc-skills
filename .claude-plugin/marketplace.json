@@ -1,0 +1,16 @@
+{
+  "name": "sdlc-skills",
+  "owner": {
+    "name": "Daniel Pardo"
+  },
+  "metadata": {
+    "description": "The sdlc-skills plugin: one development process for AI coding agents, from idea to release."
+  },
+  "plugins": [
+    {
+      "name": "sdlc-skills",
+      "source": "./",
+      "description": "Agent skills that run the software development lifecycle: idea, ticket, plan, code, test, review, release."
+    }
+  ]
+}

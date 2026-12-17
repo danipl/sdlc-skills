@@ -11,6 +11,7 @@
 
 [![Checks](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml/badge.svg)](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml)
 [![Release](https://img.shields.io/github/v/release/danipl/sdlc-skills?sort=semver)](https://github.com/danipl/sdlc-skills/releases)
+[![npm](https://img.shields.io/npm/v/sdlc-skills?logo=npm)](https://www.npmjs.com/package/sdlc-skills)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Skills](https://img.shields.io/badge/skills-11-8250df.svg)](#skills)
 [![GitHub stars](https://img.shields.io/github/stars/danipl/sdlc-skills?style=flat&logo=github)](https://github.com/danipl/sdlc-skills/stargazers)
@@ -21,6 +22,7 @@
 [![OpenSpec](https://img.shields.io/badge/plans-OpenSpec-3fb950)](https://github.com/Fission-AI/OpenSpec)
 
 [Quick start](#quick-start) ·
+[Install](#install) ·
 [Skills](#skills) ·
 [Configuration](#configuration) ·
 [Auto mode](#auto-mode-and-critical-decisions) ·
@@ -84,21 +86,15 @@ These skills give every session the same process:
 
 ## Quick start
 
-**1. Install the skills.** Clone the repository and link every skill folder into the folder your
-agent reads. Keep all folders together: the skills share files through `sdlc-config`.
+**1. Install the skills.** Run the installer with Node.js 18 or later. It copies every skill into
+the folder your agent reads, for all your projects:
 
 ```bash
-git clone https://github.com/danipl/sdlc-skills.git ~/sdlc-skills
+npx sdlc-skills install
 ```
 
-For every project, in the global folder (`~/.claude/skills` for Claude Code, `~/.agents/skills`
-for agents that read it):
-
-```bash
-mkdir -p ~/.claude/skills && for s in ~/sdlc-skills/skills/*/; do ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"; done
-```
-
-Or for one project only, in its `.claude/skills/` or `.agents/skills/` folder.
+With no `--agent`, it installs for every supported agent it finds on this machine. See
+[Install](#install) for one agent, one project, updates, and other ways to install.
 
 **2. Configure the project.** Open your agent in the project and say:
 
@@ -125,10 +121,109 @@ skill stops, runs `sdlc-config` to fill the gap, and then continues with your re
 The kickoff skill creates the branch, checks the ticket against the code, writes and validates the
 OpenSpec plan, and stops for your approval. Say `Proceed PROJ-12` to build it.
 
+## Install
+
+### npm installer (recommended)
+
+`npx sdlc-skills` copies the skills into the skills folder of each agent. Keep all skills in one
+folder: they share files through `sdlc-config`, and the installer always installs them together.
+
+| Agent | `--agent` | Global folder (default) | Project folder (`--project`) |
+| :--- | :--- | :--- | :--- |
+| Claude Code | `claude` | `~/.claude/skills` | `.claude/skills` |
+| Antigravity | `antigravity` | `~/.gemini/config/skills` | `.agents/skills` |
+| Codex | `codex` | `~/.agents/skills` | `.agents/skills` |
+| OpenCode | `opencode` | `~/.agents/skills` | `.agents/skills` |
+| Pi | `pi` | `~/.agents/skills` | `.agents/skills` |
+| Qwen Code | `qwen` | `~/.agents/skills` | `.agents/skills` |
+| Kilo Code | `kilocode` | `~/.agents/skills` | `.agents/skills` |
+
+Agents that share a folder get one copy of the skills.
+
+Install for chosen agents, for every project:
+
+```bash
+npx sdlc-skills install --agent claude,codex,antigravity
+```
+
+Install for every supported agent:
+
+```bash
+npx sdlc-skills install --agent all
+```
+
+Install into the current project only:
+
+```bash
+npx sdlc-skills install --agent claude --project
+```
+
+Install into any other agent's skills folder:
+
+```bash
+npx sdlc-skills install --dir ~/.my-agent/skills
+```
+
+Update the global copies to the latest version. A copy installed with `--project` or `--dir` is
+updated only when you pass the same option again:
+
+```bash
+npx sdlc-skills@latest update
+```
+
+Show each agent, its folder, and the installed version:
+
+```bash
+npx sdlc-skills list
+```
+
+Remove the skills:
+
+```bash
+npx sdlc-skills uninstall
+```
+
+The installer writes a `.sdlc-skills.json` file in each folder it installs into. It lists the skills
+it owns, so `update` and `uninstall` touch only those folders and never your own skills. It does
+not replace a skill folder it did not install, such as a symlink from an older manual install: add
+`--force` to replace it. Add `--dry-run` to any command to see the changes without making them.
+
+### Other ways to install
+
+**[`skills` CLI](https://github.com/vercel-labs/skills)**, a generic installer for many agents.
+Select all skills when it asks:
+
+```bash
+npx skills add danipl/sdlc-skills
+```
+
+**Claude Code plugin.** In Claude Code, add the marketplace and then install the plugin. Plugin
+skills get the plugin name as a prefix, for example `sdlc-skills:sdlc-config`.
+
+```text
+/plugin marketplace add danipl/sdlc-skills
+```
+
+```text
+/plugin install sdlc-skills@sdlc-skills
+```
+
+**From a git clone**, to work on the skills themselves. Symlinks keep the installed skills in step
+with the clone:
+
+```bash
+git clone https://github.com/danipl/sdlc-skills.git ~/sdlc-skills
+```
+
+```bash
+mkdir -p ~/.claude/skills && for s in ~/sdlc-skills/skills/*/; do ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"; done
+```
+
 ## Requirements
 
 | Tool | Needed for |
 | :--- | :--- |
+| Node.js 18 or later | the `npx sdlc-skills` installer only |
 | `git` | every skill |
 | Python 3.9 or later | the helper scripts (standard library only) |
 | PyYAML, Ruby, or `yq` | reading `sdlc.yaml` from scripts (macOS ships Ruby) |
@@ -202,6 +297,9 @@ placeholders. The rules: [`output-standard.md`](skills/sdlc-config/references/ou
 ## Repository layout
 
 ```text
+cli/sdlc-skills.js          npm installer (npx sdlc-skills)
+test/                       installer tests (npm test)
+.claude-plugin/             Claude Code plugin and marketplace manifests
 skills/
   sdlc-config/              settings skill + everything the other skills share
     references/             Step 0, schema, tracker adapters, code host, landing steps,
@@ -223,6 +321,24 @@ Improvements found while using the skills in a real project are welcome.
    [`tracker-contract.md`](skills/sdlc-config/references/tracker-contract.md) or
    [`code-host.md`](skills/sdlc-config/references/code-host.md).
 4. Lint what you write: `python3 -I skills/sdlc-config/scripts/output_lint.py --kind artifact --template <file>`.
+
+## Releases
+
+Releases are automatic. [Release Please](https://github.com/googleapis/release-please) keeps a
+release pull request open on `main`, built from the Conventional Commit messages. Merging that pull
+request does three things:
+
+1. It sets the new version in `package.json`, `.claude-plugin/plugin.json`, and `CHANGELOG.md`.
+2. It creates the git tag and the GitHub Release.
+3. The `publish-npm` job in [`release-please.yml`](.github/workflows/release-please.yml) runs the
+   installer tests and publishes the package to npm.
+
+The job uses npm trusted publishing: npm checks the GitHub Actions identity, so the repository stores
+no npm token. One-time setup on [npmjs.com](https://www.npmjs.com), in the `sdlc-skills` package
+settings, under **Trusted Publisher**: GitHub Actions, repository `danipl/sdlc-skills`, workflow
+`release-please.yml`, environment `npm`. If npm does not offer this setting before the package
+exists, publish the first version once from your machine with `npm publish`; the job skips a version
+that is already on npm.
 
 ## Origin
 
