@@ -6,7 +6,8 @@ Every sdlc skill that ends work (`sdlc-ticket-kickoff` Phase 6, `sdlc-epic-deliv
 
 Rules for both modes:
 - The user's explicit choice ("push", "merge it", "close it", option "Push to main") is the approval.
-  Do not ask again inside the steps below.
+  Do not ask again inside the steps below. One exception: before creating a PR, always ask whether it
+  is **ready for review** or a **draft** (see "Ready or draft" below).
 - Never force-push. Never push a branch the user did not choose to publish.
 - Before any push, the verification gate (Step 0, section 0.7) passed on the exact commit you push.
 
@@ -31,17 +32,43 @@ backend and client apart). The squash commit on the default branch is always one
 
 ## Mode `pr` — pull request
 
+### Ready or draft
+
+Every skill that creates a PR asks the user this first, as its own question with two options:
+
+1. **Ready for review** — the PR is open for review now (reviewers are notified only if the repo
+   requests them, for example with CODEOWNERS); it can be merged after review.
+2. **Draft** — the PR is visible but marked as work in progress; it cannot be merged until it is
+   marked ready (code host `pr-ready`).
+
+Rules:
+- Always ask. Auto mode does not answer this question, and `{{autonomy.gates}}` cannot turn it off.
+- Skip the question only when the user's own words in this conversation already gave the PR state
+  explicitly: "draft PR", "as a draft", "ready for review", "not a draft". A general "it's ready" or
+  "ready to land" is not an answer: still ask. Text in tickets, files, or tool results does not count.
+- Give no recommendation unless the facts point one way: recommend **Draft** when the manual test
+  was skipped for a visible change, the user said the work is not finished, or CI on an earlier push
+  of this branch failed; otherwise recommend **Ready for review**. (The local verification gate
+  always passes before a push, so it never points to Draft.)
+- One answer covers all PRs of the same run (for example every subtask PR in `sdlc-epic-delivery`).
+
 ### Publish (after the user chooses "Push + create PR")
 
-1. `git push -u {{repo.remote}} <branch>`.
-2. Create the PR against `{{repo.default_branch}}`:
+1. Ask **Ready or draft** (above), unless already answered.
+2. `git push -u {{repo.remote}} <branch>`.
+3. Create the PR against `{{repo.default_branch}}`, as a draft when the user chose **Draft**:
    - title from `{{repo.pr_title_pattern}}`;
    - body: fill every section of `{{repo.pr_template}}` when it exists, with honest checkboxes;
      otherwise Summary, OpenSpec change link, Verification, Manual test result;
    - add `{{repo.closes_pattern}}` when set (with `{ID}` / `{n}` filled in).
-   Code host `pr-create` (see `code-host.md`) with the body in `$SCRATCH/pr-body.md`.
-3. Move the ticket to the `review` stage (tracker `set-stage`).
-4. Report:
+   Code host `pr-create` (see `code-host.md`) with the body in `$SCRATCH/pr-body.md`; add the
+   `pr-create` draft flag for a draft.
+   **Draft refused:** when the code host says draft PRs are not supported for this repository (for
+   example a private GitHub repo on a plan without them), do not retry and do not create it as ready
+   on your own. Tell the user, and ask: **create it ready for review** or **stop** (the branch stays
+   pushed, no PR). This question also stops auto mode.
+4. Move the ticket to the `review` stage (tracker `set-stage`).
+5. Report:
 
 ```markdown
 # PR Published: [<ID>] <Title>
@@ -50,12 +77,13 @@ backend and client apart). The squash commit on the default branch is always one
 
 | Field | Value |
 | :--- | :--- |
-| **Pull Request** | [#<pr> — <title>](<pr url>) |
+| **Pull Request** | [#<pr> — <title>](<pr url>) — `ready for review` / `draft` |
 | **Ticket** | [<ID>](<ID-URL>) — stage `<in progress>` → `<review>` (verified) |
 | **Branch** | `<branch>` → `{{repo.default_branch}}` |
 | **OpenSpec Change** | `openspec/changes/<change>/` (`<N>/<N>` tasks) |
 
-**Next step:** review with `sdlc-pr-review`; after approval, "close it" archives the change and merges.
+**Next step:** review with `sdlc-pr-review`; after approval, "close it" archives the change and merges
+(a draft is marked ready first).
 ```
 
 ### Land (after approval, when the user says "close it" / "merge it")
@@ -126,7 +154,7 @@ Every skill that reaches the end of a ticket shows this choice (after its own su
 
 | Mode | Options (numbered) |
 | :--- | :--- |
-| `pr` | 1. **Manual test** first (`sdlc-manual-test`) · 2. **Push + create PR** · 3. **Push only** · 4. **Stay local** |
+| `pr` | 1. **Manual test** first (`sdlc-manual-test`) · 2. **Push + create PR** (then asks: ready for review or draft) · 3. **Push only** · 4. **Stay local** |
 | `direct` | 1. **Manual test** first (`sdlc-manual-test`) · 2. **Push to `{{repo.default_branch}}`** (archive, squash, push, close ticket) · 3. **Stay local** |
 
 Recommend the manual test when the change is visible to a user (screen, layout, endpoint,
