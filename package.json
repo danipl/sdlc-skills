@@ -1,0 +1,47 @@
+{
+  "name": "sdlc-skills",
+  "version": "0.1.0",
+  "description": "Agent skills that run the software development lifecycle for AI coding agents: idea, ticket, plan, code, test, review, release.",
+  "keywords": [
+    "agent-skills",
+    "skills",
+    "claude-code",
+    "codex",
+    "opencode",
+    "antigravity",
+    "qwen-code",
+    "kilocode",
+    "pi",
+    "sdlc",
+    "openspec"
+  ],
+  "homepage": "https://github.com/danipl/sdlc-skills#readme",
+  "bugs": "https://github.com/danipl/sdlc-skills/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danipl/sdlc-skills.git"
+  },
+  "license": "MIT",
+  "author": "Daniel Pardo",
+  "type": "module",
+  "bin": {
+    "sdlc-skills": "cli/sdlc-skills.js"
+  },
+  "files": [
+    "cli/",
+    "skills/",
+    "!**/__pycache__/",
+    "!**/*.pyc",
+    "!**/.DS_Store"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
