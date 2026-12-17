@@ -163,6 +163,30 @@ def one_table(c, section, start, end):
     return None
 
 
+NODE_OPEN = {"[[": "]]", "[(": ")]", "((": "))", "([": "])", "{{": "}}", "[": "]", "(": ")", "{": "}", ">": "]"}
+NODE_RE = re.compile(r"\b[A-Za-z_][\w-]*\s*(\[\[|\[\(|\(\(|\(\[|\{\{|\[|\(|\{)")
+
+
+def unquoted_labels(body_lines):
+    """(index, label) of flowchart node labels with brackets or braces and no double quotes."""
+    bad = []
+    for idx, raw in enumerate(body_lines):
+        line = raw.strip()
+        if not line or line.startswith(("%%", "classDef", "class ", "style ", "linkStyle", "click ")):
+            continue
+        line = re.sub(r'"[^"]*"', '""', line)  # quoted labels are safe
+        for m in NODE_RE.finditer(line):
+            opener = m.group(1)
+            rest = line[m.end():]
+            if rest.startswith('"'):
+                continue
+            close = rest.find(NODE_OPEN[opener])
+            label = rest if close < 0 else rest[:close]
+            if re.search(r"[(){}]", label):
+                bad.append((idx, label.strip()))
+    return bad
+
+
 def check_code_paths(c, start, end):
     blocks = fences(c.lines, start, end)
     mermaid = [b for b in blocks if b[1] == "mermaid"]
@@ -176,6 +200,9 @@ def check_code_paths(c, start, end):
             c.err(mermaid[0][0], "Code paths: name nodes with the real symbol and file, e.g. 'OrderService.place (src/orders/service.ts)'")
         if not re.search(r"\bNEW\b|\bCHANGED\b|classDef\s+(new|changed)", body):
             c.err(mermaid[0][0], "Code paths: mark new and changed nodes (NEW / CHANGED or classDef new / changed)")
+        if re.search(r"^\s*(flowchart|graph)\b", body, re.M):
+            for idx, label in unquoted_labels(mermaid[0][2]):
+                c.err(mermaid[0][0] + 1 + idx, "Code paths: quote node labels that contain brackets or braces, e.g. A[\"%s\"]" % label)
     text = [b for b in blocks if b[1] == "text"]
     if not text or not any(re.match(r"^\d+\.\s+\S.*:\s+\S", l) for l in text[0][2]):
         c.err(start + 1, "Code paths: missing the plain-text path list ('1. <path name>: A → B → C') in a 'text' block")

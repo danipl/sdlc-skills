@@ -44,10 +44,14 @@ Write them in this order, under one `## Design Review` heading.
 One diagram of the components and the calls the change touches. The diagram must work for a person
 and for an agent that reads the file later:
 
-- Write it as a fenced `mermaid` block (`flowchart` or `sequenceDiagram`): it is text, so a later
-  session can read and diff it. Do not use an image.
+- Write it as a fenced `mermaid` block (`flowchart` or `sequenceDiagram`): it is text, so any agent
+  can read and diff it, whether or not its chat draws Mermaid. Do not use an image. How the diagram
+  is shown in the chat is a separate choice (`{{communication.diagram}}`); the file is always Mermaid.
 - Name each node with the real symbol and file: `OrderService.place (src/orders/service.ts)`. An agent
   must be able to find every node with one search.
+- In a `flowchart`, put every node label in double quotes:
+  `A["OrderService.place (src/orders/service.ts)"]`. Without quotes, `(`, `)`, `{`, or `}` in a label
+  break the Mermaid parser and the diagram does not draw.
 - Mark each node and edge: `NEW`, `CHANGED`, or nothing for unchanged code. Use `classDef new` and
   `classDef changed` in Mermaid.
 - Show the main path, and each error path that the change adds or changes.
@@ -230,8 +234,9 @@ style). Fix every `ERROR`, then run both again. The design check fails when:
 - the change is in scope of section 1 and `## Design Review` is missing or is `N/A`;
 - a section of 3.1 to 3.6 is missing, out of order, or empty without `N/A — <reason>`; Code paths and
   SOLID can never be `N/A` in a required review;
-- the code-path diagram is missing, names no real file, or marks nothing `NEW` / `CHANGED`; the
-  plain-text path list is missing;
+- the code-path diagram is missing, names no real file, or marks nothing `NEW` / `CHANGED`; a
+  `flowchart` node label has `(`, `)`, `{`, or `}` without double quotes; the plain-text path list is
+  missing;
 - a table does not have the exact columns shown in section 3;
 - an interface in the table has no code block, or a code block has no row;
 - a SOLID `Violation` has no justified decision;
@@ -299,7 +304,7 @@ the approval stop has no numbered `**Blast radius**` option.
 ## 4. Design Review
 Full detail: [design.md](<path>#design-review). <or: N/A — <reason>.>
 
-<the code-path diagram from 3.1, rendered as the harness allows>
+<the code-path diagram from 3.1, rendered as `{{communication.diagram}}` says (kickoff "Diagram rules")>
 
 - **State machines:** <name — change, one line each> / None.
 - **Interfaces:** <`Name` (New/Changed, compatible or breaking) — one line each> / None.

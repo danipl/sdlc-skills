@@ -251,3 +251,16 @@ class DesignCheckTest(RepoTestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("needs a numbered '**Blast radius**' option", out)
         self.assertPass("proposal", report + "3. **Blast radius** — analyze.\n", design)
+
+    def test_unquoted_label_with_brackets_fails(self):
+        text = DESIGN.replace('A["OrderController.create (src/orders/controller.ts)"]',
+                              "A[OrderController.create (src/orders/controller.ts)]")
+        self.assertFail("design", text, "quote node labels that contain brackets or braces")
+        text = DESIGN.replace('A["OrderController.create (src/orders/controller.ts)"]',
+                              "A(OrderController.create {src})")
+        self.assertFail("design", text, "quote node labels")
+
+    def test_unquoted_label_without_brackets_passes(self):
+        text = DESIGN.replace('A["OrderController.create (src/orders/controller.ts)"]',
+                              "A[OrderController.create src/orders/controller.ts]")
+        self.assertPass("design", text)

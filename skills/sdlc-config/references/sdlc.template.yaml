@@ -287,5 +287,9 @@ communication:
   standard: ""
   banned_extra: []                        # more banned words / phrases, e.g. ["revamp", "blazing fast"]
   allow: []                               # standard banned terms this project needs, e.g. ["landscape"] for a maps app
+  # How diagrams are shown in the chat: auto (the agent picks from what it can show) | visual | mermaid | ascii.
+  # Set it when your agent picks wrong, e.g. ascii for an agent that prints Mermaid as raw text.
+  # Files (design.md) always store Mermaid plus a plain-text list, whatever this says.
+  diagram: auto
   # Remote channels with a short output format (e.g. a Telegram bridge). Empty = local console only.
   channels: []
