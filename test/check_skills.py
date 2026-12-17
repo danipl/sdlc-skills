@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Static quality gate for the skills in skills/. No network, no LLM.
+
+Usage: python -I test/check_skills.py [REPO_ROOT]     (default: this repository)
+
+Checks:
+  frontmatter   SKILL.md starts with YAML frontmatter; name matches the folder and the Agent Skills
+                name rules; description is set and within the length limit; only known keys;
+                triggers is a list of unique, non-empty strings
+  size          SKILL.md stays under MAX_SKILL_LINES lines (it is loaded whole into the agent's context)
+  triggers      no trigger phrase belongs to two skills (case and accents ignored)
+  links         every relative Markdown link in skills/ and README.md points to a file that exists
+  paths         every references/, scripts/ or examples/ path named in skills/ and README.md exists
+  skill names   every sdlc-* name mentioned in skills/ and README.md is a real skill
+  catalog       README.md lists every skill
+  scripts       every *.py name mentioned in skills/ is a real skill script; every script has a
+                shebang and is named somewhere outside its own file
+
+Prints one line per problem ("ERROR file:line: message" or "WARN ..."), as GitHub annotations when
+GITHUB_ACTIONS is set. Last line: RESULT PASS or RESULT FAIL (exit 1 on FAIL). Warnings do not fail.
+"""
+import os
+import re
+import sys
+import unicodedata
+
+import yaml
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILLS = os.path.join(ROOT, "skills")
+
+MAX_SKILL_LINES = 500  # Agent Skills guidance: keep SKILL.md under 500 lines
+MAX_NAME = 64
+MAX_DESCRIPTION = 1024  # Agent Skills spec limit; some agents skip a skill whose description is longer
+# Skills whose description was already over the limit when this gate was added. The gate stops them
+# from growing; shorten them and remove the entry. A new skill gets no entry.
+DESCRIPTION_BASELINE = {
+    "sdlc-config": 1070,
+    "sdlc-manual-test": 1280,
+    "sdlc-ticket-kickoff": 1031,
+    "wild-frontend-designer": 1493,
+}
+NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+KNOWN_KEYS = {
+    # Agent Skills spec
+    "name", "description", "license", "compatibility", "metadata", "allowed-tools",
+    # Claude Code and other agents
+    "user-invocable", "disable-model-invocation", "argument-hint", "model", "context", "agent",
+    # this repository (human documentation)
+    "triggers",
+}
+# sdlc-* words that are not skills
+NOT_SKILLS = {"sdlc-skills"}
+
+LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
+PATH_RE = re.compile(
+    r"(?<![\w/.-])((?:<config>/|(?:\.\./)+[a-z0-9-]+/|skills/[a-z0-9-]+/|[a-z0-9-]+/)?"
+    r"(?:references|scripts|examples)/[A-Za-z0-9_.-]+\.(?:md|py|ya?ml|json|sh))"
+)
+SKILL_WORD_RE = re.compile(r"(?<![\w/.-])(sdlc-[a-z][a-z-]*[a-z])(?![\w-])")
+SCRIPT_WORD_RE = re.compile(r"(?<![\w.-])([A-Za-z0-9_-]+\.py)\b")
+TEXT_EXT = (".md", ".py", ".yaml", ".yml", ".json", ".sh")
+
+problems = []
+
+
+def rel(path):
+    return os.path.relpath(path, ROOT)
+
+
+def report(level, path, line, msg):
+    problems.append((level, rel(path), line, msg))
+
+
+def error(path, line, msg):
+    report("ERROR", path, line, msg)
+
+
+def warn(path, line, msg):
+    report("WARN", path, line, msg)
+
+
+def skill_dirs():
+    return sorted(d for d in os.listdir(SKILLS) if os.path.isdir(os.path.join(SKILLS, d)) and not d.startswith("."))
+
+
+def text_files():
+    """README.md plus every text file under skills/."""
+    out = [os.path.join(ROOT, "README.md")]
+    for base, dirs, files in os.walk(SKILLS):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__" and not d.startswith("."))
+        out += [os.path.join(base, f) for f in sorted(files) if f.endswith(TEXT_EXT)]
+    return out
+
+
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def normalize(phrase):
+    text = unicodedata.normalize("NFKD", phrase.lower())
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return " ".join(text.split())
+
+
+def frontmatter(path, text):
+    """Return (data, end_line) or (None, 0) after reporting the problem."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        error(path, 1, "SKILL.md must start with '---' YAML frontmatter")
+        return None, 0
+    for i, line in enumerate(lines[1:], 2):
+        if line.strip() == "---":
+            try:
+                data = yaml.safe_load("\n".join(lines[1:i - 1]))
+            except yaml.YAMLError as exc:
+                error(path, 1, "frontmatter is not valid YAML: %s" % str(exc).splitlines()[0])
+                return None, 0
+            if not isinstance(data, dict):
+                error(path, 1, "frontmatter must be a mapping (key: value)")
+                return None, 0
+            return data, i
+    error(path, 1, "frontmatter has no closing '---'")
+    return None, 0
+
+
+def check_skill(name, triggers_seen):
+    path = os.path.join(SKILLS, name, "SKILL.md")
+    if not os.path.isfile(path):
+        error(os.path.join(SKILLS, name), 0, "skill folder has no SKILL.md")
+        return
+    text = read(path)
+    count = len(text.splitlines())
+    if count > MAX_SKILL_LINES:
+        error(path, MAX_SKILL_LINES, "SKILL.md has %d lines (max %d): move detail into references/" % (count, MAX_SKILL_LINES))
+
+    data, _ = frontmatter(path, text)
+    if data is None:
+        return
+
+    for key in sorted(set(data) - KNOWN_KEYS):
+        error(path, 1, "unknown frontmatter key '%s' (known: %s)" % (key, ", ".join(sorted(KNOWN_KEYS))))
+
+    fm_name = data.get("name")
+    if not isinstance(fm_name, str) or not fm_name:
+        error(path, 1, "frontmatter 'name' is missing")
+    else:
+        if fm_name != name:
+            error(path, 1, "name '%s' does not match the folder '%s'" % (fm_name, name))
+        if len(fm_name) > MAX_NAME or not NAME_RE.match(fm_name):
+            error(path, 1, "name '%s' must be lowercase letters, digits and single hyphens, max %d" % (fm_name, MAX_NAME))
+
+    desc = data.get("description")
+    if not isinstance(desc, str) or not desc.strip():
+        error(path, 1, "frontmatter 'description' is missing")
+    else:
+        limit = max(MAX_DESCRIPTION, DESCRIPTION_BASELINE.get(name, 0))
+        if len(desc) > limit:
+            error(path, 1, "description has %d characters (max %d)" % (len(desc), limit))
+        elif name in DESCRIPTION_BASELINE and len(desc) <= MAX_DESCRIPTION:
+            warn(path, 1, "description is now within %d characters: remove '%s' from DESCRIPTION_BASELINE in %s"
+                 % (MAX_DESCRIPTION, name, "test/check_skills.py"))
+        elif name in DESCRIPTION_BASELINE:
+            warn(path, 1, "description has %d characters, over the Agent Skills limit of %d" % (len(desc), MAX_DESCRIPTION))
+
+    for key in ("user-invocable", "disable-model-invocation"):
+        if key in data and not isinstance(data[key], bool):
+            error(path, 1, "'%s' must be true or false" % key)
+    if "metadata" in data and not isinstance(data["metadata"], dict):
+        error(path, 1, "'metadata' must be a mapping")
+
+    triggers = data.get("triggers")
+    if triggers is None:
+        return
+    if not isinstance(triggers, list):
+        error(path, 1, "'triggers' must be a list")
+        return
+    own = set()
+    for t in triggers:
+        if not isinstance(t, str) or not t.strip():
+            error(path, 1, "trigger %r must be a non-empty string" % (t,))
+            continue
+        if t.lower() in own:
+            error(path, 1, "trigger '%s' is listed twice" % t)
+            continue
+        own.add(t.lower())
+        key = normalize(t)  # accent variants ('cierrala', 'ciérrala') may share one skill, not two
+        other = triggers_seen.get(key)
+        if other and other != name:
+            error(path, 1, "trigger '%s' is also a trigger of %s" % (t, other))
+        else:
+            triggers_seen[key] = name
+
+
+def resolve(path, target):
+    """True when a relative path named in `path` exists from any place it can be read from."""
+    if target.startswith("<config>/"):
+        return os.path.exists(os.path.join(SKILLS, "sdlc-config", target[len("<config>/"):]))
+    here = os.path.dirname(path)
+    skill = None
+    if path.startswith(SKILLS + os.sep):
+        skill = os.path.join(SKILLS, os.path.relpath(path, SKILLS).split(os.sep)[0])
+    bases = [here, skill, SKILLS, ROOT]
+    return any(b and os.path.exists(os.path.normpath(os.path.join(b, target))) for b in bases)
+
+
+def script_files():
+    """{file name: [path, ...]} for every script under skills/*/scripts/."""
+    out = {}
+    for name in skill_dirs():
+        sdir = os.path.join(SKILLS, name, "scripts")
+        if os.path.isdir(sdir):
+            for f in sorted(os.listdir(sdir)):
+                if f.endswith((".py", ".sh")):
+                    out.setdefault(f, []).append(os.path.join(sdir, f))
+    return out
+
+
+def check_references(names, scripts):
+    mentioned = set()
+    for path in text_files():
+        text = read(path)
+        is_md = path.endswith(".md")
+        fence = False
+        for n, line in enumerate(text.splitlines(), 1):
+            if is_md and re.match(r"^\s*(```|~~~)", line):
+                fence = not fence
+            if is_md and not fence:
+                for target in LINK_RE.findall(line):
+                    if re.match(r"^([a-z]+:|#|<)", target) or "[" in target:
+                        continue
+                    target = target.split("#")[0]
+                    if target and not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(path), target))):
+                        error(path, n, "broken link: %s" % target)
+            for word in SCRIPT_WORD_RE.findall(line):
+                mentioned.add((path, word))
+                if path.startswith(SKILLS + os.sep) and word not in scripts:
+                    error(path, n, "no script named %s in skills/*/scripts/" % word)
+            for target in PATH_RE.findall(line):
+                if not resolve(path, target):
+                    error(path, n, "path does not exist: %s" % target)
+            for word in SKILL_WORD_RE.findall(line):
+                if word not in names and word not in NOT_SKILLS:
+                    error(path, n, "'%s' is not a skill in skills/" % word)
+    return mentioned
+
+
+def check_catalog(names):
+    path = os.path.join(ROOT, "README.md")
+    rows = [l for l in read(path).splitlines() if l.lstrip().startswith("|")]
+    for name in names:
+        if not any("`%s`" % name in r for r in rows):
+            error(path, 0, "README.md skill table does not list `%s`" % name)
+
+
+def check_scripts(scripts, mentioned):
+    for f, paths in sorted(scripts.items()):
+        for path in paths:
+            if not read(path).startswith("#!"):
+                error(path, 1, "script has no shebang line")
+            if not any(base == f and p != path for p, base in mentioned):
+                warn(path, 0, "no skill, reference or README names this script")
+
+
+def main(argv):
+    global ROOT, SKILLS
+    if len(argv) > 1:
+        ROOT = os.path.abspath(argv[1])
+        SKILLS = os.path.join(ROOT, "skills")
+    names = skill_dirs()
+    if not names:
+        error(SKILLS, 0, "no skills found")
+    triggers_seen = {}
+    for name in names:
+        check_skill(name, triggers_seen)
+    scripts = script_files()
+    mentioned = check_references(set(names), scripts)
+    check_catalog(names)
+    check_scripts(scripts, mentioned)
+
+    gha = bool(os.environ.get("GITHUB_ACTIONS"))
+    for level, path, line, msg in sorted(problems, key=lambda p: (p[1], p[2], p[0])):
+        if gha:
+            kind = "error" if level == "ERROR" else "warning"
+            print("::%s file=%s%s::%s" % (kind, path, ",line=%d" % line if line else "", msg))
+        else:
+            print("%s %s%s: %s" % (level, path, ":%d" % line if line else "", msg))
+    failed = any(p[0] == "ERROR" for p in problems)
+    print("Checked %d skills" % len(names))
+    print("RESULT FAIL" if failed else "RESULT PASS")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,121 @@
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from helpers import ROOT
+
+CHECKER = os.path.join(ROOT, "test", "check_skills.py")
+
+
+class CheckSkillsTest(unittest.TestCase):
+    """Run the checker on a copy of skills/ and README.md with one problem added."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="sdlc-skills-check-")
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        shutil.copytree(os.path.join(ROOT, "skills"), os.path.join(self.root, "skills"),
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        # README.md and the files it links to
+        shutil.copy(os.path.join(ROOT, "README.md"), self.root)
+        shutil.copy(os.path.join(ROOT, "LICENSE"), self.root)
+        shutil.copytree(os.path.join(ROOT, ".github"), os.path.join(self.root, ".github"))
+
+    def path(self, rel):
+        return os.path.join(self.root, rel)
+
+    def edit(self, rel, old, new, count=1):
+        with open(self.path(rel), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(old, text)
+        with open(self.path(rel), "w", encoding="utf-8") as fh:
+            fh.write(text.replace(old, new, count))
+
+    def check(self):
+        env = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
+        out = subprocess.run([sys.executable, "-I", CHECKER, self.root], capture_output=True, text=True, env=env)
+        return out.returncode, out.stdout + out.stderr
+
+    def assertError(self, pattern):
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"ERROR .*" + pattern)
+
+    def test_real_repository_passes(self):
+        out = subprocess.run([sys.executable, "-I", CHECKER], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stdout)
+        self.assertTrue(out.stdout.strip().endswith("RESULT PASS"))
+
+    def test_copy_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_name_must_match_folder(self):
+        self.edit("skills/sdlc-release/SKILL.md", "name: sdlc-release", "name: sdlc-releases")
+        self.assertError("does not match the folder")
+
+    def test_description_required(self):
+        self.edit("skills/sdlc-release/SKILL.md", 'description: "', 'summary: "')
+        self.assertError("'description' is missing")
+
+    def test_description_limit(self):
+        self.edit("skills/sdlc-release/SKILL.md", 'description: "', 'description: "%s' % ("x " * 600))
+        self.assertError("description has \\d+ characters")
+
+    def test_baseline_cannot_grow(self):
+        self.edit("skills/sdlc-manual-test/SKILL.md", 'description: "', 'description: "More words. ')
+        self.assertError("sdlc-manual-test/SKILL.md:1: description has")
+
+    def test_unknown_key(self):
+        self.edit("skills/sdlc-release/SKILL.md", "user-invocable: true", "user-invocable: true\ntrigers: []")
+        self.assertError("unknown frontmatter key 'trigers'")
+
+    def test_invalid_yaml(self):
+        self.edit("skills/sdlc-release/SKILL.md", "user-invocable: true", "user-invocable: [true")
+        self.assertError("not valid YAML")
+
+    def test_user_invocable_must_be_bool(self):
+        self.edit("skills/sdlc-release/SKILL.md", "user-invocable: true", 'user-invocable: "yes"')
+        self.assertError("must be true or false")
+
+    def test_trigger_shared_by_two_skills(self):
+        self.edit("skills/sdlc-release/SKILL.md", '  - "cut a release"', '  - "Grill Me"')
+        self.assertError("trigger 'Grill Me' is also a trigger of sdlc-grill")
+
+    def test_skill_too_long(self):
+        with open(self.path("skills/sdlc-release/SKILL.md"), "a", encoding="utf-8") as fh:
+            fh.write("line\n" * 400)
+        self.assertError("SKILL.md has \\d+ lines")
+
+    def test_broken_link(self):
+        self.edit("skills/sdlc-release/SKILL.md", "](../sdlc-config/references/step0.md)",
+                  "](../sdlc-config/references/step-0.md)")
+        self.assertError(re.escape("broken link: ../sdlc-config/references/step-0.md"))
+
+    def test_missing_reference_path(self):
+        self.edit("skills/sdlc-config/references/step0.md", "<config>/references/autonomy.md",
+                  "<config>/references/autonomie.md")
+        self.assertError("path does not exist: <config>/references/autonomie.md")
+
+    def test_unknown_skill_name(self):
+        self.edit("skills/sdlc-grill/SKILL.md", "hands off to sdlc-ticket-create", "hands off to sdlc-ticket-make")
+        self.assertError("'sdlc-ticket-make' is not a skill")
+
+    def test_unknown_script_name(self):
+        self.edit("skills/sdlc-pr-review/SKILL.md", "pr_review_checks.py", "review_checks.py")
+        self.assertError("no script named review_checks.py")
+
+    def test_skill_missing_from_readme(self):
+        self.edit("README.md", "| `sdlc-release` |", "| release |")
+        self.assertError("does not list `sdlc-release`")
+
+    def test_folder_without_skill_md(self):
+        os.makedirs(self.path("skills/sdlc-empty"))
+        self.assertError("skill folder has no SKILL.md")
+
+
+if __name__ == "__main__":
+    unittest.main()
