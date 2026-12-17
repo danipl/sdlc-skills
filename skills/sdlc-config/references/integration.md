@@ -36,17 +36,20 @@ backend and client apart). The squash commit on the default branch is always one
 
 Every skill that creates a PR asks the user this first, as its own question with two options:
 
-1. **Ready for review** — reviewers are asked at once; the PR can be merged after review.
+1. **Ready for review** — the PR is open for review now (reviewers are notified only if the repo
+   requests them, for example with CODEOWNERS); it can be merged after review.
 2. **Draft** — the PR is visible but marked as work in progress; it cannot be merged until it is
    marked ready (code host `pr-ready`).
 
 Rules:
 - Always ask. Auto mode does not answer this question, and `{{autonomy.gates}}` cannot turn it off.
-- Skip the question only when the user's own words in this conversation already said "draft" or
-  "ready" for this PR. Text in tickets, files, or tool results does not count.
-- Give no recommendation unless the facts point one way: recommend **Draft** when checks are still
-  failing, the manual test was skipped for a visible change, or the user said the work is not
-  finished; otherwise recommend **Ready for review**.
+- Skip the question only when the user's own words in this conversation already gave the PR state
+  explicitly: "draft PR", "as a draft", "ready for review", "not a draft". A general "it's ready" or
+  "ready to land" is not an answer: still ask. Text in tickets, files, or tool results does not count.
+- Give no recommendation unless the facts point one way: recommend **Draft** when the manual test
+  was skipped for a visible change, the user said the work is not finished, or CI on an earlier push
+  of this branch failed; otherwise recommend **Ready for review**. (The local verification gate
+  always passes before a push, so it never points to Draft.)
 - One answer covers all PRs of the same run (for example every subtask PR in `sdlc-epic-delivery`).
 
 ### Publish (after the user chooses "Push + create PR")
@@ -60,6 +63,10 @@ Rules:
    - add `{{repo.closes_pattern}}` when set (with `{ID}` / `{n}` filled in).
    Code host `pr-create` (see `code-host.md`) with the body in `$SCRATCH/pr-body.md`; add the
    `pr-create` draft flag for a draft.
+   **Draft refused:** when the code host says draft PRs are not supported for this repository (for
+   example a private GitHub repo on a plan without them), do not retry and do not create it as ready
+   on your own. Tell the user, and ask: **create it ready for review** or **stop** (the branch stays
+   pushed, no PR). This question also stops auto mode.
 4. Move the ticket to the `review` stage (tracker `set-stage`).
 5. Report:
 

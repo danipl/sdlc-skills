@@ -237,10 +237,10 @@ Run steps 1–5 without asking, then ask once (step 6).
    with the choice for `{{repo.integration}}` from
    [`integration.md`](../sdlc-config/references/integration.md) (without the manual-test option: every
    change was already checked in the browser). **Recommendation:** land it — every change was already
-   checked in the browser during the session. The user's choice is the approval; do not ask again, except
-   that `pr` mode always asks **ready for review or draft** before creating the PR (`integration.md`,
-   "Ready or draft"), also in auto mode. Then follow that mode's steps (squash title `feat(<ID>): Visual review polish: <screens>`, or `fix`
-   if only fixes).
+   checked in the browser during the session. The user's choice is the approval; do not ask again,
+   except that `pr` mode always asks **ready for review or draft** before creating the PR
+   (`integration.md`, "Ready or draft"), also in auto mode. Then follow that mode's steps (squash
+   title `feat(<ID>): Visual review polish: <screens>`, or `fix` if only fixes).
 7. **Comment on related tickets** whose slice was done here (name the commit or PR, say exactly which
    part is done).
 8. **Report** (`# Visual Review: [<ID>] <screens>`, the output standard skeleton): where it landed (commit or PR) + ticket links; what the checks

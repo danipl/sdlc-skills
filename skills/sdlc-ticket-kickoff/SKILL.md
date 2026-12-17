@@ -453,8 +453,9 @@ All landing steps are in
    - If the user chooses the manual test, follow [`sdlc-manual-test`](../sdlc-manual-test/SKILL.md),
      commit its report file (`openspec/changes/<change>/manual-checks-<id>.md`) if it is not committed
      yet, then show this choice again with the `Manual Test` row filled in.
-4. **The user chooses to land, or auto mode passes gate `land`** (the choice is the approval; do not ask again, except the
-   ready-or-draft question before a PR): follow the steps of the mode in `integration.md`:
+4. **The user chooses to land, or auto mode passes gate `land`** (the choice is the approval; do not
+   ask again, except the ready-or-draft question before a PR): follow the steps of the mode in
+   `integration.md`:
    - `direct`: archive the change, squash-commit to `{{repo.default_branch}}`, push it, close the
      ticket, show the "Pushed to …" report.
    - `pr`: ask **ready for review or draft** (`integration.md`, "Ready or draft"), push the branch,

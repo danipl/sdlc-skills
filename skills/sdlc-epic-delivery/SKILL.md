@@ -36,7 +36,8 @@ subtask, with these differences:
    shown to the user with the delivery plan (Phase 3). The user accepts it or suggests changes. Only
    after the user accepts does the implementation start (Phase 4).
 2. **No stops after the acceptance.** The user's acceptance in Phase 3 **is** the "Proceed" for every
-   subtask plan, and the landing choice of kickoff Phase 6.
+   subtask plan, and the landing choice of kickoff Phase 6. In `pr` mode the Phase 3 question also
+   asks **ready for review or draft** for the subtask PRs, so the run does not stop for it later.
 3. **Parallel where possible.** Subtasks that do not depend on each other and do not touch the same
    files run at the same time.
 4. **Land each subtask as soon as it is done**, so later subtasks build on it. How it lands follows
@@ -49,6 +50,9 @@ subtask, with these differences:
 **Stop for the user only at:** the Phase 2 questions (only if needed, gate `decision`) and the Phase 3
 acceptance (gate `plan.approve`). In auto mode (`../sdlc-config/references/autonomy.md`) both pass with
 your recommendation, and the run stops only for critical decisions — collected in Phase 2 into one stop.
+In `pr` mode the **ready for review or draft** question is never answered by auto mode: ask it in
+Phase 2 together with the other questions (or, if Phase 2 has none, as the only Phase 3 stop), never
+in the middle of Phase 4.
 After the acceptance, interrupt only for: a critical decision you could not see before (it changes
 the accepted proposal), a failing check you cannot fix in 3 rounds, a push or merge rejected for a
 reason other than "`<BASE>` moved", or an action the safety rules say needs explicit permission.
@@ -87,7 +91,8 @@ Run first, every time. A run can stop (app closed, permission prompt lost) and s
    | What you find | State | Next step |
    | :--- | :--- | :--- |
    | A commit for `<ID>` on `<BASE>` (or a merged PR) | Done | Skip the work; if the ticket is still open, tracker `close-done` |
-   | Archived change on the branch (or an open PR) but not landed | Landing interrupted | Finish Phase 4 step 5 |
+   | An open **draft** PR from an earlier draft run | Waiting for the user | Do not merge it or mark it ready. Report it as waiting; do not start a wave that depends on it |
+   | Archived change on the branch (or an open, non-draft PR) but not landed | Landing interrupted | Finish Phase 4 step 5 |
    | Local branch with implementation commits, not landed | Applying | The proposal was accepted: continue Phase 4 on that branch (resume the unticked tasks) |
    | Local branch with only the OpenSpec change commit | Proposed | Phase 3: show the proposal again and ask for acceptance, unless the user accepted it earlier in this conversation |
    | Nothing | Open | Phase 1 |
@@ -182,6 +187,10 @@ Group the open subtasks into waves from the dependency graph:
 
 Write the report below, then ask one question: **accept the proposal**, or **suggest changes**. End
 with `**Recommendation:** Accept — <reason>` (or name what you would change yourself, if anything).
+In `pr` mode, unless the user already answered it (Phase 2 or their own words, see `integration.md`
+"Ready or draft"), ask in the same stop a second question: are the subtask PRs **ready for review**
+(each is merged by this session after its checks pass) or **draft** (each stays open for you; only
+the first wave runs, because later waves need the earlier ones merged).
 
 ```markdown
 # Epic Proposal: [<EPIC-ID>] <Epic title>
@@ -197,7 +206,7 @@ with `**Recommendation:** Accept — <reason>` (or name what you would change yo
 | 1 | <ID-a>, <ID-b> | Parallel (2 sessions) | Different files, no dependency |
 | 2 | <ID-c> | Here | Docs: needs the final code of wave 1 |
 
-**How each subtask lands:** <`direct`: squash commit on `{{repo.default_branch}}`, pushed | `pr`: one PR each, merged by this session after its checks pass>.
+**How each subtask lands:** <`direct`: squash commit on `{{repo.default_branch}}`, pushed | `pr`, ready for review: one PR each, merged by this session after its checks pass | `pr`, draft: one draft PR each for wave 1, left open; the run stops after wave 1>.
 
 **Decisions I made** (in each `design.md`): <one line each, or "None">
 
@@ -244,13 +253,19 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    `integration.md`:
    - **`direct`:** archive the change, squash-commit onto the up-to-date default branch, push, close
      the ticket.
-   - **`pr`:** before the first PR of the run, ask once **ready for review or draft**
-     (`integration.md`, "Ready or draft"; auto mode still asks). Then for each subtask: archive the
-     change on the branch, push the branch, create the PR (draft or ready, as answered), wait for
-     its checks (code host `pr-checks`), then merge it (`integration.md` "Land"). The Phase 3
-     acceptance covers this merge. A **draft** PR is not merged: leave it open and list it in the
-     report as waiting to be marked ready. If the merge is blocked by required reviews, stop landing, finish the other
-     work that does not depend on it, and list the waiting PRs in the report.
+   - **`pr`, ready for review** (the Phase 3 answer): archive the change on the branch, push the
+     branch, create the PR, wait for its checks (code host `pr-checks`), then merge it
+     (`integration.md` "Land"). The Phase 3 acceptance covers this merge. If the merge is blocked by
+     required reviews, stop landing, finish the other work that does not depend on it, and list the
+     waiting PRs in the report.
+   - **`pr`, draft** (the Phase 3 answer): for each subtask of the **first wave**, archive the change
+     on the branch, push the branch, and create a draft PR. Do not merge it and do not close its
+     ticket (it stays in `review`). Then stop: do not start the next wave, because it builds on code
+     that is not merged. Leave the epic open. In the report, list each draft PR and say: mark them
+     ready and merge them (or say "close it" for `sdlc-pr-review`), then run this skill again for the
+     epic to continue with the next wave (the resume table finds the merged PRs).
+   - **Draft refused by the code host:** follow `integration.md` (ask: create ready for review, or
+     stop). An answer of "ready" switches the rest of the run to the ready-for-review flow.
    - For a parallel worker's branch: check out its branch here, review the diff against `design.md`
      and the DoD, run the verification gate on top of the current `<BASE>`, then land it.
    - If landing conflicts with what an earlier subtask landed, resolve it, run the gate again, commit.
@@ -280,7 +295,7 @@ left behind in the report.
 ````markdown
 # Epic delivered: [<EPIC-ID>] <Epic title>
 
-> **TL;DR** — DONE: <n> subtasks landed on `{{repo.default_branch}}`. **You need to:** <one action, or "nothing">.
+> **TL;DR** — DONE: <n> subtasks landed on `{{repo.default_branch}}` (draft mode: <n> draft PRs opened, the run stopped after wave 1). **You need to:** <one action, or "nothing">.
 
 ## Subtasks
 
