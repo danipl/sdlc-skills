@@ -8,5 +8,11 @@
   "homepage": "https://github.com/danipl/sdlc-skills",
   "repository": "https://github.com/danipl/sdlc-skills",
   "license": "MIT",
-  "keywords": ["sdlc", "openspec", "tickets", "code-review", "release"]
+  "keywords": [
+    "sdlc",
+    "openspec",
+    "tickets",
+    "code-review",
+    "release"
+  ]
 }
