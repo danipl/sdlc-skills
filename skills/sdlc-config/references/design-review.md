@@ -47,8 +47,8 @@ and for an agent that reads the file later:
 - Write it as a fenced `mermaid` block (`flowchart` or `sequenceDiagram`): it is text, so any agent
   can read and diff it, whether or not its chat draws Mermaid. Do not use an image. How the diagram
   is shown in the chat is a separate choice (`{{communication.diagram}}`); the file is always Mermaid.
-- Name each node with the real symbol and file: `OrderService.place (src/orders/service.ts)`. An agent
-  must be able to find every node with one search.
+- Name each node with the real symbol and file: `A["OrderService.place (src/orders/service.ts)"]`. An
+  agent must be able to find every node with one search.
 - In a `flowchart`, put every node label in double quotes:
   `A["OrderService.place (src/orders/service.ts)"]`. Without quotes, `(`, `)`, `{`, or `}` in a label
   break the Mermaid parser and the diagram does not draw.

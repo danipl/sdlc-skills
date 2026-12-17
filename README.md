@@ -292,7 +292,7 @@ Everything project-specific lives in `.agents/sdlc.yaml`. The main sections:
 | `manual_test` | local services, health URLs, seed data, test users |
 | `release` | tag format and release mode |
 | `autonomy` | auto mode default, gates that always ask, critical decisions |
-| `communication` | extra output rules, banned and allowed words |
+| `communication` | extra output rules, banned and allowed words, how diagrams show in the chat (`diagram`: `auto`, `visual`, `mermaid`, `ascii`) |
 
 The full schema with defaults and comments is in
 [`sdlc.template.yaml`](skills/sdlc-config/references/sdlc.template.yaml). Two filled examples are in

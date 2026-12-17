@@ -264,3 +264,17 @@ class DesignCheckTest(RepoTestCase):
         text = DESIGN.replace('A["OrderController.create (src/orders/controller.ts)"]',
                               "A[OrderController.create src/orders/controller.ts]")
         self.assertPass("design", text)
+
+    def test_label_check_covers_every_flowchart(self):
+        extra = '\n```mermaid\nflowchart LR\n    E[PaymentPort.charge (src/orders/ports.ts)] --> F\n```\n'
+        text = DESIGN.replace("```text\n1. Place order:", extra + "\n```text\n1. Place order:")
+        self.assertFail("design", text, "quote node labels")
+
+    def test_edge_text_is_not_a_node_label(self):
+        text = DESIGN.replace('    B --> C["PaymentPort.charge', '    B -- retry(backoff(2)) --> C["PaymentPort.charge')
+        self.assertIn("retry(backoff(2))", text)
+        self.assertPass("design", text)
+
+    def test_asymmetric_shape_label_is_checked(self):
+        text = DESIGN.replace('    B --> C["PaymentPort.charge', '    B --> D>OrderEvent (src/events.ts)]\n    B --> C["PaymentPort.charge')
+        self.assertFail("design", text, "quote node labels")

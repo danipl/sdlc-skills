@@ -83,21 +83,20 @@ def block_end(lines, start, level):
     return len(lines)
 
 
-_FENCE_MASKS = {}
+_FENCE_CACHE = [None, None]  # [the list of lines, its mask]
 
 
 def in_fence(lines, idx):
     """True when line idx is inside a code fence. The mask is built once per list of lines."""
-    mask = _FENCE_MASKS.get(id(lines))
-    if mask is None or len(mask) != len(lines):
+    if _FENCE_CACHE[0] is not lines:
         mask, fence = [], None
         for line in lines:
             mask.append(fence is not None)
             m = re.match(r"^\s*(```+|~~~+)", line)
             if m:
                 fence = None if fence and line.strip().startswith(fence) else (fence or m.group(1))
-        _FENCE_MASKS[id(lines)] = mask
-    return mask[idx]
+        _FENCE_CACHE[:] = [lines, mask]
+    return _FENCE_CACHE[1][idx]
 
 
 def content(lines, start, end):
@@ -164,7 +163,11 @@ def one_table(c, section, start, end):
 
 
 NODE_OPEN = {"[[": "]]", "[(": ")]", "((": "))", "([": "])", "{{": "}}", "[": "]", "(": ")", "{": "}", ">": "]"}
-NODE_RE = re.compile(r"\b[A-Za-z_][\w-]*\s*(\[\[|\[\(|\(\(|\(\[|\{\{|\[|\(|\{)")
+# A node id, then a shape opener. ">" (asymmetric shape) only right after an id without "-" or "=",
+# so arrows such as "-->" and "==>" never match.
+NODE_RE = re.compile(r"\b[A-Za-z_][\w-]*\s*(\[\[|\[\(|\(\(|\(\[|\{\{|\[|\(|\{)|\b[A-Za-z_]\w*(>)(?!>)")
+# Text on an edge: "A -- text --> B", "A == text ==> B", "A -. text .-> B", "A -->|text| B".
+EDGE_TEXT_RE = re.compile(r"(?:--|==|-\.)\s+[^\n]*?\s+(?:-->|---|==>|===|\.->|-\.-)|\|[^|]*\|")
 
 
 def unquoted_labels(body_lines):
@@ -175,8 +178,9 @@ def unquoted_labels(body_lines):
         if not line or line.startswith(("%%", "classDef", "class ", "style ", "linkStyle", "click ")):
             continue
         line = re.sub(r'"[^"]*"', '""', line)  # quoted labels are safe
+        line = EDGE_TEXT_RE.sub(" --> ", line)  # edge text is not a node label
         for m in NODE_RE.finditer(line):
-            opener = m.group(1)
+            opener = m.group(1) or m.group(2)
             rest = line[m.end():]
             if rest.startswith('"'):
                 continue
@@ -200,9 +204,10 @@ def check_code_paths(c, start, end):
             c.err(mermaid[0][0], "Code paths: name nodes with the real symbol and file, e.g. 'OrderService.place (src/orders/service.ts)'")
         if not re.search(r"\bNEW\b|\bCHANGED\b|classDef\s+(new|changed)", body):
             c.err(mermaid[0][0], "Code paths: mark new and changed nodes (NEW / CHANGED or classDef new / changed)")
-        if re.search(r"^\s*(flowchart|graph)\b", body, re.M):
-            for idx, label in unquoted_labels(mermaid[0][2]):
-                c.err(mermaid[0][0] + 1 + idx, "Code paths: quote node labels that contain brackets or braces, e.g. A[\"%s\"]" % label)
+        for n, _, block in mermaid:
+            if re.search(r"^\s*(flowchart|graph)\b", "\n".join(block), re.M):
+                for idx, label in unquoted_labels(block):
+                    c.err(n + 1 + idx, "Code paths: quote node labels that contain brackets or braces, e.g. A[\"%s\"]" % label)
     text = [b for b in blocks if b[1] == "text"]
     if not text or not any(re.match(r"^\d+\.\s+\S.*:\s+\S", l) for l in text[0][2]):
         c.err(start + 1, "Code paths: missing the plain-text path list ('1. <path name>: A → B → C') in a 'text' block")
