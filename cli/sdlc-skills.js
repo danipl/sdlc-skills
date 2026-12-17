@@ -76,14 +76,21 @@ const AGENTS = {
   },
 };
 
+// Help and hints show `sdlc-skills` only when this runs from a Homebrew
+// install, where that command is on the PATH. Every other launcher (npx,
+// pnpm dlx, yarn dlx, bunx, a clone) gets `npx sdlc-skills`, which works everywhere.
+const VIA_BREW = /[\\/]Cellar[\\/]sdlc-skills[\\/]/.test(PKG_ROOT);
+const CMD = VIA_BREW ? "sdlc-skills" : "npx sdlc-skills";
+const UPDATE_CMD = VIA_BREW ? "sdlc-skills update" : "npx sdlc-skills@latest update";
+
 const HELP = `sdlc-skills ${PKG.version}: install the sdlc skills for your coding agents.
 
 Usage:
-  npx sdlc-skills install   [--agent <ids>] [--global] [--dir <path>] [--force] [--dry-run]
-  npx sdlc-skills@latest update [--global] [--dir <path>] [--dry-run]
-                  (updates the current project; pass --global or --dir to update those)
-  npx sdlc-skills uninstall [--agent <ids>] [--global] [--dir <path>] [--dry-run]
-  npx sdlc-skills list      [--global]
+  ${CMD} install   [--agent <ids>] [--global] [--dir <path>] [--force] [--dry-run]
+  ${UPDATE_CMD} [--global] [--dir <path>] [--dry-run]
+                  (updates the current project; pass --global or --dir to update those)${VIA_BREW ? "\n                  (get the new version first: brew upgrade sdlc-skills)" : ""}
+  ${CMD} uninstall [--agent <ids>] [--global] [--dir <path>] [--dry-run]
+  ${CMD} list      [--global]
 
 Options:
   --agent <ids>   Comma-separated agents, or "all". Default: the agents found on this machine.
@@ -97,9 +104,9 @@ Options:
   -v, --version   Show the version.
 
 Examples:
-  npx sdlc-skills install --agent claude
-  npx sdlc-skills install --agent claude,codex,antigravity
-  npx sdlc-skills install --agent all --global
+  ${CMD} install --agent claude
+  ${CMD} install --agent claude,codex,antigravity
+  ${CMD} install --agent all --global
 `;
 
 function fail(msg) {
@@ -297,7 +304,7 @@ function main() {
     case "upgrade": {
       if (opts.agents) fail("update needs no --agent: it updates every folder where sdlc-skills is installed");
       const list = allKnownDirs(opts).filter((t) => readManifest(t.dir));
-      if (!list.length) fail(`sdlc-skills is not installed ${opts.scope === "project" ? "in this project" : "globally"}. Run: npx sdlc-skills install${opts.scope === "global" ? " --global" : ""}`);
+      if (!list.length) fail(`sdlc-skills is not installed ${opts.scope === "project" ? "in this project" : "globally"}. Run: ${CMD} install${opts.scope === "global" ? " --global" : ""}`);
       // Folders this tool installed are owned, so no conflicts are expected here.
       const ok = list.map((t) => installInto(t, opts)).filter(Boolean).length;
       if (ok < list.length) process.exit(1);

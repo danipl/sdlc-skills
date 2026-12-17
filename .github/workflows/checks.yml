@@ -24,6 +24,16 @@ jobs:
       - name: Package contents
         run: npm pack --dry-run
 
+      # Renders the formula for the version already on npm, so a broken
+      # template fails here and not in the release job.
+      - name: Homebrew formula renders and parses
+        run: |
+          version=$(npm view sdlc-skills version)
+          packaging/homebrew/render-formula.sh "$version" > "$RUNNER_TEMP/sdlc-skills.rb"
+          ruby -c "$RUNNER_TEMP/sdlc-skills.rb"
+          grep -q "sdlc-skills-$version.tgz" "$RUNNER_TEMP/sdlc-skills.rb"
+          if grep -n "@[A-Z0-9]*@" "$RUNNER_TEMP/sdlc-skills.rb"; then echo "::error::placeholder left in formula"; exit 1; fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
