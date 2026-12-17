@@ -1,0 +1,316 @@
+---
+name: sdlc-epic-delivery
+description: "Use this skill when the user wants a whole epic (GitHub Issues, GitLab Issues, Jira, Linear, YouTrack, or another board) delivered end to end in one run, with few interruptions — e.g. 'deliver epic <ID>', 'implement the whole epic', 'run <ID> in auto mode until all subtasks are done', 'complete the remaining tickets of <ID>', 'haz la épica <ID> entera', '/sdlc-epic-delivery <ID>'. First analyzes every open subtask (what it needs, drift, dependencies) and asks the important questions only if needed; once everything is clear, proposes the OpenSpec change of every subtask with the delivery plan in waves and asks the user to accept it or suggest changes; after acceptance, applies each change with no further stops, runs independent subtasks in parallel, lands each subtask on the default branch (pull request or direct squash, as .agents/sdlc.yaml says), and moves every ticket stage through to done. Not for a single ticket (sdlc-ticket-kickoff) or for auditing an epic without building it (sdlc-ticket-audit)."
+user-invocable: true
+triggers:
+  - "deliver epic"
+  - "implement the epic"
+  - "whole epic"
+  - "remaining tickets of"
+  - "auto-mode"
+  - "haz la épica"
+  - "épica completa"
+  - "/sdlc-epic-delivery"
+---
+
+# SDLC Epic Delivery (0 to 1)
+
+> **Step 0 (mandatory, before anything else):** follow
+> [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
+> configuration gate: `sdlc_config.py ready --skill sdlc-epic-delivery`. When the result is `NOT_READY`, stop,
+> hand off to `sdlc-config`, and resume this request when the config is ready.
+>
+> **Output standard (mandatory):** every output follows
+> [`../sdlc-config/references/output-standard.md`](../sdlc-config/references/output-standard.md):
+> the fixed report skeleton (title, TL;DR with a status, facts table, fixed sections, `Next step` or
+> `Recommendation` last), plain English, no AI slop, and findings as What / Why it matters / Fix.
+> Lint artifacts, report files, and commit messages with `output_lint.py` before writing or sending them.
+
+This skill runs a whole epic: every open subtask goes from ticket to landed work on
+`{{repo.default_branch}}`. It reuses [`sdlc-ticket-kickoff`](../sdlc-ticket-kickoff/SKILL.md) for each
+subtask, with these differences:
+
+1. **Analyze first, then propose, then apply.** The run starts by analyzing every open subtask and
+   what it will need (Phase 1). Important questions, if any, are asked before anything is written
+   (Phase 2). Once everything is clear, the OpenSpec changes of **all** open subtasks are proposed and
+   shown to the user with the delivery plan (Phase 3). The user accepts it or suggests changes. Only
+   after the user accepts does the implementation start (Phase 4).
+2. **No stops after the acceptance.** The user's acceptance in Phase 3 **is** the "Proceed" for every
+   subtask plan, and the landing choice of kickoff Phase 6.
+3. **Parallel where possible.** Subtasks that do not depend on each other and do not touch the same
+   files run at the same time.
+4. **Land each subtask as soon as it is done**, so later subtasks build on it. How it lands follows
+   `{{repo.integration}}` and
+   [`../sdlc-config/references/integration.md`](../sdlc-config/references/integration.md).
+   Never force-push.
+
+`<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`.
+
+**Stop for the user only at:** the Phase 2 questions (only if needed, gate `decision`) and the Phase 3
+acceptance (gate `plan.approve`). In auto mode (`../sdlc-config/references/autonomy.md`) both pass with
+your recommendation, and the run stops only for critical decisions — collected in Phase 2 into one stop.
+After the acceptance, interrupt only for: a critical decision you could not see before (it changes
+the accepted proposal), a failing check you cannot fix in 3 rounds, a push or merge rejected for a
+reason other than "`<BASE>` moved", or an action the safety rules say needs explicit permission.
+Everything else you decide, and you list the decisions in the final report.
+
+```text
+Phase 0 Resume ──> Phase 1 Analyze all subtasks ──> Phase 2 Clarify (questions, only if needed)
+                                                          │
+                     ┌────────────────────────────────────┘
+                     v
+   Phase 3 Propose: OpenSpec change per subtask + waves ──> user accepts? ──no──> update, show again
+                     │ yes
+                     v
+   Phase 4 Apply each wave: apply change per subtask ──> land it, close the ticket
+                     │
+                     v
+            Phase 5 Epic report
+```
+
+---
+
+## Phase 0: Resume
+
+Run first, every time. A run can stop (app closed, permission prompt lost) and start again.
+
+1. Read the epic and its subtasks (Phase 1, step 1).
+2. For each subtask, find where it stands:
+   ```bash
+   git fetch {{repo.remote}} {{repo.default_branch}}
+   git log <BASE> --oneline --grep "<ID>"
+   openspec list --json
+   git branch --list "*<id>-*" "*<ID>-*"
+   ```
+   In `pr` mode also list its PRs: code host `pr-list <ID>`.
+
+   | What you find | State | Next step |
+   | :--- | :--- | :--- |
+   | A commit for `<ID>` on `<BASE>` (or a merged PR) | Done | Skip the work; if the ticket is still open, tracker `close-done` |
+   | Archived change on the branch (or an open PR) but not landed | Landing interrupted | Finish Phase 4 step 5 |
+   | Local branch with implementation commits, not landed | Applying | The proposal was accepted: continue Phase 4 on that branch (resume the unticked tasks) |
+   | Local branch with only the OpenSpec change commit | Proposed | Phase 3: show the proposal again and ask for acceptance, unless the user accepted it earlier in this conversation |
+   | Nothing | Open | Phase 1 |
+
+3. Check `git status` and the current branch. A run that stopped mid-command may have left files moved
+   or a half-finished commit: look before you continue.
+
+---
+
+## Phase 1: Analyze every open subtask
+
+Do this for **all** open subtasks before writing anything. The goal is to know what each subtask will
+need, and to find every question the user must answer, before any proposal is written.
+
+1. **Fetch the epic and its subtasks:** tracker `read` on the epic, tracker `children`, and the epic
+   body's Scope / task list (a subtask may not be linked yet). Read each open subtask in full
+   (tracker `read`).
+2. **Read the code each subtask touches** (kickoff Phase 3): prior implementation, drift between the
+   ticket text and the code (earlier subtasks of the same epic often change the code the later ones
+   describe), living specs in `openspec/specs/`, and the project rules it touches.
+3. **Build the dependency graph:**
+   - A subtask depends on another when its ticket says so ("do this after U1.2"), when it reads code
+     the other one writes, or when both edit the same file.
+   - Documentation subtasks usually depend on every code subtask of the epic.
+4. **List what each subtask needs:** the files and modules it changes (by `{{layers}}`), contract
+   changes (both sides of each `{{rules.paired_files}}` group), screens, copy keys, assets, and the
+   verification commands.
+5. **List the important questions.** A question is important only when the ticket, the code,
+   `openspec/config.yaml`, and the specs do not answer it **and** a wrong guess changes behavior,
+   scope, business rules, security, or a rule in `{{rules.invariants}}`. Small choices (a helper name,
+   a token value, reusing an existing component) you decide yourself and record in `design.md` under
+   Decisions.
+6. **Check the tools you will need**, so the run does not fail halfway: every command in
+   `{{commands.toolchain}}`, plus `openspec --version`.
+
+```markdown
+### Phase 1 — Epic Analysis
+
+| Subtask | Title | State · Stage | Progress | Depends on | Needs | Questions |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| <ID> | U1.2 ... | OPEN · <stage> | Open / Done / In progress | <ID> or — | `<paths>` | 0 / <k> |
+```
+
+---
+
+## Phase 2: Clarify (only if needed)
+
+- **No important questions:** write `Questions: none — writing the proposals` and go to Phase 3 at once.
+- **Some important questions:** write one
+  [Decision Brief](../sdlc-config/references/decision-brief.md) per question in the chat (how it works
+  today, the problem, options with cost, recommendation), then ask them **all in one question call**
+  (up to 4 questions per call; more → several calls in a row, no work in between). Wait for the answers.
+- If an answer opens a new important question, ask it the same way. Go to Phase 3 only when nothing
+  important is left unclear.
+- Questions that affect only a later subtask are still asked now. Never stop during Phase 4 for a
+  question you could have seen in Phase 1.
+
+---
+
+## Phase 3: Propose and ask for acceptance
+
+### 3.1 Write the OpenSpec change of every open subtask
+
+For each open subtask, following `openspec-propose` (or the CLI steps in
+`../sdlc-config/references/openspec.md`) and the kickoff Phase 4 rules:
+
+1. **Branch:** `{{repo.branch_pattern}}` from the fresh `<BASE>` (`git fetch` first).
+2. **Write the change** (`proposal.md`, delta specs, `design.md`, `tasks.md`) with the Phase 2 answers
+   and your own small decisions in `design.md` under Decisions. For a subtask that builds on an
+   earlier one, describe the code as it will be after the earlier subtask, and name that subtask in
+   `design.md`. Every subtask gets an OpenSpec change, with no exception: a docs-only or tooling
+   subtask (`skip_specs: true`) still gets `proposal.md`, `design.md`, and `tasks.md`, only without
+   delta specs.
+3. **Validate** with `openspec validate <change> --strict` plus the project rules. For a `skip_specs`
+   change, `--strict` reports "no deltas": that error is expected; check the project rules by hand.
+4. **Commit** the change on the ticket branch (`{{repo.commit_pattern}}`, summary
+   `Add OpenSpec change`). Do not write application code yet.
+
+Writing the proposals is planning only, so they may be written in parallel (sub-agents, one per
+subtask) when there are many subtasks. This session reviews every proposal before showing them.
+
+### 3.2 Plan the waves
+
+Group the open subtasks into waves from the dependency graph:
+
+- A **wave** holds subtasks that depend only on earlier waves and touch different files.
+- Waves run in order. Subtasks inside a wave may run in parallel.
+- Run a wave in parallel only when it has two or more subtasks that are each real work (not a few
+  edits). Otherwise run it here, one subtask after another: a parallel session costs a cold start.
+
+### 3.3 Show the proposal and ask
+
+Write the report below, then ask one question: **accept the proposal**, or **suggest changes**. End
+with `**Recommendation:** Accept — <reason>` (or name what you would change yourself, if anything).
+
+```markdown
+# Epic Proposal: [<EPIC-ID>] <Epic title>
+
+> **TL;DR** — NEEDS YOUR DECISION: <n> OpenSpec changes written and validated. **You need to:** accept the proposal or suggest changes.
+
+| Subtask | OpenSpec change | What it does (one line) | Wave | Validation |
+| :--- | :--- | :--- | :--- | :--- |
+| <ID> | [`<change>`](openspec/changes/<change>/proposal.md) | ... | 1 | `--strict` passed |
+
+| Wave | Subtasks | Run | Why |
+| :--- | :--- | :--- | :--- |
+| 1 | <ID-a>, <ID-b> | Parallel (2 sessions) | Different files, no dependency |
+| 2 | <ID-c> | Here | Docs: needs the final code of wave 1 |
+
+**How each subtask lands:** <`direct`: squash commit on `{{repo.default_branch}}`, pushed | `pr`: one PR each, merged by this session after its checks pass>.
+
+**Decisions I made** (in each `design.md`): <one line each, or "None">
+
+1. **Accept** — the implementation starts and runs to the end. (Recommended)
+2. **Suggest changes** — I update the changes and show this proposal again.
+
+**Recommendation:** Accept — <reason>.
+```
+
+- **The user suggests changes:** update the affected changes (`openspec-update-change`, and the waves
+  if they move), re-validate, amend the change commit, and show the report again. Repeat until the
+  user accepts.
+- **Auto mode:** when every change validated and no decision is critical, write
+  `Auto: plan.approve → Accept — <reason>`, show the report, and continue.
+- **The user accepts:** set the epic's stage to `in_progress` and go to Phase 4. Do not ask again
+  before any later subtask.
+
+---
+
+## Phase 4: Apply each subtask
+
+Run the waves in order. For each subtask (here, or by a parallel worker), apply its accepted change
+with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these settings:
+
+1. **Ticket stage:** move it as it goes (see "Ticket stages" below). `in_progress` when its apply starts.
+2. **Rebase the branch:** `git fetch`, then rebase the ticket branch onto `<BASE>` (earlier waves have
+   just landed). Re-read the code the change touches: if an earlier subtask turned out differently
+   from what the proposal assumed, update the change (`openspec-update-change`) and re-validate. Tell
+   the user only when this changes behavior, scope, or a project invariant against what they accepted.
+3. **Parallel waves:**
+
+   | Harness offers | Do this |
+   | :--- | :--- |
+   | Separate sessions / worktree subagents | One worker per subtask, each in its **own worktree**, brief: "On branch `<ticket-branch>`, apply the accepted OpenSpec change `<change>` with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules; the plan is already approved; implement, run the verification gate (<commands>), commit on the ticket branch; do NOT land it and do NOT push." Keep one subtask for this session. |
+   | Neither | Run the wave here, one subtask after another. |
+
+   **Landing is always done by this session**, one subtask at a time, in wave order (step 5).
+   Parallel workers never push. This keeps the default branch linear and lets this session re-test
+   each landing on top of the previous one.
+4. **Implement and verify** (kickoff Phase 5.5 steps 3 to 5): tick every task in `tasks.md`; run the
+   verification gate. Commit on the ticket branch (`{{repo.commit_pattern}}`; one commit per
+   `{{rules.commit_groups}}` group). Set the ticket stage to `review`.
+5. **Land it (this session only), one subtask at a time**, with the steps of `{{repo.integration}}` in
+   `integration.md`:
+   - **`direct`:** archive the change, squash-commit onto the up-to-date default branch, push, close
+     the ticket.
+   - **`pr`:** archive the change on the branch, push the branch, create the PR, wait for its checks
+     (code host `pr-checks`), then merge it (`integration.md` "Land"). The Phase 3 acceptance
+     covers this merge. If the merge is blocked by required reviews, stop landing, finish the other
+     work that does not depend on it, and list the waiting PRs in the report.
+   - For a parallel worker's branch: check out its branch here, review the diff against `design.md`
+     and the DoD, run the verification gate on top of the current `<BASE>`, then land it.
+   - If landing conflicts with what an earlier subtask landed, resolve it, run the gate again, commit.
+   - After it lands, verify the ticket is closed. When the last open subtask is closed, close the
+     epic too (tracker `close-done`).
+   - The manual test (`sdlc-manual-test`) is not run in this flow. List the visible changes in the
+     epic report so the user can test them later.
+
+---
+
+## Ticket stages
+
+| Stage | When |
+| :--- | :--- |
+| `backlog` | Before work starts |
+| `in_progress` | The proposal is accepted and the subtask's apply starts (the epic: at acceptance) |
+| `review` | Every task in `tasks.md` is ticked and final verification starts (in `pr` mode: the PR is open) |
+| `done` (tracker `close-done`) | The subtask landed on `{{repo.default_branch}}` (the epic: when all subtasks are closed) |
+
+If a tracker update fails, continue the delivery, retry at the end of the run, and list any ticket
+left behind in the report.
+
+---
+
+## Phase 5: Epic report
+
+````markdown
+# Epic delivered: [<EPIC-ID>] <Epic title>
+
+> **TL;DR** — DONE: <n> subtasks landed on `{{repo.default_branch}}`. **You need to:** <one action, or "nothing">.
+
+## Subtasks
+
+| Subtask | Landed as | Ran | Gate | Ticket |
+| :--- | :--- | :--- | :--- | :--- |
+| [<ID>](<url>) — <title> | `<sha>` `<squash title>` / PR [#<pr>](<url>) | Here / Parallel | PASS | Closed |
+| [<ID>](<url>) — <title> | already landed before this run | — | — | Closed |
+| [<EPIC-ID>](<url>) (epic) | — | — | — | Closed |
+
+## Decisions made without asking
+- <one line each: what, why — or "None">
+
+<In auto mode, also the "Decided in auto mode" and "Critical decisions asked" tables from autonomy.md.>
+
+## Not done or not verified
+- <for example: manual test not run for the visible changes: ...; PRs waiting for review: ...>
+
+## Follow-ups
+- Cut a release with `sdlc-release` when ready to tag a version.
+- Local ticket branches `<list>` can be deleted.
+
+**Next step:** manual test of the visible changes with `sdlc-manual-test` (<list of screens or flows>).
+````
+
+---
+
+## Rules that always apply
+
+- Every subtask has its own OpenSpec change: written, validated, implemented, archived (specs synced),
+  and included in what lands. A subtask without an archived change under `openspec/changes/archive/`
+  is not done.
+- Application code only on ticket branches; the default branch receives work only through the landing
+  steps in `integration.md`, run by this session.
+- Never force-push. In `direct` mode never push a ticket branch and never open a PR.
+- Secrets never go into files, logs, commits, or reports (use placeholders).
+- A step you skipped or could not verify is named in the report, never hidden.
