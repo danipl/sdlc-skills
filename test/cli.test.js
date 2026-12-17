@@ -32,7 +32,7 @@ test("version matches package.json", () => {
 
 test("global install for all agents writes each shared folder once", () => {
   const { home, run } = sandbox();
-  const r = run("install", "--agent", "all");
+  const r = run("install", "--agent", "all", "--global");
   assert.equal(r.status, 0, r.stderr);
   for (const dir of [".claude/skills", ".gemini/config/skills", ".agents/skills"]) {
     const full = path.join(home, dir);
@@ -42,6 +42,39 @@ test("global install for all agents writes each shared folder once", () => {
   // shared ~/.agents/skills appears once, listing all the agents that read it
   assert.equal(r.stdout.match(/\.agents\/skills/g).length, 1);
   assert.match(r.stdout, /Codex, OpenCode, Pi, Qwen Code, Kilo Code/);
+});
+
+test("install goes into the project by default and says so", () => {
+  const { home, cwd, run } = sandbox();
+  const r = run("install", "--agent", "claude");
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(cwd, ".claude/skills/sdlc-config/SKILL.md")));
+  assert.ok(!fs.existsSync(path.join(home, ".claude")));
+  assert.match(r.stderr, /installing into this project only/);
+  assert.match(r.stderr, /--global/);
+  // update, list and uninstall act on the project by default too
+  assert.equal(run("update").status, 0);
+  assert.match(run("list").stdout, /^claude\s+\S+\s+\d+\.\d+\.\d+/m);
+  assert.equal(run("uninstall").status, 0);
+  assert.ok(!fs.existsSync(path.join(cwd, ".claude/skills/sdlc-config")));
+});
+
+test("no scope note when the scope is chosen", () => {
+  for (const flag of ["--global", "--project"]) {
+    const { run } = sandbox();
+    const r = run("install", "--agent", "claude", flag);
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stderr, /installing into this project only/, flag);
+  }
+});
+
+test("update without --global does not touch a global install", () => {
+  const { run } = sandbox();
+  run("install", "--agent", "claude", "--global");
+  const r = run("update");
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /not installed in this project/);
+  assert.match(run("update", "--global", "--dry-run").stdout, /would install/);
 });
 
 test("project install uses project folders", () => {
@@ -54,9 +87,9 @@ test("project install uses project folders", () => {
 
 test("auto-detects installed agents and fails when none is found", () => {
   const { home, run } = sandbox();
-  assert.notEqual(run("install").status, 0);
+  assert.notEqual(run("install", "--global").status, 0);
   fs.writeFileSync(path.join(home, ".claude.json"), "{}");
-  const r = run("install");
+  const r = run("install", "--global");
   assert.equal(r.status, 0, r.stderr);
   assert.ok(fs.existsSync(path.join(home, ".claude/skills/sdlc-config")));
   assert.ok(!fs.existsSync(path.join(home, ".agents/skills")));
@@ -64,8 +97,8 @@ test("auto-detects installed agents and fails when none is found", () => {
 
 test("an install does not make later runs detect agents that are not there", () => {
   const { home, run } = sandbox();
-  run("install", "--agent", "all");
-  const r = run("install");
+  run("install", "--agent", "all", "--global");
+  const r = run("install", "--global");
   assert.notEqual(r.status, 0, "no agent config exists, so nothing should be detected");
   assert.match(run("list").stdout, /^claude\s+no\b/m);
 });
@@ -84,14 +117,14 @@ test("a re-run finishes an install that stopped halfway", () => {
   // state left by a copy that failed after the manifest was written
   fs.writeFileSync(path.join(dir, ".sdlc-skills.json"), JSON.stringify({ version: "0.1.0", skills: SKILLS }));
   fs.mkdirSync(path.join(dir, SKILLS[0]));
-  const r = run("install", "--agent", "claude");
+  const r = run("install", "--agent", "claude", "--global");
   assert.equal(r.status, 0, r.stderr);
   for (const s of SKILLS) assert.ok(fs.existsSync(path.join(dir, s, "SKILL.md")));
 });
 
 test("copies keep file modes", () => {
   const { home, run } = sandbox();
-  run("install", "--agent", "claude");
+  run("install", "--agent", "claude", "--global");
   const src = path.join(ROOT, "skills/sdlc-config/scripts/doctor.py");
   const dst = path.join(home, ".claude/skills/sdlc-config/scripts/doctor.py");
   assert.equal(fs.statSync(dst).mode, fs.statSync(src).mode);
@@ -105,12 +138,12 @@ test("does not overwrite foreign folders without --force, replaces symlinks with
   fs.writeFileSync(path.join(target, "keep.txt"), "x");
   fs.symlinkSync(target, path.join(dir, "sdlc-config"));
 
-  const r1 = run("install", "--agent", "claude");
+  const r1 = run("install", "--agent", "claude", "--global");
   assert.notEqual(r1.status, 0);
   assert.match(r1.stderr, /sdlc-config/);
   assert.ok(fs.lstatSync(path.join(dir, "sdlc-config")).isSymbolicLink());
 
-  const r2 = run("install", "--agent", "claude", "--force");
+  const r2 = run("install", "--agent", "claude", "--global", "--force");
   assert.equal(r2.status, 0, r2.stderr);
   assert.ok(!fs.lstatSync(path.join(dir, "sdlc-config")).isSymbolicLink());
   assert.ok(fs.existsSync(path.join(target, "keep.txt")), "symlink target must survive");
@@ -118,7 +151,7 @@ test("does not overwrite foreign folders without --force, replaces symlinks with
 
 test("update reinstalls owned folders, removes dropped skills, keeps others", () => {
   const { home, run } = sandbox();
-  run("install", "--agent", "claude");
+  run("install", "--agent", "claude", "--global");
   const dir = path.join(home, ".claude/skills");
   const m = manifest(dir);
   m.version = "0.0.1";
@@ -127,7 +160,7 @@ test("update reinstalls owned folders, removes dropped skills, keeps others", ()
   fs.mkdirSync(path.join(dir, "sdlc-old-skill"));
   fs.mkdirSync(path.join(dir, "my-own-skill"));
 
-  const r = run("update");
+  const r = run("update", "--global");
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /was 0\.0\.1/);
   assert.ok(!fs.existsSync(path.join(dir, "sdlc-old-skill")));
@@ -135,17 +168,20 @@ test("update reinstalls owned folders, removes dropped skills, keeps others", ()
 });
 
 test("dry run changes nothing", () => {
-  const { home, run } = sandbox();
-  const r = run("install", "--agent", "all", "--dry-run");
-  assert.equal(r.status, 0, r.stderr);
+  const { home, cwd, run } = sandbox();
+  for (const scope of ["--project", "--global"]) {
+    const r = run("install", "--agent", "all", scope, "--dry-run");
+    assert.equal(r.status, 0, r.stderr);
+  }
   assert.ok(!fs.existsSync(path.join(home, ".claude")));
+  assert.deepEqual(fs.readdirSync(cwd), []);
 });
 
 test("uninstall removes only what it installed", () => {
   const { home, run } = sandbox();
-  run("install", "--agent", "claude,codex");
+  run("install", "--agent", "claude,codex", "--global");
   fs.mkdirSync(path.join(home, ".claude/skills/my-own-skill"));
-  const r = run("uninstall");
+  const r = run("uninstall", "--global");
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(fs.readdirSync(path.join(home, ".claude/skills")), ["my-own-skill"]);
   assert.deepEqual(fs.readdirSync(path.join(home, ".agents/skills")), []);
