@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/danipl/sdlc-skills/compare/v0.2.0...v0.2.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* wait up to 15 minutes for npm to serve a new tarball ([#11](https://github.com/danipl/sdlc-skills/issues/11)) ([bb118d6](https://github.com/danipl/sdlc-skills/commit/bb118d6f8337c419591a0cbf0b5e2795caacb065))
+
 ## [0.2.0](https://github.com/danipl/sdlc-skills/compare/v0.1.0...v0.2.0) (2026-12-17)
 
 
