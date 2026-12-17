@@ -197,6 +197,31 @@ it owns, so `update` and `uninstall` touch only those folders and never your own
 not replace a skill folder it did not install, such as a symlink from an older manual install: add
 `--force` to replace it. Add `--dry-run` to any command to see the changes without making them.
 
+### Homebrew
+
+On macOS or Linux with [Homebrew](https://brew.sh), install the same installer as a command. It
+brings Node.js with it:
+
+```bash
+brew install danipl/tap/sdlc-skills
+```
+
+Then run it without `npx`, with the same commands and options as above:
+
+```bash
+sdlc-skills install
+```
+
+To update, upgrade the command first, then update the copies in each project:
+
+```bash
+brew upgrade sdlc-skills
+```
+
+```bash
+sdlc-skills update
+```
+
 ### Other ways to install
 
 **[`skills` CLI](https://github.com/vercel-labs/skills)**, a generic installer for many agents.
