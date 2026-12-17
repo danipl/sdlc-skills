@@ -1,0 +1,291 @@
+# .agents/sdlc.yaml — project settings for the sdlc-* skills.
+#
+# This file is the only place where a project describes itself to the generic SDLC skills.
+# Skills read it at Step 0 and refer to values as {{path.to.key}} (for example {{repo.default_branch}}).
+# Every key is optional unless marked REQUIRED. When a key is missing, the skill uses the default
+# shown here, or asks the user once and offers to save the answer in this file.
+#
+# Schema version. Bump only when the sdlc skills change the format.
+version: 1
+
+project:
+  name: "My Project"                      # REQUIRED. Human name used in reports.
+  # One paragraph: what the product is and who uses it. Skills use it to explain tickets in plain words.
+  summary: ""
+  # Roles / actors that use the product (grill "Actors", kickoff "Actors Affected", manual-test).
+  roles: []                               # e.g. [owner, staff, client] or [host, player]
+  # Language of tickets, specs, ADRs, commits, PRs. Conversation always follows the user's language.
+  artifact_language: "English"
+
+repo:
+  host: github                            # github | gitlab | other  (where the code lives; see code-host.md)
+  slug: "owner/name"                      # REQUIRED for github. Used by `gh --repo`.
+  remote: origin
+  default_branch: main
+  # How finished work reaches the default branch (see sdlc-config/references/integration.md):
+  #   pr:     push the ticket branch, open a pull request, merge after review
+  #   direct: no pull requests; squash-commit the ticket branch locally onto the default branch and push it
+  integration: pr
+  # Branch name. Placeholders: {type} {ID} {id} {slug}. {ID} = ticket id as written (CD-12), {id} = lowercase.
+  branch_pattern: "{type}/{id}-{slug}"
+  branch_types: [feature, bugfix, break]  # break = breaking change (major bump in sdlc-release)
+  # Commit subject on the ticket branch. Placeholders: {ID} {summary}.
+  commit_pattern: "[{ID}] {summary}"
+  # Title of the single commit that lands on the default branch (direct mode, and PR squash title).
+  # {cc_type} = Conventional Commit type (feat, fix, docs, chore, ci, refactor, ...), {bang} = "!" for breaking.
+  squash_title_pattern: "{cc_type}({ID}){bang}: {title}"
+  # Line in the squash commit / PR body that closes the ticket. {n} = number. Empty = none.
+  closes_pattern: "Closes #{n}"           # github / gitlab trackers; "Fixes {ID}" for Linear; "" for Jira, YouTrack, custom
+  pr_title_pattern: "[{ID}] {title}"
+  pr_template: ".github/PULL_REQUEST_TEMPLATE.md"   # filled in when present
+  merge_method: squash                    # squash | merge | rebase
+  delete_branch_on_merge: true
+
+tracker:
+  # REQUIRED. Where tickets live. Not tied to repo.host (a GitHub repo can use Jira).
+  type: github                            # github | gitlab | jira | linear | youtrack | custom | none
+  # Ticket id prefix. Ticket ids look like <key_prefix>-<number> (CD-12, PROJ-7, ENG-42).
+  # Jira / Linear / YouTrack: the project or team key. GitHub / GitLab: any short prefix; CD-12 = issue #12.
+  key_prefix: "GH"                        # REQUIRED unless type: none
+  # Link to one issue. {ID} = full id, {n} = number only.
+  issue_url: "https://github.com/owner/name/issues/{n}"
+
+  github:
+    repo: "owner/name"                    # defaults to repo.slug
+    epic_label: "epic"
+    type_labels: { feature: "enhancement", bug: "bug", task: "task", docs: "documentation" }
+    priority_labels: {}                   # e.g. { Critical: "priority:critical", Normal: "" }
+    # How the SDLC stage is shown. labels: one label per stage. project: a Projects v2 Status field.
+    stage_mode: labels                    # labels | project | none
+    stage_labels: { backlog: "", in_progress: "status:in-progress", review: "status:review", done: "" }
+    project: { owner: "", number: 0, status_field: "Status",
+               values: { backlog: "Backlog", in_progress: "In Progress", review: "In Review", done: "Done" } }
+    use_sub_issues: true                  # GitHub sub-issues for epic -> subtask; also keep a task list in the epic
+
+  gitlab:
+    project: ""                           # group/name; defaults to repo.slug
+    host: "gitlab.com"
+    mcp_server: ""
+    token_env: "GITLAB_TOKEN"             # REST fallback
+    epic_label: "epic"
+    use_epics: false                      # true = GitLab group epics (Premium); false = epic label + task list
+    type_labels: { feature: "feature", bug: "bug", task: "task", docs: "documentation" }
+    stage_labels: { backlog: "", in_progress: "workflow::in progress", review: "workflow::review", done: "" }
+
+  jira:
+    site: "https://example.atlassian.net"
+    project: "PROJ"                       # project / space key (same as key_prefix)
+    mcp_server: "atlassian"               # Atlassian Rovo MCP server name
+    email_env: "JIRA_EMAIL"               # REST fallback (Basic auth with an API token)
+    token_env: "JIRA_API_TOKEN"
+    issue_types: { feature: "Story", bug: "Bug", task: "Task", epic: "Epic", subtask: "Sub-task" }
+    # Workflow status names for each stage (a board column is a set of statuses).
+    statuses: { backlog: "To Do", in_progress: "In Progress", review: "In Review", done: "Done", not_planned: "Won't Do" }
+    epic_link_type: "Relates"             # fallback link when `parent` cannot be set
+    priority_default: ""                  # e.g. "Medium"; empty = leave Jira's default
+    required_fields: {}                   # custom fields every create must set, e.g. { "customfield_10020": "Team A" }
+
+  linear:
+    team: "ENG"                           # team key (same as key_prefix)
+    workspace: "acme"                     # URL slug: linear.app/<workspace>
+    mcp_server: "linear"
+    token_env: "LINEAR_API_KEY"           # GraphQL fallback
+    epic_mode: parent                     # parent (issue with sub-issues) | project (Linear project)
+    epic_label: "epic"
+    type_labels: { feature: "Feature", bug: "Bug", task: "", docs: "Docs" }
+    states: { backlog: "Backlog", in_progress: "In Progress", review: "In Review", done: "Done", not_planned: "Canceled" }
+
+  # Any other board (Azure Boards, Shortcut, ClickUp, Asana, ...): see tracker-custom.md.
+  custom: {}
+
+  youtrack:
+    base_url: "https://example.youtrack.cloud"
+    project: "TS"                         # YouTrack project short name
+    mcp_server: "youtrack"                # name of the MCP server / mcporter entry
+    token_env: "YOUTRACK_TOKEN"           # REST fallback token variable
+    # ADRs stored as YouTrack knowledge-base articles (TS-A-12). Leave empty if ADRs live elsewhere.
+    article_prefix: ""
+    article_url: "https://example.youtrack.cloud/articles/{ID}"
+    fields:                               # custom field names -> allowed values / defaults
+      stage:    { name: "Stage",     default: "Backlog",
+                  values: [Backlog, In Development, Review, Done] }
+      priority: { name: "Priority",  default: "Normal",
+                  values: [Show-stopper, Critical, Major, Normal, Minor] }
+      type:     { name: "Type",      default: "Task", values: [Bug, Feature, Task] }
+      extra: []                           # any other field to always set, e.g. { name: "AI Assist", default: "Off", values: [On, Off] }
+    stages:                               # SDLC moment -> stage value
+      backlog: "Backlog"
+      in_progress: "In Development"
+      review: "Review"
+      done: "Done"
+    subtask_link: "subtask of"            # link type: target = subtask, issueToLink = epic
+    duplicate_link: "duplicates"
+
+  keep_unassigned: true                   # never set an assignee on create
+
+# Architecture Decision Records.
+adr:
+  location: repo                          # repo | tracker (YouTrack articles, Confluence for Jira, Linear documents) | none
+  path: "docs/adr"                        # when location: repo
+  id_pattern: "ADR-{n}"
+
+openspec:
+  enabled: true
+  root: "openspec"
+  store: ""                               # value for `--store` when the project uses one
+  # Change folder name. Placeholders: {id} (lowercase ticket id) {slug}.
+  change_name: "{id}-{slug}"
+  # Project-specific spec ids to always read for an area (kickoff Phase 3).
+  key_specs: {}                           # e.g. { backend: backend-architecture, ui: client-app/design-system }
+
+# Layers of the codebase. Used for subtask naming (<EpicCode>.<n> <LAYER>: ...), sizing, task order,
+# and the kickoff plan table. Listed in delivery order. If openspec/config.yaml has a task-order rule, it wins.
+layers:
+  - { code: DB,     desc: "schema, migrations, queries",             paths: [] }
+  - { code: BE,     desc: "backend services, repositories, handlers", paths: ["backend/"] }
+  - { code: FE,     desc: "frontend screens, hooks, API client",     paths: ["frontend/"] }
+  - { code: TEST,   desc: "end-to-end / integration suites",         paths: [] }
+  - { code: INFRA,  desc: "Docker, CI/CD, deployment",               paths: [] }
+  - { code: DOCS,   desc: "documentation, specs, ADRs",              paths: ["docs/", "openspec/"] }
+
+# Auto mode and critical decisions (see sdlc-config/references/autonomy.md).
+autonomy:
+  # true: skills pass routine approval gates with the recommended option and report what they chose.
+  # false (default): skills stop at every gate. The user can override it in the chat for the current task.
+  auto_mode: false
+  # Per-gate override: ask | auto. Gates: decision, ticket.create, ticket.update, plan.approve,
+  # feedback.apply, review.post, manual_test, land, release.publish.
+  gates: {}                               # e.g. { land: ask, release.publish: ask }
+  # Decisions in these categories always stop, even in auto mode. Default: all of them.
+  critical: [scope_change, confirmed_decision, security, invariant, data_loss, breaking_change,
+             close_without_work, release, foreign_work, rules_change, no_clear_recommendation]
+  # Project-specific critical decisions, one sentence each.
+  critical_extra: []                      # e.g. "Any change to how game state is filtered per player."
+
+# Commands. Each may be a string or a list. Leave empty when the project has none.
+# The verification gate runs format_check, lint, typecheck, test in that order.
+commands:
+  format: ""                              # e.g. "make fmt"
+  format_check: []                        # read-only formatting check(s)
+  lint: []                                # e.g. ["make -C backend lint", "cd frontend && npx eslint ."]
+  typecheck: []                           # e.g. ["cd frontend && npx tsc --noEmit"]
+  test: []                                # e.g. ["make -C backend test"]
+  toolchain: []                           # commands that prove tools exist, e.g. ["cargo --version", "node --version"]
+
+# Sub-agents the kickoff / feedback skills may delegate to (when the harness supports sub-agents).
+delegates: []
+  # - { agent: backend-fixer,     layers: [DB, BE] }
+  # - { agent: frontend-designer, layers: [FE] }
+
+# Project rules the skills enforce. Write each text rule as one testable sentence.
+rules:
+  invariants: []          # e.g. "All env vars are read only in internal/config (no os.Getenv elsewhere)."
+  data_model: []          # e.g. "Money is stored in integer minor units."
+  ui: []                  # e.g. "No modal popups; use inline sections or dedicated routes."
+  grill_branches: []      # extra decision-tree branches for sdlc-grill, e.g. "Tenant isolation: can tenant A read tenant B data?"
+  # Files that must always change together. One side changed alone is a review BLOCKER.
+  paired_files: []
+    # - { name: "Protocol sync", files: ["protocol/src/lib.rs", "client/src/net/protocol.ts"] }
+  # Path groups that must not be mixed in one commit (regex on the path).
+  commit_groups: []
+    # - { name: "Backend", paths: '^(server|protocol)/' }
+    # - { name: "Client",  paths: '^client/' }
+  related_skills: []      # project skills to load before editing an area, e.g. "backend/** -> echo-backend"
+
+# The user-facing app. Used by grill, kickoff, manual-test, and wild-frontend-designer.
+ui:
+  enabled: false
+  app_dir: ""                             # e.g. "client" or "frontend"
+  description: ""                         # stack in one line, e.g. "Expo + React Native Web, TypeScript"
+  screens: []                             # screen names, e.g. [Home, Lobby, Game]
+  # How screens are reached: urls (each screen has a URL) | state (one URL, screens switch on app state)
+  navigation: urls
+  breakpoints: { mobile: 375, tablet: 768, desktop: 1024 }   # widths to check
+  platforms: [web]                        # e.g. [web, ios, android]
+  rules_doc: ""                           # nested AGENTS.md of the app, e.g. "client/AGENTS.md"
+  theme_files: []                         # design tokens / typography files
+  components_dir: ""                      # shared design-system components
+  components_index: ""                    # barrel / catalog file
+  design_specs: []                        # OpenSpec spec ids for the design system and screens
+  look: ""                                # the visual direction, e.g. "medieval tabletop: parchment, aged gold"
+  style_rules: []                         # hard styling rules, one sentence each
+  # How to reach screens that need setup (login, several users). Written as steps the agent can follow.
+  reach_screens: ""
+  min_touch_target: 44                    # px
+
+# Copy / translations. Used by review (i18n audit), grill, kickoff.
+i18n:
+  enabled: false
+  locales: [en]
+  # Dictionary file. {locale} is replaced. JSON (nested) or a source file (TS/JS) with "key": value pairs.
+  locale_file: "src/i18n/locales/{locale}/translation.json"
+  source_dir: "src"
+  source_ext: [".ts", ".tsx", ".js", ".jsx"]
+  key_patterns:                           # Python regexes on source code, group 1 = key
+    - "\\bt\\(\\s*['\"]([A-Za-z0-9_.-]+)['\"]"
+  rule: "Every user-facing string goes through t(key); no hardcoded copy in screens or components."
+
+review:
+  # Extra static checks on the added lines of the diff.
+  #   pattern: Python regex on added lines; paths: regex the file must match; exclude: regex to skip.
+  static_checks: []
+    # - { name: "Debug output", pattern: 'console\.(log|debug)\(', paths: '\.(ts|tsx)$', exclude: '\.test\.', severity: SUGGESTION }
+    # - { name: "Config hygiene", pattern: 'os\.Getenv', paths: '\.go$', exclude: 'internal/config/|_test\.go$', severity: BLOCKER }
+  # Areas where a spec scenario without a test is a BLOCKER instead of a SUGGESTION.
+  critical_areas: []                      # e.g. ["permissions", "payments", "hidden-information filtering"]
+  # Extra BLOCKER rules in words (added to the binding severity list).
+  blockers: []
+  ci_quota_fallback: true                 # run local suites when CI fails only for quota/billing reasons
+
+manual_test:
+  dev_doc: ""                             # doc that explains local setup, seed users, login
+  env_file: ".env"
+  env_example: ".env.example"
+  # Services the local stack needs. env-ready.py builds/starts only what is needed and waits for health.
+  services: []
+    # - name: server
+    #   cwd: "."
+    #   build: "cargo build --manifest-path server/Cargo.toml"     # optional
+    #   start: "cargo run --manifest-path server/Cargo.toml"       # runs in the background
+    #   port: 3000
+    #   health: { url: "http://localhost:3000/healthz", expect: "ok" }   # expect: text in body, or "HTTP 200"
+    #   restart_on: ["server/", "protocol/"]   # restart when these paths change; [] = only when down
+    #   install: { when_missing: "client/node_modules", cmd: "npm install", cwd: "client" }   # optional
+    #   timeout: 60
+  # Simple alternative to services: one start / stop command (for example docker compose).
+  start: ""                               # e.g. "docker compose up -d --build"
+  stop: ""                                # e.g. "docker compose down"
+  health: []                              # [{ url, expect }] checked after `start`
+  seed: ""                                # e.g. "make refresh-seed"
+  urls: {}                                # name -> URL shown on the environment card
+  seed_users: ""                          # where seed users are listed (doc path or endpoint)
+  tips: []                                # extra lines for the environment card, e.g. "Open a 2nd tab to join as player 2"
+  forbidden_commands: []                  # never run, e.g. ["docker compose down -v"]
+
+release:
+  enabled: true
+  tag_prefix: "v"                         # "v" -> v1.2.3, "" -> 1.2.3
+  # How the release is made:
+  #   tag:             annotated git tag on the default branch + `gh release create` (after approval)
+  #   release_please:  merge the open Release Please PR (label "autorelease: pending")
+  #   auto:            release_please when such a PR is open, otherwise tag
+  #   workflow:        dispatch a GitHub Actions workflow (release.workflow) with input bump=<major|minor|patch>
+  mode: auto
+  workflow: ""                            # e.g. "tag.yml"
+  workflow_input: "bump"
+  first_version: "0.1.0"
+  changelog_sections:
+    - { title: "Features",        match: "^feat" }
+    - { title: "Bug Fixes",       match: "^fix" }
+    - { title: "Other",           match: ".*" }
+  post_release_checks: []                 # e.g. ["gh run list --limit 5"]
+  artifacts: []                           # e.g. ["ghcr.io/owner/app-backend:{tag}"]
+
+communication:
+  # Extra project rules for outputs (a file or an AGENTS.md section). Adds to
+  # sdlc-config/references/output-standard.md; never replaces it.
+  standard: ""
+  banned_extra: []                        # more banned words / phrases, e.g. ["revamp", "blazing fast"]
+  allow: []                               # standard banned terms this project needs, e.g. ["landscape"] for a maps app
+  # Remote channels with a short output format (e.g. a Telegram bridge). Empty = local console only.
+  channels: []

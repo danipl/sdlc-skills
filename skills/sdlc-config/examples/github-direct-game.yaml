@@ -1,0 +1,175 @@
+# Example: GitHub Issues + direct integration (no pull requests), Rust server + Expo client.
+# Fictional project: a real-time party game with a Rust server and an Expo client. Replace every value.
+
+version: 1
+
+project:
+  name: "Party Rooms"
+  summary: "Online party game: private rooms with join codes, secret role cards, and a Rust server that decides what each player may see. Played from a browser or a phone."
+  roles: [host, active player, waiting player, reconnecting player]
+  artifact_language: "English"
+
+repo:
+  host: github
+  slug: "acme/party-rooms"
+  remote: origin
+  default_branch: main
+  integration: direct                     # no pull requests: squash-commit ticket branches to main
+  branch_pattern: "{type}/{id}-{slug}"
+  branch_types: [feature, bugfix, break]
+  commit_pattern: "[{ID}] {summary}"
+  squash_title_pattern: "{cc_type}({ID}){bang}: {title}"
+  closes_pattern: "Closes #{n}"
+
+tracker:
+  type: github
+  key_prefix: "PR"
+  issue_url: "https://github.com/acme/party-rooms/issues/{n}"
+  github:
+    repo: "acme/party-rooms"
+    epic_label: "epic"
+    type_labels: { feature: "enhancement", bug: "bug", docs: "documentation", a11y: "accessibility" }
+    stage_mode: labels
+    stage_labels: { backlog: "", in_progress: "status:in-progress", review: "status:review", done: "" }
+    use_sub_issues: true
+  keep_unassigned: true
+
+adr:
+  location: repo
+  path: "docs/adr"
+
+openspec:
+  enabled: true
+  root: "openspec"
+  change_name: "{id}-{slug}"
+  key_specs:
+    ui: "client-app/design-system"
+    screens: "client-app/game-screens"
+
+layers:
+  - { code: PROTO, desc: "Shared message protocol crate and its TypeScript mirror", paths: ["protocol/", "client/src/net/protocol.ts"] }
+  - { code: BE,    desc: "Rust game server: rooms, rules engine, view filtering, WebSocket sync", paths: ["server/"] }
+  - { code: FE,    desc: "Expo React Native client (web + iOS/Android): store, screens, components, assets, i18n", paths: ["client/"] }
+  - { code: TEST,  desc: "Rust unit/integration tests, client typecheck/lint/tests", paths: [] }
+  - { code: INFRA, desc: "Makefile, CI/CD, GitHub workflows, deployment", paths: ["Makefile", ".github/"] }
+  - { code: DOCS,  desc: "OpenSpec specs, ADRs, README", paths: ["openspec/", "docs/", "README.md"] }
+
+autonomy:
+  auto_mode: false
+  gates: {}
+  critical_extra:
+    - "Any change to what game state a player receives (server/src/sync/visibility.rs, player_view)."
+    - "Any change to the message protocol (protocol/src/lib.rs and client/src/net/protocol.ts)."
+
+commands:
+  format: "make fmt"
+  format_check: ["make fmt-check"]
+  lint: ["cd client && npx eslint ."]
+  typecheck: ["cd client && npx tsc --noEmit"]
+  test: ["cd server && cargo test", "cd protocol && cargo test"]
+  toolchain: ["cargo --version", "node --version", "npx --version"]
+
+rules:
+  invariants:
+    - "Hidden-information filtering happens only in server/src/sync/visibility.rs (player_view); no other module serializes game state to a client, and no view leaks secret roles or another player's cards."
+    - "Game rules are validated on the Rust server; the client never decides a game outcome."
+    - "The client stays Expo Go compatible: no native-only packages, assets loaded with static require() through client/src/assets/registry.ts."
+    - "Invalid WebSocket input never panics the server (no unwrap/expect on untrusted input); reconnect and resync via session token keep working."
+  data_model:
+    - "Card and role content stays data-driven in server/src/content/."
+  ui:
+    - "Every screen works on desktop web (>= 1024px) and mobile portrait (~390px)."
+  grill_branches:
+    - "Game rules: are player counts, role powers, scoring, and tie-breakers affected?"
+    - "Reconnect: what does a player who drops and rejoins see, and is the session-token resync kept?"
+  paired_files:
+    - { name: "Protocol sync", files: ["protocol/src/lib.rs", "client/src/net/protocol.ts"] }
+  commit_groups:
+    - { name: "Rust", paths: '^(server|protocol)/' }
+    - { name: "Client", paths: '^client/' }
+  related_skills: []
+
+ui:
+  enabled: true
+  app_dir: "client"
+  description: "Expo (SDK in client/package.json) + React Native Web, TypeScript. Screens switch on state.screen in client/App.tsx, not on URLs."
+  screens: [Home, Lobby, Game, GameOver]
+  navigation: state
+  breakpoints: { mobile: 375, tablet: 768, desktop: 1024 }
+  platforms: [web, ios, android]
+  rules_doc: "client/AGENTS.md"
+  theme_files: ["client/src/theme/tokens.ts", "client/src/theme/typography.ts", "client/src/theme/useLayoutMode.ts"]
+  components_dir: "client/src/components"
+  components_index: "client/src/components/index.ts"
+  design_specs: ["client-app/design-system", "client-app/game-screens", "client-app/i18n", "client-app/assets"]
+  look: "bright party table: deep navy, coral, warm sand; rounded headings, Inter body"
+  style_rules:
+    - "StyleSheet.create and style props read theme tokens from client/src/theme (PALETTE, SPACING, RADII, BORDERS, SHADOWS, TYPOGRAPHY, ROLE_COLORS); no raw colours or font family strings outside client/src/theme/."
+    - "Responsive layout uses useLayoutMode() (mobile < 768px, tablet 768-1023px, desktop >= 1024px); no ad-hoc width checks."
+    - "Role and card names go through getRoleName / getCardLabel."
+    - "No Pressable inside a pressable card or row; pressables keep accessibilityRole and accessibilityLabel."
+    - "Use Platform.select when web and native differ; no DOM-only APIs in shared code."
+    - "Images are text-free compressed WebP under client/assets/cards/, mapped in client/src/assets/registry.ts."
+  reach_screens: "No login. The lobby and game need at least 2 players (MIN_PLAYERS in server/src/room/state.rs): tab 1 enters a name and creates a room, read the room code; tab 2 opens the app, enters another name, joins with the code; tab 1 (host) starts the game. Play later states (role powers, game over) through the tabs."
+  min_touch_target: 44
+
+i18n:
+  enabled: true
+  locales: [en]
+  locale_file: "client/src/i18n/en.ts"
+  source_dir: "client/src"
+  source_ext: [".ts", ".tsx"]
+  key_patterns:
+    - "\\bt\\(\\s*['\"]([A-Za-z0-9_.-]+)['\"]"
+  rule: "Every user-facing client string lives in EN_COPY in client/src/i18n/en.ts and is read with t(key); no hardcoded copy in screens or components."
+
+review:
+  static_checks:
+    - { name: "Rust debug output", pattern: 'dbg!\(|println!\(', paths: '^(server|protocol)/src/.*\.rs$', exclude: '/tests/|tests\.rs', severity: SUGGESTION }
+    - { name: "Client debug output", pattern: 'console\.(log|debug)\(', paths: '^client/src/.*\.(ts|tsx|js|jsx)$', exclude: '\.test\.|__tests__', severity: SUGGESTION }
+    - { name: "TypeScript escapes", pattern: 'as any|@ts-ignore|@ts-nocheck', paths: '^client/src/.*\.(ts|tsx)$', exclude: '\.test\.|__tests__', severity: SUGGESTION }
+    - { name: "Panics on input", pattern: '\.unwrap\(\)|\.expect\(', paths: '^server/src/net/.*\.rs$', exclude: '/tests/', severity: SUGGESTION }
+  critical_areas: ["hidden-information filtering", "host permissions", "protocol integrity"]
+  blockers:
+    - "Any module other than server/src/sync/visibility.rs serializes game state to a client."
+
+manual_test:
+  dev_doc: "README.md"
+  env_file: ".env"
+  env_example: ".env.example"
+  services:
+    - name: server
+      cwd: "."
+      build: "cargo build --manifest-path server/Cargo.toml"
+      start: "cargo run --manifest-path server/Cargo.toml"
+      port: 3000
+      health: { url: "http://localhost:3000/healthz", expect: "ok" }
+      restart_on: ["server/", "protocol/"]
+      timeout: 60
+    - name: client
+      cwd: "client"
+      install: { when_missing: "client/node_modules", cmd: "npm install", cwd: "client" }
+      start: "npx expo start --web --port 8081"
+      port: 8081
+      health: { url: "http://localhost:8081", expect: "HTTP 200" }
+      timeout: 90
+  urls:
+    web_app: "http://localhost:8081"
+    server_health: "http://localhost:3000/healthz"
+    websocket: "ws://localhost:3000/ws"
+  tips:
+    - "Multiplayer: open a second browser tab at http://localhost:8081 and join with the room code from player 1."
+  forbidden_commands: []
+
+release:
+  enabled: true
+  tag_prefix: "v"
+  mode: auto
+  first_version: "0.1.0"
+  changelog_sections:
+    - { title: "Features", match: "^feat" }
+    - { title: "Fixes",    match: "^fix" }
+    - { title: "Other",    match: ".*" }
+
+communication:
+  standard: "AGENTS.md#communication-standard"

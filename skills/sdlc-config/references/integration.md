@@ -1,0 +1,134 @@
+# Integration — how finished work reaches the default branch
+
+Every sdlc skill that ends work (`sdlc-ticket-kickoff` Phase 6, `sdlc-epic-delivery`,
+`sdlc-pr-review` close-out, `wild-frontend-designer` close-out) follows this file.
+`{{repo.integration}}` picks the mode. `<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`.
+
+Rules for both modes:
+- The user's explicit choice ("push", "merge it", "close it", option "Push to main") is the approval.
+  Do not ask again inside the steps below.
+- Never force-push. Never push a branch the user did not choose to publish.
+- Before any push, the verification gate (Step 0, section 0.7) passed on the exact commit you push.
+
+---
+
+## Commit titles
+
+| Where | Pattern | Example |
+| :--- | :--- | :--- |
+| Commits on the ticket branch | `{{repo.commit_pattern}}` | `[CD-12] Add short-game toggle to lobby` |
+| The commit that lands on the default branch (squash or PR title on squash merge) | `{{repo.squash_title_pattern}}` | `feat(CD-12): Short-game toggle` |
+| Its body | `{{repo.closes_pattern}}` (skip when empty) | `Closes #12` |
+
+`{cc_type}` is the Conventional Commit type: a bug → `fix`; new behavior → `feat`; docs → `docs`;
+CI → `ci`; tooling or maintenance → `chore`; refactor with no behavior change → `refactor`.
+`{bang}` is `!` for a breaking change (branch type `break`), otherwise empty.
+
+When `{{rules.commit_groups}}` is set, make one commit per group on the ticket branch (for example
+backend and client apart). The squash commit on the default branch is always one commit.
+
+---
+
+## Mode `pr` — pull request
+
+### Publish (after the user chooses "Push + create PR")
+
+1. `git push -u {{repo.remote}} <branch>`.
+2. Create the PR against `{{repo.default_branch}}`:
+   - title from `{{repo.pr_title_pattern}}`;
+   - body: fill every section of `{{repo.pr_template}}` when it exists, with honest checkboxes;
+     otherwise Summary, OpenSpec change link, Verification, Manual test result;
+   - add `{{repo.closes_pattern}}` when set (with `{ID}` / `{n}` filled in).
+   Code host `pr-create` (see `code-host.md`) with the body in `$SCRATCH/pr-body.md`.
+3. Move the ticket to the `review` stage (tracker `set-stage`).
+4. Report:
+
+```markdown
+# PR Published: [<ID>] <Title>
+
+> **TL;DR** — DONE: <one sentence>. **You need to:** <one action>.
+
+| Field | Value |
+| :--- | :--- |
+| **Pull Request** | [#<pr> — <title>](<pr url>) |
+| **Ticket** | [<ID>](<ID-URL>) — stage `<in progress>` → `<review>` (verified) |
+| **Branch** | `<branch>` → `{{repo.default_branch}}` |
+| **OpenSpec Change** | `openspec/changes/<change>/` (`<N>/<N>` tasks) |
+
+**Next step:** review with `sdlc-pr-review`; after approval, "close it" archives the change and merges.
+```
+
+### Land (after approval, when the user says "close it" / "merge it")
+
+1. **Archive the OpenSpec change on the PR branch** (when active): `openspec-archive-change` if the
+   project has it, else `openspec archive "<change>" --yes`; then `openspec validate --specs`.
+   Commit (`{{repo.commit_pattern}}` with summary `Archive OpenSpec change and sync specs`) and push
+   the branch.
+2. **Merge:** code host `pr-ready` if it is a draft, then `pr-merge` with `{{repo.merge_method}}`,
+   the squash title for a squash merge, and branch deletion when `{{repo.delete_branch_on_merge}}`.
+   Verify with `pr-view` that it is merged.
+3. **Close the ticket** (tracker `close-done`) and verify it.
+
+---
+
+## Mode `direct` — no pull requests
+
+The ticket branch stays local. Only the default branch is pushed, and it receives exactly one squash
+commit per ticket.
+
+### Land (after the user chooses "Push to `{{repo.default_branch}}`")
+
+1. **Archive the OpenSpec change** (when active) on the ticket branch: `openspec-archive-change` if
+   the project has it, else `openspec archive "<change>" --yes` (a `skip_specs` change:
+   `openspec archive "<change>" --skip-specs --yes`); then `openspec validate --specs`.
+   Commit on the ticket branch: `Archive OpenSpec change and sync specs` (with `{{repo.commit_pattern}}`).
+2. **Bring the default branch up to date and squash-commit:**
+   ```bash
+   git fetch {{repo.remote}} {{repo.default_branch}}
+   git checkout {{repo.default_branch}}
+   git merge --ff-only {{repo.remote}}/{{repo.default_branch}}
+   git merge --squash <ticket-branch>
+   git commit -m "<squash title>" -m "<closes line>"
+   ```
+   If the squash conflicts, resolve it, run the verification gate, then commit.
+3. **Run the verification gate** on the squash commit when the default branch moved since the ticket
+   branch was last verified.
+4. **Push the default branch:**
+   ```bash
+   git push {{repo.remote}} {{repo.default_branch}}
+   ```
+   Rejected because `<BASE>` moved: `git fetch`, `git rebase <BASE>`, run the gate again, push again.
+   Rejected for any other reason (protected branch, permissions): stop and report BLOCKED.
+5. **Close the ticket:** check whether the closes line closed it (tracker `read`). If it is still open,
+   remove stage labels and close it (tracker `close-done`). Verify.
+6. Report:
+
+```markdown
+# Pushed to {{repo.default_branch}}: [<ID>] <Title>
+
+> **TL;DR** — DONE: <what happened, one sentence>. **You need to:** <one action, or "nothing">.
+
+| Field | Value |
+| :--- | :--- |
+| **Commit on `{{repo.default_branch}}`** | `<short-sha>` — `<squash title>` |
+| **Ticket** | [<ID> — <Title>](<ID-URL>) (`CLOSED` / `<done stage>`) |
+| **OpenSpec Change** | Archived: `openspec/changes/archive/<date>-<change>/`, specs synced / N/A — no change |
+| **Local branch** | `<ticket-branch>` (not pushed; can be deleted with `git branch -D <ticket-branch>`) |
+
+**Next step:** cut a release with `sdlc-release` when you are ready to tag a version.
+```
+
+---
+
+## Choice shown to the user before landing
+
+Every skill that reaches the end of a ticket shows this choice (after its own summary table):
+
+| Mode | Options (numbered) |
+| :--- | :--- |
+| `pr` | 1. **Manual test** first (`sdlc-manual-test`) · 2. **Push + create PR** · 3. **Push only** · 4. **Stay local** |
+| `direct` | 1. **Manual test** first (`sdlc-manual-test`) · 2. **Push to `{{repo.default_branch}}`** (archive, squash, push, close ticket) · 3. **Stay local** |
+
+Recommend the manual test when the change is visible to a user (screen, layout, endpoint,
+permission, status change, message). Recommend landing when the change has no visible effect
+(refactor, docs, test-only, CI) or the manual test already passed.

@@ -1,0 +1,152 @@
+# Example: YouTrack tracker + pull requests, Go backend + React frontend, Docker Compose stack.
+# Fictional project; replace every value.
+version: 1
+
+project:
+  name: "Acme Booking"
+  summary: "Booking platform for small studios: appointments, staff, clients, payments."
+  roles: [owner, admin, staff, client]
+  artifact_language: "English"
+
+repo:
+  host: github
+  slug: "acme/booking"
+  default_branch: main
+  integration: pr
+  branch_pattern: "{type}/{ID}-{slug}"
+  branch_types: [feature, bugfix, break]
+  commit_pattern: "[{ID}] {summary}"
+  squash_title_pattern: "[{ID}] {title}"
+  closes_pattern: ""                      # YouTrack is closed by the skills, not by a keyword
+  pr_title_pattern: "[{ID}] {title}"
+  pr_template: ".github/PULL_REQUEST_TEMPLATE.md"
+  merge_method: squash
+  delete_branch_on_merge: true
+
+tracker:
+  type: youtrack
+  key_prefix: "AB"
+  issue_url: "https://acme.youtrack.cloud/issue/{ID}"
+  youtrack:
+    base_url: "https://acme.youtrack.cloud"
+    project: "AB"
+    mcp_server: "youtrack-acme"
+    token_env: "YOUTRACK_TOKEN"
+    article_prefix: "AB-A"
+    article_url: "https://acme.youtrack.cloud/articles/{ID}"
+    fields:
+      stage:    { name: "Stage",    default: "Backlog", values: [Backlog, In Development, Review, Test, Done] }
+      priority: { name: "Priority", default: "Normal",  values: [Show-stopper, Critical, Major, Normal, Minor] }
+      type:     { name: "Type",     default: "Task",    values: [Bug, Feature, Task] }
+      extra:
+        - { name: "AI Assist", default: "Off", values: [On, Off] }
+    stages: { backlog: "Backlog", in_progress: "In Development", review: "Review", done: "Done" }
+    subtask_link: "subtask of"
+    duplicate_link: "duplicates"
+  keep_unassigned: true
+
+adr:
+  location: tracker                       # YouTrack knowledge-base articles AB-A-<n>
+
+openspec:
+  enabled: true
+  root: "openspec"
+  change_name: "{id}-{slug}"
+  key_specs: { backend: backend-architecture, permissions: permission-engine }
+
+layers:
+  - { code: DB,    desc: "schema, migrations, sqlc queries", paths: ["backend/db/"] }
+  - { code: BE,    desc: "Go services, repositories, handlers", paths: ["backend/"] }
+  - { code: FE,    desc: "React screens, hooks, API client",   paths: ["frontend/"] }
+  - { code: INFRA, desc: "Docker, CI/CD, deployment",          paths: ["docker-compose.yml", ".github/"] }
+  - { code: TEST,  desc: "end-to-end suites",                  paths: ["e2e/"] }
+  - { code: DOCS,  desc: "documentation, specs",               paths: ["docs/", "openspec/"] }
+
+autonomy:
+  auto_mode: true                         # pass routine gates; stop for critical decisions
+  gates: { release.publish: ask }
+  critical_extra:
+    - "Any change to permission checks or to which studio's data a query returns."
+    - "Any database migration."
+
+commands:
+  format: "make fmt"
+  format_check: ["make fmt-check"]
+  lint: ["make -C backend lint", "cd frontend && npx eslint ."]
+  typecheck: ["cd frontend && npx tsc --noEmit"]
+  test: ["make -C backend test", "cd frontend && CI=true npx jest --ci"]
+  toolchain: ["go version", "node --version", "docker compose version"]
+
+delegates:
+  - { agent: backend-fixer,     layers: [DB, BE] }
+  - { agent: frontend-designer, layers: [FE] }
+
+rules:
+  invariants:
+    - "Env vars are read only in backend/internal/config (no os.Getenv elsewhere)."
+    - "Every handler checks permissions through the permission engine; no role checks in handlers."
+    - "A studio never reads another studio's data (every query filters by studio_id)."
+  data_model:
+    - "Money is stored in integer minor units."
+  ui:
+    - "No modal popups for forms; use inline sections or dedicated routes."
+  grill_branches:
+    - "Tenant isolation: can studio A read or change studio B data through this change?"
+  paired_files: []
+  commit_groups:
+    - { name: "Backend",  paths: '^backend/' }
+    - { name: "Frontend", paths: '^frontend/' }
+
+ui:
+  enabled: true
+  app_dir: "frontend"
+  description: "React 18 + TypeScript, Vite, MUI"
+  screens: [Dashboard, Calendar, Clients, Settings]
+  navigation: urls
+  breakpoints: { mobile: 375, desktop: 1280 }
+  platforms: [web]
+  theme_files: ["frontend/src/theme/index.ts"]
+  components_dir: "frontend/src/components"
+  components_index: "frontend/src/components/index.ts"
+  design_specs: ["frontend/design-system"]
+  look: "calm, light, plenty of white space; brand teal for primary actions only"
+  style_rules:
+    - "Colours, spacing, and fonts come from the MUI theme; no raw colour literals in components."
+  reach_screens: "Log in as a seed user from docs/DEVELOPMENT.md (owner for settings, staff for the calendar)."
+
+i18n:
+  enabled: true
+  locales: [en, es]
+  locale_file: "frontend/src/i18n/locales/{locale}/translation.json"
+  source_dir: "frontend/src"
+  key_patterns:
+    - "\\bt\\(\\s*['\"]([A-Za-z0-9_.]+)['\"]"
+  rule: "Every user-facing string goes through t(key) and exists in every locale."
+
+review:
+  static_checks:
+    - { name: "Config hygiene", pattern: 'os\.Getenv', paths: '\.go$', exclude: 'internal/config/|_test\.go$', severity: BLOCKER }
+    - { name: "Debug output", pattern: 'console\.(log|debug)\(', paths: '^frontend/src/', exclude: '\.test\.', severity: SUGGESTION }
+  critical_areas: ["permissions", "tenant isolation", "payments"]
+  ci_quota_fallback: true
+
+manual_test:
+  dev_doc: "docs/DEVELOPMENT.md"
+  start: "docker compose up -d --build"
+  stop: "docker compose stop"
+  health:
+    - { url: "http://localhost:8080/health", expect: "ok" }
+    - { url: "http://localhost:3000", expect: "HTTP 200" }
+  seed: "make refresh-seed"
+  urls: { app: "http://localhost:3000", api: "http://localhost:8080" }
+  seed_users: "docs/DEVELOPMENT.md#seed-users"
+  forbidden_commands: ["docker compose down -v"]
+
+release:
+  enabled: true
+  tag_prefix: ""
+  mode: workflow
+  workflow: "tag.yml"
+  workflow_input: "bump"
+  post_release_checks: ["gh run list --limit 5"]
+  artifacts: ["ghcr.io/acme/booking-backend:{tag}"]
