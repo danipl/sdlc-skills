@@ -10,6 +10,7 @@
 **From idea to release: one process for every AI coding agent session.**
 
 [![Checks](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml/badge.svg)](https://github.com/danipl/sdlc-skills/actions/workflows/checks.yml)
+[![Release](https://img.shields.io/github/v/release/danipl/sdlc-skills?sort=semver)](https://github.com/danipl/sdlc-skills/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Skills](https://img.shields.io/badge/skills-11-8250df.svg)](#skills)
 [![GitHub stars](https://img.shields.io/github/stars/danipl/sdlc-skills?style=flat&logo=github)](https://github.com/danipl/sdlc-skills/stargazers)
