@@ -51,7 +51,7 @@ change on disk (Phase 0), validates it again, and starts implementing.
 ```mermaid
 graph TD
     A["Trigger: ticket id"] --> R{"Phase 0: Resume check"}
-    R -->|No change yet| B["Phase 1: Fetch the ticket"]
+    R -->|No change yet| B["Phase 1: Fetch the ticket + research gate"]
     B --> C["Phase 2: Branch from the fresh default branch"]
     C --> D["Phase 3: Code & OpenSpec alignment"]
     D -->|Open decisions| D2["Phase 3.5: sdlc-grill on open decisions"]
@@ -79,9 +79,9 @@ graph TD
    - Every ticket analysis follows the headers, tables, and order of the report in Phase 5.
    - Never reorder or skip sections. If a subsection does not apply, write `N/A — <one-line reason>`.
 2. **No application code before approval:**
-   - Before the user says **Proceed**, the only allowed changes are: creating or switching to the
-     ticket branch (Phase 2), writing files inside `openspec/changes/<change>/` (Phase 4), and a local
-     commit of those files (no push).
+   - Before the user says **Proceed**, the only allowed changes are: the Context Brief (Phase 1),
+     creating or switching to the ticket branch (Phase 2), writing files inside
+     `openspec/changes/<change>/` (Phase 4), and a local commit of those files (no push).
    - Do not edit application code, run mutating builds, or change the ticket before approval.
 3. **Spec-anchored planning:** ground all architecture checks in `openspec/config.yaml`,
    `openspec/specs/`, and `{{rules.*}}`.
@@ -140,6 +140,10 @@ Show this only when a change was found:
 Tracker `read` and `comments` for `<ID>` (accept `#<n>` for GitHub / GitLab Issues). If the ticket is an epic, say so
 and recommend `sdlc-epic-delivery` (or a kickoff of its first open subtask).
 
+**Research gate** (gate `research`, skipped on a Phase 0 resume): follow
+[`research-gate.md`](../sdlc-config/references/research-gate.md). It reuses a fresh Context Brief, runs
+`sdlc-ticket-research` in embedded mode when signals show missing context, asks, or skips, in one line.
+
 ---
 
 ## Phase 2: Branch from the fresh default branch
@@ -170,7 +174,8 @@ and recommend `sdlc-epic-delivery` (or a kickoff of its first open subtask).
 
 ## Phase 3: Code alignment & OpenSpec drift
 
-Never assume the code matches the day the ticket was written. Inspect code and living specs:
+Never assume the code matches the day the ticket was written. Inspect code and living specs. With a
+Context Brief, start from its sections and check only what changed since its `Base commit`:
 
 1. **Extract prompt & acceptance criteria:** Problem, Goal, Scope, Definition of Done, and
    `## AI Agent Prompt`. Read every linked ADR (tracker `read-adr` or `{{adr.path}}`).
@@ -293,6 +298,7 @@ of copying them.
 | Active Branch | `<branch>` |
 | Base Ref | `<BASE>` |
 | Tree Status | Clean |
+| Research | [`<id>.md`](<brief path>) / Skipped — <reason> |
 
 ---
 

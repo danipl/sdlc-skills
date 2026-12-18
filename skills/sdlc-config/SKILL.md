@@ -49,6 +49,7 @@ All paths are relative to this skill's folder (`../sdlc-config/` from any other 
 | `references/decision-brief.md` | How to ask the user a decision |
 | `references/design-review.md` | Design Review in `design.md`: code paths, state machines, interfaces, SOLID, reuse, blast radius; the approval feedback loop |
 | `references/autonomy.md` | Auto mode, gates, and critical decisions |
+| `references/research-gate.md` | When kickoff, audit, and epic delivery reuse, run, ask for, or skip `sdlc-ticket-research` |
 | `references/ai-agent-prompt.md` | AI Agent Prompt format for tickets and reviews |
 | `references/openspec.md` | OpenSpec commands and ownership rules |
 | `references/output-standard.md` | Output standard for every report, artifact, and commit: skeleton, style, no AI slop, feedback rules |

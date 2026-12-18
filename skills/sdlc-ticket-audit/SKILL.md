@@ -36,7 +36,7 @@ This skill answers three questions about a ticket before anyone works on it:
 3. **Is it the right size?** (Decision 2: one ticket, or an epic with subtasks)
 
 It works for a single ticket, an epic with subtasks, or one subtask.
-It is **read-only** until the user approves the proposed changes (gate `ticket.update`; in auto
+It is **read-only** (except the Context Brief of section 1.2) until the user approves the proposed changes (gate `ticket.update`; in auto
 mode it applies them, except closing a ticket without the work, which is critical `close_without_work`).
 
 ---
@@ -46,6 +46,7 @@ mode it applies them, except closing a ticket without the work, which is critica
 | Stage | Skill | Job |
 | :--- | :--- | :--- |
 | Idea not decided yet | `sdlc-grill` | Ask questions until the design is clear |
+| Understand a ticket | `sdlc-ticket-research` | Background, current code, impact, open questions (Context Brief) |
 | Write a new ticket | `sdlc-ticket-create` | Create the ticket or epic |
 | **Check a ticket before work** | **`sdlc-ticket-audit`** | **Context, keep/update/close, right size** |
 | Build the ticket | `sdlc-ticket-kickoff` | Branch, plan, OpenSpec change, code, landing |
@@ -89,6 +90,15 @@ Read every ADR the ticket links (tracker `read-adr`, or the file under `{{adr.pa
 
 In **Subtask** mode, audit the subtask, but also say in section 4 whether the subtask is the right
 size inside its epic. Offer a full epic audit as an option in section 7.
+
+### 1.2 Research gate (gate `research`)
+
+Follow [`research-gate.md`](../sdlc-config/references/research-gate.md). It reuses a fresh Context
+Brief, runs `sdlc-ticket-research` in embedded mode when signals show missing context, asks, or skips,
+in one line. The brief is the only file the audit may write before approval. For an epic, run the gate
+once: one question covers every subtask with a signal. With a brief, section 2 starts from its
+"How the code works today", "Background and history", and "Impact map" sections and checks only what
+changed since its `Base commit`.
 
 ---
 
@@ -280,6 +290,7 @@ Writing rules for this report:
 | **Mode** | Single ticket / Epic with N subtasks / Subtask of [<EPIC-ID>](<url>) |
 | **State · Stage** | `OPEN` · `<stage>` |
 | **ADR** | [<ADR file or article>](<link>) / None |
+| **Research** | [`<id>.md`](<brief path>) / Skipped — <reason> |
 
 ## 1. What this ticket asks for
 <3–5 short sentences, plain English, no code names unless needed:

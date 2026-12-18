@@ -106,6 +106,7 @@ ENUMS = {
     "adr.location": ("repo", "tracker", "none"),
     "release.mode": ("tag", "release_please", "auto", "workflow"),
     "ui.navigation": ("urls", "state"),
+    "research.mode": ("ask", "always", "never"),
 }
 # Keys a skill needs on top of the base keys: (key, why).
 SKILL_NEEDS = {

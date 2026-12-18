@@ -27,7 +27,7 @@ Link: `https://linear.app/{{L.workspace}}/issue/<ID>`.
 
 | Operation | MCP | GraphQL |
 | :--- | :--- | :--- |
-| `read` | `get_issue` (id = `<ID>`) | `issue(id: "<ID>")` |
+| `read` | `get_issue` (id = `<ID>`) | `issue(id: "<ID>") { … creator { name } createdAt updatedAt }` |
 | `comments` | `list_comments` | `issue { comments { nodes { body user { name } createdAt } } }` |
 | `children` | `list_issues` with `parentId` = the epic, or `get_issue` → children | `issue { children { nodes { identifier title state { name } } } }` |
 | `parent` | `get_issue` → parent | `issue { parent { identifier } }` |

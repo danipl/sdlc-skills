@@ -40,7 +40,7 @@ numbers (`#12`); the skills write them as `{{tracker.key_prefix}}-<n>` and accep
 
 | Operation | Input | Must return / do |
 | :--- | :--- | :--- |
-| `read` | id | title, body (Markdown), type, stage, labels, assignee, parent, URL |
+| `read` | id | title, body (Markdown), type, stage, labels, assignee, parent, URL; author, created and updated dates (the research gate's signals) |
 | `comments` | id | comments with author and date |
 | `children` | epic id | its subtasks: id, title, stage |
 | `parent` | id | its epic / parent, or none |
