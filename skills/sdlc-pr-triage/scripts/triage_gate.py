@@ -126,7 +126,7 @@ def find_review(root, folder, review_file, facts, t):
         bodies = hosts.comment_bodies(host, slug, facts.get("number"))
     except hosts.HostError:
         return None
-    found = None
+    found = []
     for author, body in bodies:
         if author not in trusted:
             continue
@@ -137,8 +137,23 @@ def find_review(root, folder, review_file, facts, t):
                 continue
             if isinstance(rec, dict) and rec.get("head_sha"):
                 rec["found_in"] = "PR comment by %s" % author
-                found = rec
-    return found
+                found.append(rec)
+    # Comments and review bodies come from two lists, so their order is not the order they were written.
+    # A record for the current head wins; otherwise the newest record whose later commits are only the
+    # archive commit; otherwise any record (it fails review_record with a clear reason).
+    head = facts.get("head_sha", "")
+    for rec in reversed(found):
+        if head.startswith(str(rec["head_sha"])) or str(rec["head_sha"]).startswith(head):
+            return rec
+    cfg0 = local_cfg(root)
+    root_dir = (sdlc_config.get(cfg0, "openspec.root", "openspec") or "openspec").strip("/")
+    for rec in reversed(found):
+        rhead = str(rec["head_sha"])
+        if re.fullmatch(r"[0-9a-f]{7,64}", rhead) and is_ancestor(root, rhead, head):
+            later = changed_between(root, rhead, head)
+            if later and all(f.startswith(root_dir + "/") for f in later):
+                return rec
+    return found[-1] if found else None
 
 
 def is_ancestor(root, a, b):
@@ -473,10 +488,15 @@ def verify(root, folder, pr, context, review_file, mode):
     return tri, facts, t, problems
 
 
+def write_verify(folder, tri, problems):
+    write_json(os.path.join(folder, "verify.json"),
+               {"verified": not problems, "head_sha": (tri or {}).get("head_sha"), "problems": problems, "at": now()})
+
+
 def cmd_verify(args, root):
     folder = check_folder(root, args.in_)
     tri, _, _, problems = verify(root, folder, args.pr, args.context, args.review, args.mode)
-    write_json(os.path.join(folder, "verify.json"), {"verified": not problems, "problems": problems, "at": now()})
+    write_verify(folder, tri, problems)
     for p in problems:
         print("PROBLEM %s" % p)
     print("RESULT %s" % ("VERIFIED" if not problems else "REJECTED"))
@@ -560,6 +580,7 @@ def cmd_plan(args, root, quiet=False):
         tri, facts, t, problems = verify(root, folder, args.pr, args.context, args.review, args.mode)
     except (GateError, sig.TriageError) as exc:
         tri, facts, t, problems = read_json(os.path.join(folder, "triage.json")), None, None, [str(exc)]
+    write_verify(folder, tri if isinstance(tri, dict) else None, problems)
     if t is None:
         cfg = {}
         try:
@@ -598,20 +619,25 @@ def cmd_act(args, root):
     for r in results:
         print("%-4s %-17s %s" % ("OK" if r["ok"] else "FAIL", r["step"], r["detail"]))
     print("VERDICT %s" % plan["verdict"])
-    return 0 if all(r["ok"] or r["step"] == "approve" for r in results) else 2
+    return 0 if all(r["ok"] or r["step"] in hosts.NON_BLOCKING for r in results) else 2
 
 
 def cmd_outputs(args, root):
     folder = check_folder(root, args.in_)
     tri = read_json(os.path.join(folder, "triage.json")) or {}
     ver = read_json(os.path.join(folder, "verify.json")) or {}
-    verdict = tri.get("verdict") if tri.get("verdict") in VERDICTS and not schema_problems(tri) else "HUMAN_REVIEW"
+    raw = tri.get("verdict") if tri.get("verdict") in VERDICTS and not schema_problems(tri) else "HUMAN_REVIEW"
+    verified = ver.get("verified") is True and ver.get("head_sha") == tri.get("head_sha")
+    # Without a passed Layer 4 check for this same head, AUTO_MERGE is never reported: a step that
+    # merges on `verdict` alone must not skip the consistency check.
+    verdict = raw if verified or raw != "AUTO_MERGE" else "HUMAN_REVIEW"
     print("verdict=%s" % verdict)
+    print("triage_verdict=%s" % raw)
     print("head_sha=%s" % tri.get("head_sha", ""))
     print("shadow=%s" % str(bool(tri.get("shadow", True))).lower())
     print("reasons=%d" % len(tri.get("reasons") or []))
     print("categories=%s" % ",".join(sorted({r.get("category", "") for r in tri.get("reasons") or []})))
-    print("verified=%s" % str(bool(ver.get("verified"))).lower())
+    print("verified=%s" % str(verified).lower())
     print("report=%s" % os.path.join(folder, "triage.md"))
     return 0
 

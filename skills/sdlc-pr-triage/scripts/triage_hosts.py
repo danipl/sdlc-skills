@@ -45,6 +45,56 @@ def _json(argv, ok_codes=(0,)):
         raise HostError("%s did not return JSON" % " ".join(argv[:3]))
 
 
+def _json_values(text):
+    """Every JSON value in text. `--paginate` prints one value per page, back to back."""
+    dec, i, out = json.JSONDecoder(), 0, []
+    text = text or ""
+    while True:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i >= len(text):
+            return out
+        val, i = dec.raw_decode(text, i)
+        out.append(val)
+
+
+def _json_pages(argv):
+    """The items of a paginated list call, from all pages."""
+    code, out, err = _run(argv)
+    if code != 0:
+        raise HostError("%s failed: %s" % (" ".join(argv[:3]), (err or out).strip()[:200]))
+    try:
+        values = _json_values(out)
+    except ValueError:
+        raise HostError("%s did not return JSON" % " ".join(argv[:3]))
+    items = []
+    for v in values:
+        items.extend(v if isinstance(v, list) else [v])
+    return items
+
+
+def _github_checks(slug, pr):
+    """Required checks; all checks when none are required; None when they cannot be read.
+
+    gh pr checks exits 1 (failed) or 8 (pending) and still prints JSON. It also exits 1 with nothing on
+    stdout when there are no (required) checks or when the call itself fails: that is never a pass.
+    """
+    def read(extra):
+        code, out, _ = _run(["gh", "pr", "checks", str(pr), "--repo", slug] + extra + ["--json", "name,state,bucket"])
+        if code not in (0, 1, 8) or not out.strip():
+            return None
+        try:
+            val = json.loads(out)
+        except ValueError:
+            return None
+        return val if isinstance(val, list) else None
+
+    required = read(["--required"])
+    if required:
+        return required
+    return read([]) or None
+
+
 def whoami(host):
     try:
         if host == "github":
@@ -63,9 +113,7 @@ def _github_facts(slug, pr):
     v = _json(["gh", "pr", "view", str(pr), "--repo", slug, "--json",
                "number,url,headRefOid,baseRefOid,headRefName,title,author,isCrossRepository,isDraft,"
                "mergeable,labels,reviews"])
-    # gh pr checks exits 1 (failed) or 8 (pending) but still prints the JSON.
-    checks = _json(["gh", "pr", "checks", str(pr), "--repo", slug, "--required", "--json", "name,state,bucket"],
-                   ok_codes=(0, 1, 8)) or []
+    checks = _github_checks(slug, pr)
     q = ("query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p)"
          "{reviewThreads(first:100){totalCount nodes{isResolved}}}}}")
     threads = _json(["gh", "api", "graphql", "-f", "query=" + q, "-f", "o=" + owner, "-f", "n=" + name,
@@ -77,7 +125,7 @@ def _github_facts(slug, pr):
         unresolved = sum(1 for n in nodes.get("nodes") or [] if not n.get("isResolved"))
     head = v.get("headRefOid")
     approvals = sorted({(r.get("author") or {}).get("login") for r in v.get("reviews") or []
-                        if r.get("state") == "APPROVED" and (r.get("commit") or {}).get("oid", head) == head})
+                        if r.get("state") == "APPROVED" and (r.get("commit") or {}).get("oid") == head})
     state_map = {"pass": "SUCCESS", "fail": "FAILURE", "pending": "PENDING", "skipping": "SKIPPED", "cancel": "FAILURE"}
     mergeable = {"MERGEABLE": True, "CONFLICTING": False}.get(v.get("mergeable"))
     return {
@@ -87,8 +135,8 @@ def _github_facts(slug, pr):
         "draft": bool(v.get("isDraft")), "mergeable": mergeable,
         "labels": [lb.get("name") for lb in v.get("labels") or []],
         "unresolved_threads": unresolved, "approvals": [a for a in approvals if a],
-        "checks": [{"name": c.get("name"), "required": True, "sha": head,
-                    "state": state_map.get(c.get("bucket"), "PENDING")} for c in checks],
+        "checks": None if checks is None else [{"name": c.get("name"), "required": True, "sha": head,
+                                                 "state": state_map.get(c.get("bucket"), "PENDING")} for c in checks],
     }
 
 
@@ -98,24 +146,52 @@ def _gitlab_facts(slug, pr):
     appr = _json(["glab", "api", "projects/%s/merge_requests/%s/approvals" % (pid, pr)]) or {}
     head = mr.get("sha")
     pipe = mr.get("head_pipeline") or {}
-    pstate = {"success": "SUCCESS", "failed": "FAILURE", "canceled": "FAILURE", "skipped": "SKIPPED"}.get(
-        pipe.get("status"), "PENDING")
-    merge_status = mr.get("detailed_merge_status") or mr.get("merge_status")
-    mergeable = False if mr.get("has_conflicts") else (True if merge_status in ("mergeable", "can_be_merged") else None)
-    resolved = mr.get("blocking_discussions_resolved")
+    checks = None  # no head pipeline, or its jobs cannot be read: NOT_CHECKED, never a pass
+    if pipe.get("id"):
+        try:
+            jobs = _json_pages(["glab", "api", "--paginate",
+                                "projects/%s/pipelines/%s/jobs?per_page=100" % (pid, pipe["id"])])
+            checks = [gitlab_job_check(j, pipe.get("sha") or head) for j in jobs if isinstance(j, dict)]
+        except HostError:
+            checks = None
     return {
         "schema": "pr-context/v1", "host": "gitlab", "number": mr.get("iid"), "url": mr.get("web_url"),
         "title": mr.get("title"), "branch": mr.get("source_branch"), "head_sha": head,
         "base_sha": (mr.get("diff_refs") or {}).get("base_sha"),
         "author": (mr.get("author") or {}).get("username"),
         "from_fork": mr.get("source_project_id") != mr.get("target_project_id"),
-        "draft": bool(mr.get("draft") or mr.get("work_in_progress")), "mergeable": mergeable,
+        "draft": bool(mr.get("draft") or mr.get("work_in_progress")), "mergeable": gitlab_mergeable(mr),
         "labels": list(mr.get("labels") or []),
-        "unresolved_threads": None if resolved is None else (0 if resolved else 1),
+        "unresolved_threads": None if mr.get("blocking_discussions_resolved") is None
+        else (0 if mr.get("blocking_discussions_resolved") else 1),
         "approvals": sorted({(a.get("user") or {}).get("username") for a in appr.get("approved_by") or []} - {None}),
-        "checks": ([{"name": "pipeline", "required": True, "sha": pipe.get("sha") or head, "state": pstate}]
-                   if pipe else []),
+        "checks": checks,
     }
+
+
+GITLAB_JOB_STATE = {"success": "SUCCESS", "failed": "FAILURE", "canceled": "FAILURE", "skipped": "SKIPPED",
+                    "manual": "SKIPPED"}
+
+
+def gitlab_job_check(job, sha):
+    """One pipeline job as a check. The triage jobs themselves are dropped later by triage.ignore_checks."""
+    state = GITLAB_JOB_STATE.get(job.get("status"), "PENDING")
+    if state == "FAILURE" and job.get("allow_failure"):
+        state = "SKIPPED"
+    return {"name": job.get("name"), "required": True, "sha": sha, "state": state}
+
+
+def gitlab_mergeable(mr):
+    """Conflicts are False; states still being computed are None; other blockers (approvals, pipeline,
+    threads) are left to the other prerequisites and the host's own merge rules."""
+    if mr.get("has_conflicts"):
+        return False
+    status = mr.get("detailed_merge_status") or mr.get("merge_status")
+    if status in (None, "checking", "unchecked", "preparing", "cannot_be_merged_recheck"):
+        return None
+    if status in ("cannot_be_merged", "not_open", "conflict"):
+        return False
+    return True
 
 
 def facts(host, slug, pr):
@@ -131,11 +207,11 @@ def comment_bodies(host, slug, pr):
     out = []
     if host == "github":
         for path in ("repos/%s/issues/%s/comments" % (slug, pr), "repos/%s/pulls/%s/reviews" % (slug, pr)):
-            for c in _json(["gh", "api", "--paginate", path]) or []:
+            for c in _json_pages(["gh", "api", "--paginate", path]):
                 out.append(((c.get("user") or {}).get("login"), c.get("body") or ""))
     elif host == "gitlab":
         pid = quote(slug, safe="")
-        for c in _json(["glab", "api", "--paginate", "projects/%s/merge_requests/%s/notes?sort=asc" % (pid, pr)]) or []:
+        for c in _json_pages(["glab", "api", "--paginate", "projects/%s/merge_requests/%s/notes?sort=asc" % (pid, pr)]):
             out.append(((c.get("author") or {}).get("username"), c.get("body") or ""))
     return out
 
@@ -152,6 +228,9 @@ def action_commands(host, slug, pr, actions, settings):
     if host == "github":
         if comment:
             cmds.append(("comment", ["gh", "pr", "comment", pr, "--repo", slug, "--body-file", comment]))
+        for lb in actions.get("labels_add") or []:
+            cmds.append(("labels-create", ["gh", "label", "create", lb, "--repo", slug, "--force",
+                                           "--description", "set by sdlc-pr-triage"]))
         edit = []
         for lb in actions.get("labels_add") or []:
             edit += ["--add-label", lb]
@@ -180,6 +259,9 @@ def action_commands(host, slug, pr, actions, settings):
         pid = quote(slug, safe="")
         if comment:
             cmds.append(("comment", ["glab", "mr", "note", pr, "-R", slug, "--message", "@" + comment]))
+        for lb in actions.get("labels_add") or []:
+            cmds.append(("labels-create", ["glab", "label", "create", "-R", slug, "--name", lb,
+                                           "--description", "set by sdlc-pr-triage"]))
         upd = []
         if actions.get("labels_add"):
             upd += ["--label", ",".join(actions["labels_add"])]
@@ -224,8 +306,13 @@ def read_comment_file(argv):
     return out
 
 
+# Steps whose failure must not stop the merge: a refused self-approval, a label that already exists,
+# or a reviewer the host cannot add says nothing about whether the PR is safe to merge.
+NON_BLOCKING = ("approve", "labels-create", "labels+reviewers")
+
+
 def execute(cmds):
-    """Run each command in order. Stops before 'merge' when an earlier step failed. Returns results."""
+    """Run each command in order. Stops before 'merge' when a blocking step failed. Returns results."""
     results, failed = [], False
     for step, argv in cmds:
         if step == "merge" and failed:
@@ -239,7 +326,7 @@ def execute(cmds):
         except (HostError, OSError) as exc:
             ok = False
             results.append({"step": step, "ok": False, "detail": str(exc)[:200]})
-        if not ok and step != "approve":  # a refused self-approval must not hide the other results
+        if not ok and step not in NON_BLOCKING:
             failed = True
     return results
 

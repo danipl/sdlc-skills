@@ -6,6 +6,7 @@ import tempfile
 
 from helpers import TRIAGE_SCRIPTS, RepoTestCase
 
+import triage_gate
 import triage_hosts
 import triage_signals
 
@@ -230,6 +231,19 @@ class SignalTest(TriageCase):
         self.assertIn(("security", "paths.security"), rules)
         self.assertIn(("rules_change", "rules_file"), rules)
 
+    def test_moved_files_into_new_top_level_folder(self):
+        self.git("checkout", "-q", "main")
+        self.write("src/payments/pay.js", "".join("line %d\n" % i for i in range(20)))
+        self.commit("payments")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", "-B", "feat")
+        os.makedirs(os.path.join(self.repo, "billing-service"))
+        self.git("mv", "src/payments/pay.js", "billing-service/pay.js")
+        self.commit("move")
+        self.head = self.git("rev-parse", "HEAD").strip()
+        self.review()
+        self.assertIn(("architecture", "new_top_level"), self.rules(self.triage()))
+
     def test_size_limit(self):
         self.change(text="".join("line %d\n" % i for i in range(500)))
         self.review()
@@ -376,8 +390,44 @@ class VerifyAndPlanTest(TriageCase):
         self.review()
         self.triage()
         code, out = self.gate("outputs", "--in", self.out)
+        self.assertIn("verdict=HUMAN_REVIEW", out)  # not verified yet: AUTO_MERGE is never reported
+        self.assertIn("triage_verdict=AUTO_MERGE", out)
+        self.assertIn("verified=false", out)
+        self.gate("verify", "--pr", "7", "--in", self.out, "--context", os.path.join(self.out, "ctx.json"),
+                  "--mode", "ci")
+        code, out = self.gate("outputs", "--in", self.out)
         self.assertIn("verdict=AUTO_MERGE", out)
+        self.assertIn("verified=true", out)
         self.assertIn("head_sha=%s" % self.head, out)
+
+    def test_outputs_after_rejected_verify(self):
+        self.change()
+        self.review()
+        self.triage()
+        self.change(text="export const a = 9;\n")
+        self.context()
+        self.gate("verify", "--pr", "7", "--in", self.out, "--context", os.path.join(self.out, "ctx.json"),
+                  "--mode", "ci")
+        code, out = self.gate("outputs", "--in", self.out)
+        self.assertIn("verdict=HUMAN_REVIEW", out)
+
+    def test_review_marker_for_head_wins(self):
+        old = self.change()
+        self.change(text="export const a = 3;\n")
+        self.config(CONFIG.replace("{host: other, integration: direct}", "{host: github, slug: acme/demo, integration: pr}")
+                    + "  identities: [bot]\n")
+        marker = '<!-- sdlc:review:v1 {"verdict":"APPROVED","head_sha":"%s","blockers":0} -->'
+        bodies = [("bot", marker % self.head), ("bot", marker % old), ("mallory", marker % self.head)]
+        orig = (triage_hosts.comment_bodies, triage_hosts.whoami)
+        triage_hosts.comment_bodies = lambda host, slug, pr: bodies
+        triage_hosts.whoami = lambda host: None
+        try:
+            rec = triage_gate.find_review(self.repo, self.out, None, {"head_sha": self.head, "number": 7},
+                                          triage_signals.effective_settings({"triage": {"identities": ["bot"]}}))
+        finally:
+            triage_hosts.comment_bodies, triage_hosts.whoami = orig
+        self.assertEqual(rec["head_sha"], self.head)
+        self.assertIn("bot", rec["found_in"])
 
 
 class HostCommandTest(TriageCase):
@@ -392,7 +442,7 @@ class HostCommandTest(TriageCase):
         self.assertIn("--match-head-commit", cmds["merge"])
         self.assertIn("abc1234", cmds["merge"])
         self.assertEqual([s for s, _ in triage_hosts.action_commands("github", "acme/demo", 7, self.PLAN, {})],
-                         ["comment", "labels+reviewers", "status", "approve", "merge"])
+                         ["comment", "labels-create", "labels+reviewers", "status", "approve", "merge"])
 
     def test_gitlab_merge_is_pinned(self):
         cmds = dict(triage_hosts.action_commands("gitlab", "acme/demo", 7, self.PLAN, {}))
@@ -406,3 +456,83 @@ class HostCommandTest(TriageCase):
         results = triage_hosts.execute([("comment", ["false"]), ("merge", ["true"])])
         self.assertEqual([r["ok"] for r in results], [False, False])
         self.assertIn("skipped", results[1]["detail"])
+
+
+class FakeRun:
+    """Replaces triage_hosts._run: answers by the first matching argv fragment."""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.calls = []
+
+    def __call__(self, argv, timeout=60):
+        self.calls.append(argv)
+        text = " ".join(argv)
+        for fragment, answer in self.answers:
+            if fragment in text:
+                return answer
+        return 1, "", "unexpected call: " + text
+
+
+class HostFactsTest(TriageCase):
+    def run_with(self, answers, fn, *args):
+        orig = triage_hosts._run
+        triage_hosts._run = FakeRun(answers)
+        try:
+            return fn(*args)
+        finally:
+            triage_hosts._run = orig
+
+    GH_VIEW = {"number": 7, "url": "u", "headRefOid": "h" * 40, "baseRefOid": "b" * 40, "headRefName": "feat/x",
+               "title": "t", "author": {"login": "alex"}, "isCrossRepository": False, "isDraft": False,
+               "mergeable": "MERGEABLE", "labels": [],
+               "reviews": [{"author": {"login": "old"}, "state": "APPROVED"},
+                           {"author": {"login": "maria"}, "state": "APPROVED", "commit": {"oid": "h" * 40}}]}
+    GQL = {"data": {"repository": {"pullRequest": {"reviewThreads": {"totalCount": 0, "nodes": []}}}}}
+
+    def github(self, checks_answers):
+        answers = [("pr view", (0, json.dumps(self.GH_VIEW), "")), ("api graphql", (0, json.dumps(self.GQL), ""))]
+        return self.run_with(checks_answers + answers, triage_hosts.facts, "github", "acme/demo", 7)
+
+    def test_no_required_checks_falls_back_to_all_checks(self):
+        f = self.github([("--required", (1, "", "no required checks reported")),
+                         ("pr checks", (1, json.dumps([{"name": "test", "state": "FAILURE", "bucket": "fail"}]), ""))])
+        self.assertEqual(f["checks"][0]["state"], "FAILURE")
+
+    def test_unreadable_checks_are_not_a_pass(self):
+        f = self.github([("pr checks", (1, "", "HTTP 401"))])
+        self.assertIsNone(f["checks"])
+
+    def test_approval_needs_the_head_commit(self):
+        f = self.github([("pr checks", (0, "[]", ""))])
+        self.assertEqual(f["approvals"], ["maria"])
+
+    def test_gitlab_jobs_and_mergeable(self):
+        mr = {"iid": 7, "sha": "h" * 40, "diff_refs": {"base_sha": "b" * 40}, "author": {"username": "alex"},
+              "source_project_id": 1, "target_project_id": 1, "detailed_merge_status": "not_approved",
+              "labels": [], "blocking_discussions_resolved": True, "head_pipeline": {"id": 99, "status": "running"}}
+        jobs = [[{"name": "build", "status": "success"}, {"name": "lint", "status": "failed", "allow_failure": True}],
+                [{"name": "triage", "status": "running"}]]
+        f = self.run_with([("/pipelines/99/jobs", (0, "".join(json.dumps(p) for p in jobs), "")),
+                           ("/approvals", (0, json.dumps({"approved_by": []}), "")),
+                           ("merge_requests/7", (0, json.dumps(mr), ""))],
+                          triage_hosts.facts, "gitlab", "acme/demo", 7)
+        self.assertTrue(f["mergeable"])
+        self.assertEqual({c["name"]: c["state"] for c in f["checks"]},
+                         {"build": "SUCCESS", "lint": "SKIPPED", "triage": "PENDING"})
+        mr.pop("head_pipeline")
+        f = self.run_with([("/approvals", (0, json.dumps({"approved_by": []}), "")),
+                           ("merge_requests/7", (0, json.dumps(mr), ""))],
+                          triage_hosts.facts, "gitlab", "acme/demo", 7)
+        self.assertIsNone(f["checks"])
+
+    def test_paginated_comments(self):
+        pages = json.dumps([{"user": {"login": "a"}, "body": "1"}]) + json.dumps([{"user": {"login": "b"}, "body": "2"}])
+        bodies = self.run_with([("issues/7/comments", (0, pages, "")), ("pulls/7/reviews", (0, "[]", ""))],
+                               triage_hosts.comment_bodies, "github", "acme/demo", 7)
+        self.assertEqual([a for a, _ in bodies], ["a", "b"])
+
+    def test_label_failure_does_not_stop_the_merge(self):
+        results = triage_hosts.execute([("labels-create", ["false"]), ("labels+reviewers", ["false"]),
+                                        ("merge", ["true"])])
+        self.assertEqual([r["ok"] for r in results], [False, False, True])

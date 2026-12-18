@@ -460,7 +460,7 @@ def compute(root, base, head, t, cfg, branch=None):
                                "The OpenSpec change touches the critical area \"%s\": %s." % (a, _list(hit))))
 
     # architecture
-    new_top = sorted({f.split("/")[0] for f in files if "/" in f and status.get(f) == "A"
+    new_top = sorted({f.split("/")[0] for f in files if "/" in f and status.get(f) in ("A", "R", "C")
                       and f.split("/")[0] not in d["base_top"]})
     if new_top:
         reasons.append(_reason("architecture", "new_top_level", new_top,

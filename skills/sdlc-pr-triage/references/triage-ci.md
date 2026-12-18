@@ -55,7 +55,7 @@ pipeline change.
 | P8 | Later steps read the verdict from `triage_gate.py outputs`, never from an exit code | a failed job never looks like a decision |
 | P9 | Secrets are passed to stage 2 only; `signal_commands` never get them | the scripts already strip the environment for signal commands |
 | P10 | Triage runs again when a human approves (when the host can trigger on it) | a `HUMAN_REVIEW` status turns to `success` after a human approval |
-| P11 | The names of the triage jobs themselves are in `triage.ignore_checks` | otherwise the running triage job counts as a pending required check |
+| P11 | The names of the triage jobs themselves are in `triage.ignore_checks` | otherwise the running triage job counts as a pending check. GitHub: the check names; GitLab: the job names of the merge request pipeline |
 
 ## 3. Values each CI system must provide
 
@@ -74,7 +74,9 @@ documentation when you write the pipeline: CI systems rename variables between v
 | Cancel on new push | `concurrency` with `cancel-in-progress` | interruptible jobs, auto-cancel redundant pipelines | not built in: compare the head SHA in stage 2 | `autoCancel` / batch settings |
 
 The built-in adapters (`github`, `gitlab`) read the facts themselves with `gh` and `glab`. They need
-the host CLI installed and logged in with the token of each stage.
+the host CLI installed and logged in with the token of each stage. On GitHub they read the required
+checks, or every check when the repository requires none. On GitLab they read each job of the head
+pipeline. Checks that cannot be read are `NOT_CHECKED`, never a pass.
 
 ## 4. Outputs
 
@@ -86,6 +88,7 @@ It prints `key=value` lines. Send them to the system's output mechanism (table a
 
 ```text
 verdict=AUTO_MERGE|HUMAN_REVIEW|BLOCKED
+triage_verdict=AUTO_MERGE|HUMAN_REVIEW|BLOCKED
 head_sha=<sha>
 shadow=true|false
 reasons=<count>
@@ -93,6 +96,10 @@ categories=security,architecture
 verified=true|false
 report=<folder>/triage.md
 ```
+
+`verdict` is `AUTO_MERGE` only when `verify` (or `plan` / `act`) passed for the same head commit;
+otherwise an `AUTO_MERGE` result is reported as `HUMAN_REVIEW`. `triage_verdict` is the raw verdict in
+`triage.json`, for reports only: never merge on it.
 
 Exit codes of `triage_gate.py`: `0` done (any verdict), `1` verify rejected the result, `2` internal
 error. A rejected or failed run still produces a `HUMAN_REVIEW` plan in stage 2.
@@ -133,8 +140,10 @@ reports nothing, so a required check would block every PR.
 `sdlc-config` prints this list and the doctor checks what it can read. Nobody but the user creates
 identities, stores secrets, or changes merge rules.
 
-1. Create a triage identity with the least rights that can comment, label, set a commit status,
-   approve, and merge on this repository. Add its account name to `triage.identities`.
+1. Create a triage identity with the least rights that can comment, create and set labels, set a
+   commit status, approve, and merge on this repository. Add its account name to
+   `triage.identities`. The act stage creates the `triage.labels` labels when they are missing; a
+   label or reviewer that fails never stops the merge.
 2. Store its token in the CI secret store, available to stage 2 only.
 3. In the merge rules of the default branch: require the `sdlc/triage` status (after shadow mode),
    and keep the approval rule as it is. Code owner rules still apply: a path with an owner still needs

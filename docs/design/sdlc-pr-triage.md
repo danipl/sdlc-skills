@@ -852,4 +852,9 @@ files win when they disagree with an older section.
 | Commit status | `success` only for AUTO_MERGE | `success` for AUTO_MERGE, `pending` for HUMAN_REVIEW until a human approves the head commit (then `success`), `failure` for BLOCKED, and no status in shadow mode |
 | New config keys | — | `require_up_to_date`, `approve`, `merge_when_checks_pass`, `ignore_checks`, `categories` |
 | `repo.host: other` | — | readiness for `sdlc-pr-triage` does not require `repo.integration: pr` on `other` hosts, because the CI stage provides the PR facts |
+| Checks on GitHub | required checks | required checks, or every check when none is required; unreadable checks are `NOT_CHECKED` |
+| Checks on GitLab | the head pipeline as one check | each job of the head pipeline, so `triage.ignore_checks` can drop the triage jobs; allowed-to-fail and manual jobs do not block |
+| `outputs` | the raw verdict | `verdict` is `AUTO_MERGE` only after a passed verify for the same head; the raw value is `triage_verdict` |
+| Labels | one step with reviewers | the act stage creates missing labels; label and reviewer failures do not stop the merge |
+
 
