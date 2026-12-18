@@ -116,9 +116,40 @@ SKILL_NEEDS = {
     "sdlc-pr-review": [("commands", "the verification gate")],
     "sdlc-pr-feedback": [("commands", "the verification gate")],
     "sdlc-release": [("release", "tag format and release mode")],
+    "sdlc-pr-triage": [("triage", "PR triage rules (triage.enabled: true)")],
     "wild-frontend-designer": [("ui", "screens, theme, components (ui.enabled: true)"),
                                ("manual_test", "how to start the local stack")],
 }
+
+
+def triage_problems(cfg):
+    """Shape checks for the optional triage section."""
+    if "triage" not in cfg:
+        return []
+    t = cfg["triage"]
+    if not isinstance(t, dict):
+        return [("triage", "must be a mapping, e.g. 'triage: { enabled: true }'")]
+    out = []
+    for key in ("enabled", "auto_merge", "allow_suggestions", "require_up_to_date", "approve", "merge_when_checks_pass"):
+        if key in t and not isinstance(t[key], bool):
+            out.append(("triage.%s" % key, "must be true or false"))
+    for key in ("max_files", "max_lines"):
+        if key in t and t[key] is not None and (not isinstance(t[key], int) or isinstance(t[key], bool) or t[key] < 1):
+            out.append(("triage.%s" % key, "must be a positive number"))
+    paths = t.get("paths", {})
+    if not isinstance(paths, dict):
+        out.append(("triage.paths", "must be a mapping of category -> list of regexes"))
+        paths = {}
+    for cat, pats in paths.items():
+        for pat in as_list(pats):
+            try:
+                re.compile(str(pat))
+            except re.error as exc:
+                out.append(("triage.paths.%s" % cat, "invalid regex %r: %s" % (pat, exc)))
+    for i, cmd in enumerate(as_list(t.get("signal_commands"))):
+        if not isinstance(cmd, dict) or not cmd.get("run") or not cmd.get("category"):
+            out.append(("triage.signal_commands[%d]" % i, "needs run and category"))
+    return out
 
 
 def readiness(cfg, path, skill=None):
@@ -151,6 +182,7 @@ def readiness(cfg, path, skill=None):
         out.append(("repo.integration", "'pr' needs repo.host github or gitlab"))
     if "research" in cfg and not isinstance(cfg["research"], dict):
         out.append(("research", "must be a mapping, e.g. 'research: { mode: never }'"))
+    out += triage_problems(cfg)
     auto = get(cfg, "autonomy.auto_mode")
     if auto is not None and not isinstance(auto, bool):
         out.append(("autonomy.auto_mode", "must be true or false"))
@@ -166,6 +198,11 @@ def readiness(cfg, path, skill=None):
             out.append(("release.enabled", "false: this project does not release with sdlc-release"))
         elif key == "layers" and not val:
             out.append(("layers", "missing — needed for " + why))
+        elif key == "triage":
+            if get(cfg, "triage.enabled") is not True:
+                out.append(("triage.enabled", "is not true — needed for " + why))
+            if get(cfg, "repo.host", "github") in ("github", "gitlab") and get(cfg, "repo.integration", "pr") != "pr":
+                out.append(("repo.integration", "triage needs pull requests ('pr') on %s" % get(cfg, "repo.host", "github")))
     return out
 
 

@@ -213,6 +213,25 @@ When findings exist (Blockers > 0 or Suggestions > 0), also write the full revie
 
 Remote channel (`{{communication.channels}}`): send only the TL;DR line, the counts, and the link.
 
+### Review record (every round, for `sdlc-pr-triage`)
+
+Triage must know by machine which commit this review judged. After each round, write the record and
+mark the posted review with it. `<head>` is `git rev-parse HEAD` of the reviewed checkout (the full id):
+
+```json
+{"schema": "review/v1", "verdict": "APPROVED", "head_sha": "<head>", "blockers": 0, "suggestions": 1, "round": 2}
+```
+
+- Write it to `$SCRATCH/review-<id>.json`. When `sdlc-pr-triage` started this review (embedded mode,
+  locally or in CI), write it to the triage folder as `review.json` instead.
+- `pr` mode: end the posted review body with the same JSON in a hidden marker, as its last line:
+  `<!-- sdlc:review:v1 {"verdict":"APPROVED","head_sha":"<head>","blockers":0,"suggestions":1,"round":2} -->`.
+  Post it even for an APPROVED review with no findings (a one-line body plus the marker), so triage
+  finds a record for every reviewed head.
+- `verdict` is exactly `APPROVED`, `APPROVED WITH SUGGESTIONS`, or `REQUEST CHANGES`. A record is
+  valid only for its `head_sha`: a later push needs a new review (an archive-only commit under the
+  OpenSpec root is the one exception triage accepts).
+
 ---
 
 ## 5. Re-review flow

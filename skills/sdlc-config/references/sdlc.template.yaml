@@ -163,7 +163,7 @@ autonomy:
   # false (default): skills stop at every gate. The user can override it in the chat for the current task.
   auto_mode: false
   # Per-gate override: ask | auto. Gates: research, decision, ticket.create, ticket.update, plan.approve,
-  # design.blast_radius, feedback.apply, review.post, manual_test, land, release.publish.
+  # design.blast_radius, feedback.apply, review.post, triage.merge, manual_test, land, release.publish.
   gates: {}                               # e.g. { land: ask, release.publish: ask }
   # Decisions in these categories always stop, even in auto mode. Default: all of them.
   critical: [scope_change, confirmed_decision, security, invariant, data_loss, breaking_change,
@@ -245,6 +245,46 @@ review:
   # Extra BLOCKER rules in words (added to the binding severity list).
   blockers: []
   ci_quota_fallback: true                 # run local suites when CI fails only for quota/billing reasons
+
+# PR triage after review and CI: can a PR merge without a human? (see sdlc-pr-triage and its CI guide,
+# sdlc-pr-triage/references/triage-ci.md). Local runs and CI runs read this same section, always from
+# the PR's base commit, so a PR cannot loosen the rules that judge it.
+triage:
+  enabled: false                          # sdlc-pr-triage runs only when true
+  # false = shadow mode: full report, AUTO_MERGE is reported as "would merge"; no status, approval, or merge.
+  # Turn it on with sdlc-config ("turn on triage auto merge"), never by hand in the first setup.
+  auto_merge: false
+  allow_suggestions: false                # APPROVED WITH SUGGESTIONS counts as approved
+  require_up_to_date: false               # true: the PR branch must contain the current base branch
+  approve: true                           # the triage identity approves an AUTO_MERGE PR (when the host requires an approval)
+  merge_when_checks_pass: true            # use the host's "merge when checks pass" (GitHub auto-merge, GitLab merge when pipeline succeeds)
+  max_files: 20                           # more changed files (lock files not counted) is a size signal
+  max_lines: 400                          # more changed lines is a size signal
+  # Path regexes per category. Each match is a hard signal that the model cannot remove.
+  # They ADD to built-in defaults (auth/, permission, migrations/, openapi, .proto, Dockerfile, .tf, ...).
+  # CI files (.github/workflows/, .gitlab-ci.yml, bitbucket-pipelines.yml, Jenkinsfile, ...) and rules files
+  # (AGENTS.md, CLAUDE.md, this file, CODEOWNERS) are always signals.
+  paths:
+    security: []                          # e.g. ['(^|/)middleware/']
+    public_api: []                        # e.g. ['^src/index\.ts$']
+    migrations: []
+    business_critical: []                 # e.g. ['(^|/)billing/', '(^|/)pricing/']
+    infra: []
+    ci_config: []                         # extra CI scripts, e.g. ['^ci/']
+    safe: []                              # never raise a PATH signal (other signals and the model still run), e.g. ['^docs/']
+  business_rules: []                      # one sentence each, for the model, e.g. "Refund amounts are computed only in billing/refund.ts."
+  categories: []                          # extra categories for signal commands (the base ones cannot be removed)
+  trusted_authors: []                     # empty = anyone with access; forks are never merged by triage
+  stop_labels: [do-not-merge, wip]        # any of these labels gives BLOCKED
+  labels: { human: "triage:human-review", blocked: "triage:blocked", auto: "triage:auto-merged" }
+  reviewers: {}                           # category -> reviewers in the host's format, e.g. { security: ["@org/security"] }
+  identities: []                          # accounts whose sdlc review and triage comments are trusted, e.g. ["acme-triage-bot"]
+  status_name: "sdlc/triage"              # the commit status the act stage reports
+  ignore_checks: []                       # names of the CI jobs that run triage itself, e.g. ["triage / triage", "triage / act"]
+  # Project checks that print signals (JSON lines). Run from the base commit, with no secrets.
+  # Any failure (exit code, timeout, bad output, missing file) counts as a signal of `category`.
+  signal_commands: []
+    # - { name: "Public API diff", run: "scripts/triage/api_diff.sh", category: breaking_change, timeout: 60 }
 
 manual_test:
   dev_doc: ""                             # doc that explains local setup, seed users, login

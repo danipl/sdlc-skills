@@ -13,7 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/danipl/sdlc-skills?sort=semver)](https://github.com/danipl/sdlc-skills/releases)
 [![npm](https://img.shields.io/npm/v/sdlc-skills?logo=npm)](https://www.npmjs.com/package/sdlc-skills)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills-11-8250df.svg)](#skills)
+[![Skills](https://img.shields.io/badge/skills-13-8250df.svg)](#skills)
 [![GitHub stars](https://img.shields.io/github/stars/danipl/sdlc-skills?style=flat&logo=github)](https://github.com/danipl/sdlc-skills/stargazers)
 <br>
 [![Claude Code](https://img.shields.io/badge/Claude_Code-ready-d97757?logo=claude&logoColor=white)](#supported-tools)
@@ -26,6 +26,7 @@
 [Skills](#skills) ·
 [Configuration](#configuration) ·
 [Auto mode](#auto-mode-and-critical-decisions) ·
+[PR triage](#pr-triage-and-auto-merge) ·
 [Contributing](#contributing)
 
 </div>
@@ -49,7 +50,8 @@ flowchart LR
     C -->|sdlc-ticket-kickoff| D[OpenSpec plan]
     D -->|you approve| E[Code on a branch]
     E -->|sdlc-manual-test| F[Tested branch]
-    F -->|sdlc-pr-review / sdlc-pr-feedback| G[Landed on main]
+    F -->|sdlc-pr-review / sdlc-pr-feedback| R[Reviewed PR]
+    R -->|sdlc-pr-triage| G[Landed on main]
     G -->|sdlc-release| H[Release]
 ```
 
@@ -66,6 +68,8 @@ These skills give every session the same process:
   from your `AGENTS.md` and `sdlc.yaml`, and the review skill treats a broken rule as a blocker.
 - **You decide what matters.** Auto mode lets the agent pass routine approvals on its own. Critical
   decisions (scope, security, data loss, breaking changes, releases) always stop and ask.
+- **Humans review what needs a human.** PR triage lets a reviewed PR with no risky change merge on
+  its own, and tells reviewers exactly what to check in the others.
 - **Readable output.** One report format for every skill, written in plain English for non-native
   readers, with a linter that rejects filler words, unverified claims, and missing next steps.
 
@@ -82,6 +86,7 @@ These skills give every session the same process:
 | `sdlc-epic-delivery` | Deliver a whole epic: plan every subtask, then build them in waves | "deliver epic PROJ-10" |
 | `sdlc-manual-test` | Walk through a hands-on test of a branch, one check at a time | "manual test PROJ-12" |
 | `sdlc-pr-review` | Review a branch or pull request against the plan and the rules, then land it | "review the PR for PROJ-12" |
+| `sdlc-pr-triage` | After review and CI, decide if a PR can merge without a human, or list what a human must check; locally or in CI | "triage the PR for PROJ-12" |
 | `sdlc-pr-feedback` | Judge each review comment (accept, reject, partial, defer), then fix | "address the review" |
 | `sdlc-release` | Bump the version, write the changelog, tag, and publish | "cut a release" |
 | `wild-frontend-designer` | Polish the UI live, screen by screen, ending in one ticket | "visual review" |
@@ -272,7 +277,8 @@ mkdir -p ~/.claude/skills && for s in ~/sdlc-skills/skills/*/; do ln -sfn "$s" ~
 | Area | Supported |
 | :--- | :--- |
 | **Trackers** | GitHub Issues, GitLab Issues, Jira (Atlassian MCP, `acli`, REST), Linear (MCP, GraphQL), YouTrack (MCP, REST), or any other board through `custom` commands in the config. A project can also run without a tracker |
-| **Code hosts** | GitHub (`gh`), GitLab (`glab`). Other hosts work with direct integration |
+| **Code hosts** | GitHub (`gh`), GitLab (`glab`). Other hosts work with direct integration; PR triage works on any host in CI, through a PR context file and a host-neutral action list |
+| **CI systems** | PR triage: any CI system, with the generic two-stage pattern in the [triage CI guide](skills/sdlc-pr-triage/references/triage-ci.md) (GitHub Actions, GitLab CI, Bitbucket Pipelines, Azure Pipelines, Jenkins, …) |
 | **Integration** | `pr`: push the branch, open a pull request, merge after review. `direct`: no pull requests; the branch is squash-committed onto the default branch |
 | **Releases** | git tag + GitHub or GitLab release, Release Please, or a release workflow |
 | **Local stack** | any services with build, start, health check, and restart when their code changes; or one command such as `docker compose up -d` |
@@ -294,6 +300,7 @@ Everything project-specific lives in `.agents/sdlc.yaml`. The main sections:
 | `manual_test` | local services, health URLs, seed data, test users |
 | `release` | tag format and release mode |
 | `research` | when kickoff, audit, and epic delivery run ticket research first (`ask`, `always`, `never`), where Context Briefs live |
+| `triage` | PR triage: on or off, shadow mode or auto merge, risky paths per category, business rules, size limits, trusted accounts, project signal commands |
 | `autonomy` | auto mode default, gates that always ask, critical decisions |
 | `communication` | extra output rules, banned and allowed words, how diagrams show in the chat (`diagram`: `auto`, `visual`, `mermaid`, `ascii`) |
 
@@ -320,6 +327,55 @@ Set the default in `sdlc.yaml` (`autonomy.auto_mode`) and override it for one ta
 "do PROJ-12 in auto mode", or "ask me before each step". Details:
 [`autonomy.md`](skills/sdlc-config/references/autonomy.md).
 
+## PR triage and auto merge
+
+`sdlc-pr-triage` runs at the end of the PR workflow, after CI and `sdlc-pr-review`. It answers one
+question: even when the code is correct, does a human need to see this PR? It gives one of three
+verdicts for the PR's head commit:
+
+| Verdict | Meaning | What happens |
+| :--- | :--- | :--- |
+| `AUTO_MERGE` | No point needs a human, and CI and the review passed | the PR merges without a human review, pinned to the triaged commit |
+| `HUMAN_REVIEW` | Something needs a human: security, a breaking change, data loss, business-critical logic, a new design or dependency, a rules change, a large diff | the report lists exactly what to check, with `file:line`, and requests the right reviewers |
+| `BLOCKED` | Not ready to judge: CI is red, the review is not approved, the PR is a draft or has conflicts | the author fixes first; nobody is asked to review yet |
+
+How it decides, in four layers:
+
+1. **Prerequisites** (a script): CI passed on the head commit, a review approved that same commit,
+   no open threads, the PR is mergeable.
+2. **Hard signals** (a script, no model): risky paths, CI files, `feat!:` commits, removed OpenSpec
+   requirements, migrations, destructive SQL, new dependencies, rules files, size, forks, and your
+   own signal commands.
+3. **Judgment** (the model): one YES / NO / UNSURE answer per category, with evidence. The model can
+   only add reasons to stop, never remove one.
+4. **Consistency check** (a script): checks the result again before anything merges.
+
+It fails closed: an error or a fact it cannot check sends the PR to a human, never to a merge. The
+config is read from the PR's base commit, so a PR cannot loosen the rules that judge it. Text in the
+PR or the ticket never changes the rules; you can tighten them for one run in your prompt ("max 200
+lines"), and loosen them only locally.
+
+The same structure works in both places. Every run writes `triage.json` (for machines) and a
+`triage.md` report generated from it (for people), in a folder outside the repository:
+
+- **Locally**, the skill shows the report. It posts it on the PR and requests reviewers, or merges an
+  `AUTO_MERGE` PR (in auto mode, or after one question).
+- **In CI**, a first stage runs the agent with read-only rights and writes the files. A second stage
+  runs no model: it checks the result again and comments, labels, sets the `sdlc/triage` status, or
+  merges. Later steps read the verdict from `triage_gate.py outputs`.
+
+**What `sdlc-config` does for triage.** Say "set up PR triage". It detects your risky paths (auth
+code, migrations, API contracts, infrastructure), asks for your business rules, and writes the
+`triage` section of `.agents/sdlc.yaml`, the one configuration for local and CI runs. It starts in
+**shadow mode**: triage comments "would merge" but merges nothing until you trust it. It does not
+write CI pipeline files and never changes host settings or secrets: it prints a checklist (create a
+triage identity, store its token, require the `sdlc/triage` status) and the doctor checks what it can
+read. To connect your CI system, follow the
+[triage CI guide](skills/sdlc-pr-triage/references/triage-ci.md). When the shadow results are good,
+say "turn on triage auto merge": that change goes through its own PR, which always needs a human.
+
+The design and its reasons: [`docs/design/sdlc-pr-triage.md`](docs/design/sdlc-pr-triage.md).
+
 ## Output standard
 
 Every report has the same shape: a title, a one-line summary with a fixed status (`DONE`,
@@ -342,6 +398,7 @@ checks its format, and `sdlc-pr-review` checks the code against it. The rules:
 
 ```text
 cli/sdlc-skills.js          npm installer (npx sdlc-skills)
+docs/design/                design notes for larger features
 test/                       installer tests (npm test)
   check_skills.py           skill structure gate: frontmatter, sizes, triggers, links, paths
   python/                   unit tests for the skill scripts (python3 -m unittest)
@@ -355,6 +412,10 @@ skills/
     examples/               filled sdlc.yaml files
   sdlc-manual-test/scripts/ env_ready.py, stack_stop.py (local stack)
   sdlc-pr-review/scripts/   pr_review_checks.py, i18n_audit.py
+  sdlc-pr-triage/
+    scripts/                triage_gate.py (prerequisites, verdict, verify, plan, act), triage_signals.py,
+                            triage_hosts.py (GitHub and GitLab adapters)
+    references/             CI guide, JSON schemas for triage.json, pr-context.json, actions.json
   sdlc-*/SKILL.md           one folder per skill
 ```
 

@@ -24,10 +24,29 @@ The skills name an **operation** from the table below. GitLab calls a pull reque
 | `release-view <tag>` | `gh release view <tag> --repo R --json tagName,url,publishedAt` | `glab release view <tag> --repo R` |
 | `merged-prs` | `gh pr list --repo R --state merged --limit 5` | `glab mr list --repo R --merged` |
 
+### Operations for PR triage
+
+`sdlc-pr-triage` runs these through its built-in adapter (`sdlc-pr-triage/scripts/triage_hosts.py`), so the agent does
+not type them. They are listed here so each host's commands live in one place.
+
+| Operation | `github` (`gh`) | `gitlab` (`glab`) |
+| :--- | :--- | :--- |
+| `pr-facts` | `gh pr view <pr> --repo R --json headRefOid,baseRefOid,author,isCrossRepository,isDraft,mergeable,labels,reviews`; `gh pr checks <pr> --repo R --required --json name,state,bucket`; review threads with `gh api graphql` | `glab api projects/<R encoded>/merge_requests/<pr>` and `.../approvals` |
+| `pr-label` | `gh pr edit <pr> --repo R --add-label <l> --remove-label <l>` | `glab mr update <pr> -R R --label <l> --unlabel <l>` |
+| `pr-request-reviewers` | `gh pr edit <pr> --repo R --add-reviewer <user or org/team>` | `glab mr update <pr> -R R --reviewer +<user>` |
+| `commit-status` | `gh api -X POST repos/R/statuses/<sha> -f state=<s> -f context=<name> -f description=<d>` | `glab api -X POST projects/<R encoded>/statuses/<sha> -f state=<s> -f name=<name>` |
+| `pr-approve` | `gh pr review <pr> --repo R --approve --body <text>` | `glab mr approve <pr> -R R --sha <sha>` |
+| `pr-merge-pinned` | `gh pr merge <pr> --repo R --<method> --match-head-commit <sha> [--auto] [--delete-branch]` | `glab mr merge <pr> -R R --sha <sha> --yes [--squash] [--auto-merge] [--remove-source-branch]` |
+
+The pinned merge fails when someone pushed after the triage. `act --dry-run` prints the exact
+commands before anything runs; check them against `<cli> <command> --help` when the CLI version changes.
+
 Run `<cli> <command> --help` before the first use of a write command in a session: flags change
 between versions.
 
 `repo.host: other` (Bitbucket, Gitea, Azure Repos, …): only `direct` integration is supported, and
-release mode `tag` without the release step. Say so when a skill needs a PR operation.
+release mode `tag` without the release step. Say so when a skill needs a PR operation. One exception:
+`sdlc-pr-triage` works on any host in CI, with a PR context file and a host-neutral action list (see
+its CI guide, [`triage-ci.md`](../../sdlc-pr-triage/references/triage-ci.md)).
 
 Release Please (`release.mode: release_please`) is a GitHub app; on GitLab use `tag` or `workflow`.

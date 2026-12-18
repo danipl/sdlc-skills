@@ -74,8 +74,33 @@ class ReadinessTest(RepoTestCase):
         for example in sorted(os.listdir(examples)):
             cfg = sdlc_config._parse(os.path.join(examples, example))
             for name in names:
+                if name == "sdlc-pr-triage" and not sdlc_config.get(cfg, "triage.enabled"):
+                    continue  # opt-in skill: only examples that turn it on
                 with self.subTest(example=example, skill=name):
                     self.assertEqual(self.ready(cfg, name), {})
+
+    def test_triage_needs_enabled_and_pr_mode(self):
+        cfg = self.base()
+        self.assertIn("triage.enabled", self.ready(cfg, "sdlc-pr-triage"))
+        cfg["triage"] = {"enabled": True}
+        cfg["repo"]["integration"] = "direct"
+        self.assertIn("repo.integration", self.ready(cfg, "sdlc-pr-triage"))
+        cfg["repo"]["integration"] = "pr"
+        self.assertEqual(self.ready(cfg, "sdlc-pr-triage"), {})
+
+    def test_triage_on_other_host_needs_no_pr_mode(self):
+        cfg = self.base()
+        cfg["repo"] = {"host": "other", "integration": "direct"}
+        cfg["triage"] = {"enabled": True}
+        self.assertEqual(self.ready(cfg, "sdlc-pr-triage"), {})
+
+    def test_triage_shape(self):
+        cfg = self.base()
+        cfg["triage"] = {"auto_merge": "yes", "max_lines": 0, "paths": {"security": ["("]},
+                         "signal_commands": [{"name": "x"}]}
+        problems = self.ready(cfg)
+        for key in ("triage.auto_merge", "triage.max_lines", "triage.paths.security", "triage.signal_commands[0]"):
+            self.assertIn(key, problems)
 
     def test_wrong_schema_version(self):
         cfg = self.base()

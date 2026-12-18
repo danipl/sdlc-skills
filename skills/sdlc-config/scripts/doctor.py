@@ -14,6 +14,7 @@ What it checks is derived from .agents/sdlc.yaml (or the basics when there is no
   release     gh for Release Please, the host CLI for workflow releases
   toolchain   every command in commands.toolchain
   local stack lsof, curl, Docker daemon, .env file  (manual_test)
+  pr triage   signal command files, identities; on github / gitlab the merge settings (triage.enabled)
 
 Each line: STATUS  TOOL  DETAIL, then "FIX:" / "LOGIN:" lines with the command for this OS.
 STATUS is OK, MISSING, OLD, NOT_LOGGED_IN, NOT_RUNNING, WARN, or AGENT (the agent must confirm, for
@@ -70,6 +71,55 @@ def run(cmd, cwd=None, timeout=20):
 
 def first_line(text):
     return (text.splitlines() or [""])[0][:90]
+
+
+def check_triage(g, root, host, add, run):
+    """Read-only triage rows. A setting the token cannot read is WARN 'not checked': the user confirms it."""
+    why = "PR triage"
+    base = "%s/%s" % (g("repo.remote", "origin"), g("repo.default_branch", "main"))
+    for cmd in sdlc_config.as_list(g("triage.signal_commands")):
+        path = cmd.get("run") if isinstance(cmd, dict) else None
+        if path:
+            rc, _ = run(["git", "cat-file", "-e", "%s:%s" % (base, path)], cwd=root)
+            add("OK" if rc == 0 else "WARN", "triage-signal", "%s %s on %s" % (path, "exists" if rc == 0 else "is missing", base),
+                why, None if rc == 0 else "commit the script, or remove it from triage.signal_commands (a missing script sends every PR to a human)")
+    if not sdlc_config.as_list(g("triage.identities")):
+        add("WARN", "triage-identity", "triage.identities is empty", why,
+            "create a triage identity on the host and add its account name (see the triage CI guide, section 7)")
+    auto = g("triage.auto_merge") is True
+    status_name = g("triage.status_name", "sdlc/triage")
+    slug = g("repo.slug")
+    if host == "github" and slug and shutil.which("gh"):
+        rc, out = run(["gh", "api", "repos/%s" % slug, "--jq", ".allow_auto_merge"])
+        add("OK" if rc == 0 and out.strip() == "true" else "WARN", "triage-automerge",
+            "allow auto-merge: %s" % (out.strip() if rc == 0 else "not checked"), why,
+            None if rc == 0 and out.strip() == "true" else "turn on 'Allow auto-merge' in the repository settings (or set triage.merge_when_checks_pass: false)")
+        rc, out = run(["gh", "api", "repos/%s/rules/branches/%s" % (slug, g("repo.default_branch", "main"))])
+        if rc != 0:
+            add("WARN", "triage-status", "required status %s: not checked (%s)" % (status_name, first_line(out)), why,
+                "confirm in the merge rules of the default branch that %s is required" % status_name)
+        else:
+            required = status_name in out
+            add("OK" if required or not auto else "WARN", "triage-status",
+                "required status %s: %s" % (status_name, "set" if required else "not set" + ("" if auto else " (not needed in shadow mode)")),
+                why, None if required or not auto else "require the status %s in a ruleset or branch protection" % status_name)
+    elif host == "gitlab" and slug and shutil.which("glab"):
+        from urllib.parse import quote
+        rc, out = run(["glab", "api", "projects/%s" % quote(slug, safe="")])
+        try:
+            data = json.loads(out) if rc == 0 else None
+        except ValueError:
+            data = None
+        if data is None:
+            add("WARN", "triage-merge", "project merge settings: not checked", why,
+                "confirm 'Pipelines must succeed' in the project's merge request settings")
+        else:
+            ok = bool(data.get("only_allow_merge_if_pipeline_succeeds"))
+            add("OK" if ok or not auto else "WARN", "triage-merge", "pipelines must succeed: %s" % ok, why,
+                None if ok or not auto else "turn on 'Pipelines must succeed' in the merge request settings")
+    else:
+        add("WARN", "triage-host", "repo.host %s: host settings not checked" % host, why,
+            "confirm the host checklist of the triage CI guide (section 7) by hand")
 
 
 def main():
@@ -254,6 +304,10 @@ def main():
         if os.path.isfile(env_example) and not os.path.isfile(env_file):
             add("WARN", ".env", "missing (an example exists)", "local stack",
                 "cp %s %s   then fill in the secrets yourself" % (os.path.relpath(env_example, root), os.path.relpath(env_file, root)))
+
+    # --- PR triage ----------------------------------------------------------
+    if g("triage.enabled") is True:
+        check_triage(g, root, host, add, run)
 
     bad = [r for r in rows if r["status"] in ("MISSING", "OLD", "NOT_LOGGED_IN", "NOT_RUNNING")]
     agent = [r for r in rows if r["status"] == "AGENT"]

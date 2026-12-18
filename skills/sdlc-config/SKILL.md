@@ -1,6 +1,6 @@
 ---
 name: sdlc-config
-description: "Set up or update the per-project settings file (.agents/sdlc.yaml) that every sdlc-* skill reads: tracker (GitHub Issues, GitLab Issues, Jira, Linear, YouTrack, or any other board), code host (GitHub or GitLab), ticket key, repo, branch and commit rules, integration mode (pull requests or direct squash to the default branch), OpenSpec, layers, commands, project rules, UI, i18n, review checks, manual-test stack, release mode. Also runs the doctor: checks that the tools this project needs (git, Python, OpenSpec, gh / glab, the tracker's CLI or MCP server, the build toolchain, Docker) are installed and logged in, and gives the exact install and login commands. Use when the user says 'set up sdlc for this project', 'configure sdlc', 'init sdlc config', 'check my sdlc setup', 'sdlc doctor', '/sdlc-config', or when another sdlc-* skill finds no sdlc.yaml or a missing tool. Also holds the shared references (Step 0, tracker contract and adapters, code host, integration, Decision Brief, AI Agent Prompt, OpenSpec guide, output standard) the other sdlc skills load."
+description: "Set up or update the per-project settings file (.agents/sdlc.yaml) that every sdlc-* skill reads: tracker (GitHub, GitLab, Jira, Linear, YouTrack, or any board), code host (GitHub or GitLab), ticket key, repo, branch and commit rules, integration mode (pull requests or direct squash to the default branch), OpenSpec, layers, commands, project rules, UI, i18n, review checks, PR triage, manual-test stack, release mode. Also runs the doctor: checks that the tools this project needs (git, Python, OpenSpec, gh / glab, the tracker's CLI or MCP server, the build toolchain, Docker) are installed and logged in, and gives the exact install and login commands. Use when the user says 'set up sdlc for this project', 'configure sdlc', 'init sdlc config', 'check my sdlc setup', 'sdlc doctor', '/sdlc-config', or when another sdlc-* skill finds no sdlc.yaml or a missing tool. Also holds the shared references (Step 0, tracker contract and adapters, code host, integration, Decision Brief, AI Agent Prompt, OpenSpec guide, output standard) the other sdlc skills load."
 user-invocable: true
 ---
 
@@ -25,6 +25,7 @@ release). They know nothing about a specific project. Each repository describes 
 | `sdlc-epic-delivery` | A whole epic: analyze, propose every subtask, apply in waves, land each |
 | `sdlc-manual-test` | Guided hands-on test of a branch before landing |
 | `sdlc-pr-review` | Strict review of a branch or PR, verdict, close-out |
+| `sdlc-pr-triage` | After review and CI: can the PR merge without a human, or what must a human check |
 | `sdlc-pr-feedback` | Evaluate review comments, update the plan, fix |
 | `sdlc-release` | Semver bump, changelog, tag, GitHub release |
 | `wild-frontend-designer` | Live screen-by-screen UI polish session, ending in one ticket |
@@ -49,6 +50,7 @@ All paths are relative to this skill's folder (`../sdlc-config/` from any other 
 | `references/decision-brief.md` | How to ask the user a decision |
 | `references/design-review.md` | Design Review in `design.md`: code paths, state machines, interfaces, SOLID, reuse, blast radius; the approval feedback loop |
 | `references/autonomy.md` | Auto mode, gates, and critical decisions |
+| `../sdlc-pr-triage/references/triage-ci.md` | How to connect PR triage to any CI system and code host |
 | `references/research-gate.md` | When kickoff, audit, and epic delivery reuse, run, ask for, or skip `sdlc-ticket-research` |
 | `references/ai-agent-prompt.md` | AI Agent Prompt format for tickets and reviews |
 | `references/openspec.md` | OpenSpec commands and ownership rules |
@@ -220,6 +222,7 @@ skill hits a missing or logged-out tool (Step 0 sends it here).
    | Release | `release.mode` | `gh` for Release Please |
    | Toolchain | `commands.toolchain` | each command runs |
    | Local stack | `manual_test` | `curl`, `lsof`, Docker daemon running, `.env` present |
+   | PR triage | `triage.enabled` | valid path regexes; each `signal_commands` file on the default branch; on `github` / `gitlab`: the `sdlc/triage` status is required (after auto merge is on), "merge when checks pass" is on; `NOT CHECKED` when the token cannot read a setting or the host is `other` |
 
 2. **Confirm the `AGENT` rows yourself.** The script cannot see the agent's MCP servers. Check your
    own tool list: is the tracker's MCP server (for example `atlassian`, `linear`) loaded and
@@ -238,6 +241,49 @@ skill hits a missing or logged-out tool (Step 0 sends it here).
    variables, name the variable and where to create the token; the user sets it.
 6. **Start, do not install, for `NOT_RUNNING`** (for example Docker Desktop): tell the user, or start
    it only with a yes.
+
+## PR triage setup
+
+When the user says "set up PR triage", "turn on triage auto merge", or `sdlc-pr-triage` finds
+`triage.enabled` missing. This workflow writes **only** the `triage` section of `.agents/sdlc.yaml`:
+the one configuration that local runs and CI runs both read. It writes no CI pipeline files, and it
+never changes host settings, identities, or secrets, even in auto mode.
+
+1. **Check the base.** With `repo.host` `github` or `gitlab`, triage needs `repo.integration: pr`.
+   With `other` (Bitbucket, Azure Repos, Gitea, …), say in one line that the CI stage must write a
+   PR context file and run the action list (`sdlc-pr-triage` guide, section 5).
+2. **Detect** and propose values instead of the generic defaults (they are added to the built-in
+   defaults, which always stay):
+
+   | Key | How to detect |
+   | :--- | :--- |
+   | `triage.paths.security` | folders and files named `auth`, `session`, `permission`, `policy`, `acl`, `rbac`; code owner entries owned by a security team |
+   | `triage.paths.migrations` | folders named `migrations`, `migrate`, `db/migrate`, `alembic`, `prisma/migrations` |
+   | `triage.paths.public_api` | `openapi.*`, `swagger.*`, `*.proto`, `*.graphql`, the `main` / `exports` entry of `package.json`, a Go `pkg/` folder |
+   | `triage.paths.infra` | `Dockerfile*`, `docker-compose*`, `*.tf`, `helm/`, `k8s/`, `deploy/` |
+   | `triage.paths.ci_config` | scripts the pipelines call, outside the common CI files |
+   | `triage.paths.business_critical` | not detectable for sure: propose folders named `billing`, `payment`, `pricing`, `invoice`, and ask |
+   | `triage.reviewers` | the code owners file, for the detected paths |
+   | `triage.max_files`, `max_lines` | the median size of the last 30 merged PRs (code host `merged-prs`), rounded up; otherwise 20 and 400 |
+
+3. **Ask only what you could not detect:** the business rules (one testable sentence each), the
+   account name of the triage identity (`triage.identities`), and the names of the CI jobs that run
+   triage (`triage.ignore_checks`).
+4. **Propose** the full `triage` section with `enabled: true` and `auto_merge: false` (shadow mode).
+   Auto merge is never turned on in the first setup. Gate `config.write`.
+5. **Write**, then run `sdlc_config.py ready --skill sdlc-pr-triage` until it prints `RESULT READY`.
+6. **Point to the CI guide**,
+   [`../sdlc-pr-triage/references/triage-ci.md`](../sdlc-pr-triage/references/triage-ci.md), and
+   print its host checklist (section 7) with this repository's names. The user creates the identity,
+   stores its token, and changes the merge rules.
+7. **Run the doctor.** Its `triage` rows show what is done and what is `NOT CHECKED`.
+
+**Turning on auto merge later** ("turn on triage auto merge"): run the doctor; every triage row must be
+`OK`, or the user confirms it by hand. Show the shadow-mode results when the user has them (PRs
+triaged, "would merge" verdicts, and misses: a "would merge" PR where a human still asked for
+changes). Ask with a Decision Brief, category `rules_change`, which stops even in auto mode. After the
+yes, write `auto_merge: true` on a branch and open a PR: that PR changes `.agents/sdlc.yaml`, so the
+triage sends it to a human.
 
 ## Update workflow
 

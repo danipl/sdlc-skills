@@ -23,6 +23,7 @@ class CheckSkillsTest(unittest.TestCase):
         shutil.copy(os.path.join(ROOT, "README.md"), self.root)
         shutil.copy(os.path.join(ROOT, "LICENSE"), self.root)
         shutil.copytree(os.path.join(ROOT, ".github"), os.path.join(self.root, ".github"))
+        shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(self.root, "docs"))
 
     def path(self, rel):
         return os.path.join(self.root, rel)
