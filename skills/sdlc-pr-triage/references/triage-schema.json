@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "triage/v1",
+  "title": "triage.json — the verdict of sdlc-pr-triage for one PR head commit",
+  "type": "object",
+  "required": ["schema", "verdict", "shadow", "pr", "head_sha", "base_sha", "mode", "created_at",
+               "prerequisites", "reasons", "judgment", "reviewers", "overrides", "stats"],
+  "properties": {
+    "schema": { "const": "triage/v1" },
+    "verdict": { "enum": ["AUTO_MERGE", "HUMAN_REVIEW", "BLOCKED"] },
+    "shadow": { "type": "boolean", "description": "true when triage.auto_merge is false: report only" },
+    "pr": {
+      "type": "object",
+      "properties": {
+        "number": { "type": ["integer", "string"] },
+        "url": { "type": ["string", "null"] },
+        "title": { "type": ["string", "null"] }
+      }
+    },
+    "head_sha": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+    "base_sha": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+    "ticket": { "type": ["string", "null"] },
+    "mode": { "enum": ["local", "ci"] },
+    "created_at": { "type": "string" },
+    "config_source": { "type": "string", "description": "<base sha>:<config path>, or none (defaults)" },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "result", "details"],
+        "properties": {
+          "id": { "enum": ["ci_green", "review_record", "review_verdict", "threads_resolved", "not_draft",
+                           "mergeable", "base_fresh", "no_stop_label", "openspec_archived"] },
+          "result": { "enum": ["PASS", "FAIL", "NOT_CHECKED"] },
+          "details": { "type": "string" }
+        }
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "description": "empty if and only if verdict is AUTO_MERGE",
+      "items": {
+        "type": "object",
+        "required": ["category", "source", "what", "check"],
+        "properties": {
+          "category": { "type": "string" },
+          "source": { "enum": ["signal", "model"] },
+          "rule": { "type": "string" },
+          "answer": { "enum": ["YES", "UNSURE"] },
+          "location": { "type": "string" },
+          "files": { "type": "array", "items": { "type": "string" } },
+          "what": { "type": "string" },
+          "check": { "type": "string", "description": "the one thing a human must look at" }
+        }
+      }
+    },
+    "judgment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["category", "answer"],
+        "properties": {
+          "category": { "enum": ["security", "breaking_change", "data_loss", "business_critical",
+                                 "architecture", "invariant", "behavior_drift"] },
+          "answer": { "enum": ["YES", "NO", "UNSURE"] },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "reviewers": { "type": "array", "items": { "type": "string" } },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "op", "applied"],
+        "properties": {
+          "key": { "type": "string" },
+          "op": { "enum": ["=", "+=", "-="] },
+          "from": {},
+          "to": {},
+          "direction": { "enum": ["tighten", "loosen", null] },
+          "source": { "const": "prompt" },
+          "applied": { "type": "boolean" },
+          "refused_because": { "type": "string" },
+          "text": { "type": "string" }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "files": { "type": "integer" },
+        "lines_added": { "type": "integer" },
+        "lines_removed": { "type": "integer" }
+      }
+    },
+    "tool": { "type": "object" }
+  }
+}

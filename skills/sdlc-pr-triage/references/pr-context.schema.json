@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pr-context/v1",
+  "title": "pr-context.json — the PR facts triage needs, for hosts without a built-in adapter",
+  "description": "The CI stage writes it from the host API. A missing or null fact is NOT_CHECKED, which sends the PR to a human; it is never treated as PASS.",
+  "type": "object",
+  "required": ["schema", "number", "head_sha", "base_sha"],
+  "properties": {
+    "schema": { "const": "pr-context/v1" },
+    "host": { "type": "string" },
+    "number": { "type": ["integer", "string"] },
+    "url": { "type": "string" },
+    "title": { "type": "string" },
+    "branch": { "type": "string", "description": "source branch name; a name starting with break/ is a breaking change" },
+    "head_sha": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+    "base_sha": { "type": "string", "pattern": "^[0-9a-f]{7,64}$", "description": "the current tip of the target branch" },
+    "author": { "type": ["string", "null"] },
+    "from_fork": { "type": ["boolean", "null"] },
+    "draft": { "type": ["boolean", "null"] },
+    "mergeable": { "type": ["boolean", "null"], "description": "true when the PR merges without conflicts" },
+    "labels": { "type": ["array", "null"], "items": { "type": "string" } },
+    "unresolved_threads": { "type": ["integer", "null"] },
+    "approvals": { "type": "array", "items": { "type": "string" }, "description": "accounts that approved the head commit" },
+    "checks": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "required": ["name", "state"],
+        "properties": {
+          "name": { "type": "string" },
+          "required": { "type": "boolean", "default": true },
+          "sha": { "type": "string" },
+          "state": { "enum": ["SUCCESS", "FAILURE", "PENDING", "SKIPPED"] }
+        }
+      }
+    }
+  }
+}

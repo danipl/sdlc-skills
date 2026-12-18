@@ -88,6 +88,10 @@ Rules:
 
 ### Land (after approval, when the user says "close it" / "merge it")
 
+When `triage.enabled` is true, `sdlc-pr-triage` can decide instead of a person whether the PR needs a
+human: it merges only an `AUTO_MERGE` verdict, pinned to the head commit, and only when
+`triage.auto_merge` is true. It expects step 1 below (the archive commit) to be done first.
+
 1. **Archive the OpenSpec change on the PR branch** (when active): `openspec-archive-change` if the
    project has it, else `openspec archive "<change>" --yes`; then `openspec validate --specs`.
    Commit (`{{repo.commit_pattern}}` with summary `Archive OpenSpec change and sync specs`) and push

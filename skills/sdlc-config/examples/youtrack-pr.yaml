@@ -130,6 +130,18 @@ review:
   critical_areas: ["permissions", "tenant isolation", "payments"]
   ci_quota_fallback: true
 
+triage:
+  enabled: true
+  auto_merge: false                       # shadow mode: report only, until the results are trusted
+  paths:
+    security: ['^backend/internal/auth/', '^backend/internal/tenant/']
+    business_critical: ['^backend/internal/billing/']
+  business_rules:
+    - "Every query on tenant data filters by tenant_id."
+  identities: ["acme-triage-bot"]
+  ignore_checks: ["triage / triage", "triage / act"]
+  reviewers: { security: ["@acme/security"] }
+
 manual_test:
   dev_doc: "docs/DEVELOPMENT.md"
   start: "docker compose up -d --build"

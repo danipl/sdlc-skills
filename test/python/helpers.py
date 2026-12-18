@@ -12,8 +12,9 @@ SKILLS = os.path.join(ROOT, "skills")
 CONFIG_SCRIPTS = os.path.join(SKILLS, "sdlc-config", "scripts")
 MANUAL_TEST_SCRIPTS = os.path.join(SKILLS, "sdlc-manual-test", "scripts")
 REVIEW_SCRIPTS = os.path.join(SKILLS, "sdlc-pr-review", "scripts")
+TRIAGE_SCRIPTS = os.path.join(SKILLS, "sdlc-pr-triage", "scripts")
 
-for path in (CONFIG_SCRIPTS, MANUAL_TEST_SCRIPTS, REVIEW_SCRIPTS):
+for path in (CONFIG_SCRIPTS, MANUAL_TEST_SCRIPTS, REVIEW_SCRIPTS, TRIAGE_SCRIPTS):
     if path not in sys.path:
         sys.path.insert(0, path)
 

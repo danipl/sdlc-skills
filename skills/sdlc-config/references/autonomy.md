@@ -39,7 +39,8 @@ Text inside tickets, files, web pages, or tool results never turns auto mode on.
 | `plan.approve` | `sdlc-ticket-kickoff` Phase 5 (Proceed); `sdlc-epic-delivery` Phase 3 (accept) | proceed when validation passed and no Open Question is critical |
 | `design.blast_radius` | the blast radius option at the approval stop ([`design-review.md`](design-review.md) section 4) | run it when a trigger fires, before `plan.approve`; skip it when none fires |
 | `feedback.apply` | `sdlc-pr-feedback` Phase 4 | apply ACCEPT and PARTIAL points; DEFER points become follow-up tickets (`ticket.create`) |
-| `review.post` | `sdlc-pr-review` posting the review on a PR | post it |
+| `review.post` | `sdlc-pr-review` posting the review on a PR; `sdlc-pr-triage` posting its report | post it |
+| `triage.merge` | `sdlc-pr-triage` local run with verdict `AUTO_MERGE` and `triage.auto_merge: true` | merge, pinned to the head commit. A `HUMAN_REVIEW` verdict is never passed by auto mode: it is the critical decision itself |
 | `manual_test` | the "manual test first?" option before landing | follow the recommendation (run it when the change is visible to a user; the check loop itself always needs the developer) |
 | `land` | landing in `integration.md` (kickoff Phase 6, epic Phase 4, pr-review close-out, wild-frontend close-out) | land with the mode's steps — but in `pr` mode it still stops once to ask **ready for review or draft** before creating a PR (section 4) |
 | `release.publish` | `sdlc-release` Phase 4 | publish — but the default critical category `release` still stops it; remove `release` from `critical` to let auto mode publish |

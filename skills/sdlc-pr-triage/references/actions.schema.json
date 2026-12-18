@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "triage-actions/v1",
+  "title": "actions.json — what the act stage does on the code host, written by triage_gate.py plan",
+  "description": "Host-neutral. Run the actions in this order: comment, labels and reviewers, status, approve, merge. Never merge when an earlier action failed.",
+  "type": "object",
+  "required": ["schema", "verdict", "verified", "shadow", "head_sha", "comment_file", "labels_add",
+               "labels_remove", "reviewers", "status", "approve", "merge"],
+  "properties": {
+    "schema": { "const": "triage-actions/v1" },
+    "verdict": { "enum": ["AUTO_MERGE", "HUMAN_REVIEW", "BLOCKED"] },
+    "verified": { "type": "boolean", "description": "false: verification failed and the plan is HUMAN_REVIEW" },
+    "shadow": { "type": "boolean", "description": "true: report only; no status, no approval, no merge" },
+    "head_sha": { "type": ["string", "null"] },
+    "comment_file": { "type": "string", "description": "Markdown file to post as a PR comment" },
+    "labels_add": { "type": "array", "items": { "type": "string" } },
+    "labels_remove": { "type": "array", "items": { "type": "string" } },
+    "reviewers": { "type": "array", "items": { "type": "string" } },
+    "status": {
+      "type": ["object", "null"],
+      "required": ["sha", "name", "state", "description"],
+      "properties": {
+        "sha": { "type": "string" },
+        "name": { "type": "string" },
+        "state": { "enum": ["success", "pending", "failure"] },
+        "description": { "type": "string" }
+      }
+    },
+    "approve": { "type": "boolean", "description": "approve with the triage identity, never the author's account" },
+    "merge": {
+      "type": ["object", "null"],
+      "required": ["sha", "method"],
+      "properties": {
+        "sha": { "type": "string", "description": "merge only if the PR head is still this commit" },
+        "method": { "enum": ["squash", "merge", "rebase"] },
+        "when_checks_pass": { "type": "boolean" },
+        "delete_branch": { "type": "boolean" }
+      }
+    },
+    "problems": { "type": "array", "items": { "type": "string" } },
+    "note": { "type": "string" }
+  }
+}

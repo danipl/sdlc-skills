@@ -62,6 +62,14 @@ class DoctorTest(RepoTestCase):
         data = self.doctor()
         self.assertEqual(self.rows(data, "tracker")[0]["status"], "AGENT")
 
+    def test_triage_rows_on_other_host(self):
+        self.config(OFFLINE + "triage:\n  enabled: true\n  signal_commands:\n    - {name: api, run: tools/api.sh, category: security}\n")
+        data = self.doctor()
+        self.assertEqual(self.rows(data, "triage-host")[0]["status"], "WARN")
+        self.assertEqual(self.rows(data, "triage-identity")[0]["status"], "WARN")
+        self.assertEqual(self.rows(data, "triage-signal")[0]["status"], "WARN")
+        self.assertNotEqual(data["result"], "INCOMPLETE")
+
     def test_text_output_and_os_specific_fix(self):
         self.config(OFFLINE + "manual_test:\n  start: ./up.sh\n  env_example: .env.example\n")
         self.write(".env.example", "A=1\n")
