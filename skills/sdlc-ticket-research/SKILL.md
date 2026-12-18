@@ -41,6 +41,11 @@ wrote it, it is old, or they forgot the details. It answers five questions:
 The answers go into one file, the **Context Brief** (`{{research.dir}}/<id>.md`). Other skills read
 it later, so the work is done once.
 
+`<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`. Before reading any code, run
+`git fetch {{repo.remote}} {{repo.default_branch}}` (it changes no file in the checkout), so the brief
+describes the latest default branch and its `Base commit` is current. Read code at `<BASE>`
+(`git show <BASE>:<file>`) when the checkout is on another branch.
+
 **Read-only.** The only file this skill writes is the brief (plus scratch files in `$SCRATCH`, the
 session scratchpad, or `$TMPDIR` when there is none). No branch, no OpenSpec change, no tracker
 write, no commit. Posting the brief as a ticket comment happens only when the user asks (section 7).
@@ -79,7 +84,8 @@ the parts the research gate marked stale (for example, files of the Impact map t
 Use the tracker operations ([`../sdlc-config/references/tracker-contract.md`](../sdlc-config/references/tracker-contract.md)):
 `read`, `comments`, `parent`, `children`, `search`. In embedded mode, reuse what the calling skill read.
 
-1. **The ticket:** title, body, type, stage, labels, author, created and updated dates.
+1. **The ticket:** title, body, type, stage, labels, author, created date. Also run tracker
+   `whoami` (for the research gate and to tell your own comments from other people's).
 2. **Comments:** every comment, oldest first. Note decisions, changes of direction, and questions
    nobody answered.
 3. **Family:** the parent epic and its goal; sibling subtasks and their stage (what is done, what is
@@ -164,11 +170,12 @@ One line each; write `N/A — <reason>` when one does not apply:
 ### 4.3 Impact map
 
 A table of every place the change will touch or that depends on it. Use CodeGraph callers and
-callees when available, else `grep` for the symbol names.
+callees when available, else `grep` for the symbol names. The `File` column holds a plain repository
+path with no `:line`: the research gate passes it to `git diff` to see whether the brief is stale.
 
-| Area | Path | Why it is affected | Who depends on it |
-| :--- | :--- | :--- | :--- |
-| <layer code> | `path/file:line` | changes / reads / tests | callers, screens, other services |
+| Area | File | Lines | Why it is affected | Who depends on it |
+| :--- | :--- | :--- | :--- | :--- |
+| <layer code> | `path/file` | 40–72 | changes / reads / tests | callers, screens, other services |
 
 Add a short **size estimate**: files to change (about), files to read first (about), layers, spec
 capabilities. `sdlc-ticket-audit` uses these numbers for its sizing decision.
@@ -193,8 +200,10 @@ When the answers decide the design, recommend `sdlc-grill` before kickoff.
 ## 6. Write the Context Brief
 
 Write the brief to `{{research.dir}}/<id>.md` (default `.agents/research/<id>.md`). When the folder
-is new, also write `{{research.dir}}/.gitignore` with the single line `*`, so briefs stay out of
-`git status` and out of commits. Lint the file with `output_lint.py --kind report` and fix every
+does not exist yet, create it and write `{{research.dir}}/.gitignore` with the single line `*`, so
+briefs stay out of `git status` and out of commits. Never write that `.gitignore` into a folder that
+already exists or holds tracked files (`git ls-files <dir>` prints something): say in one line that
+the briefs there are not ignored. Lint the file with `output_lint.py --kind report` and fix every
 `ERROR` before you show it.
 
 ```markdown
@@ -205,7 +214,8 @@ is new, also write `{{research.dir}}/.gitignore` with the single line `*`, so br
 | Field | Value |
 | :--- | :--- |
 | **Ticket** | [<ID> — <Title>](<ID-URL>) |
-| **Author · Created · Ticket updated** | <author> · <YYYY-MM-DD> · <YYYY-MM-DD> |
+| **Author · Created** | <author> · <YYYY-MM-DD> |
+| **Description hash** | `<first 12 characters of sha256 of the ticket body>` (`printf '%s' "<body>" \| shasum -a 256 \| cut -c1-12`) |
 | **State · Stage** | `OPEN` · `<stage>` |
 | **Researched on** | <YYYY-MM-DD> |
 | **Base commit** | `<short-sha>` of `<BASE>` |
@@ -243,8 +253,8 @@ different when it is done.>
 | Project invariants | |
 
 ## 6. Impact map
-| Area | Path | Why it is affected | Who depends on it |
-| :--- | :--- | :--- | :--- |
+| Area | File | Lines | Why it is affected | Who depends on it |
+| :--- | :--- | :--- | :--- | :--- |
 
 ## 7. Risks
 1. <risk> — What: <found>. Why it matters: <impact>. Fix: <how to find out or avoid it>.

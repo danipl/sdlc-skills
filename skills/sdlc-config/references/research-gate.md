@@ -10,14 +10,21 @@ without reading it.
 
 ## 1. Find a brief
 
+`<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`. Run `git fetch {{repo.remote}} {{repo.default_branch}}`
+first (read-only for the checkout), so the checks below compare against the latest default branch.
+
 The brief is `{{research.dir}}/<id>.md` (default `.agents/research/<id>.md`). Its facts table holds
-`Researched on`, `Base commit`, and `Ticket updated`.
+`Researched on`, `Base commit`, and `Description hash`; its Impact map has a `File` column with plain
+paths (no `:line`).
 
 | What you find | State |
 | :--- | :--- |
 | No file | **None** |
-| All true: researched less than `{{research.max_age_days}}` days ago (default 14); the ticket's updated date is not later than `Ticket updated`; no file in the brief's Impact map changed since `Base commit` (`git diff --name-only <base-commit> <BASE> -- <files>`) | **Fresh** |
+| All true: (a) researched less than `{{research.max_age_days}}` days ago (default 14); (b) the ticket body hashes to the same `Description hash` (`printf '%s' "<body>" \| shasum -a 256 \| cut -c1-12`); (c) no comment from another person (author is not tracker `whoami`) is dated after `Researched on`; (d) no file in the Impact map's `File` column changed since `Base commit` (`git diff --name-only <base-commit> <BASE> -- <file> ...`) | **Fresh** |
 | The file exists, but one of the checks above fails | **Stale** (say which check failed) |
+
+Changes the current user made (a stage change, a label, a comment the sdlc skills posted) do not make
+a brief stale: checks (b) and (c) look only at the body and at other people's comments.
 
 ## 2. Check the signals
 
@@ -26,11 +33,14 @@ A signal means the engineer probably lacks context. Check each one from the tick
 
 | # | Signal | Fires when |
 | :--- | :--- | :--- |
-| S1 | Someone else wrote it | The ticket's author is not the current user (tracker identity, or `git config user.name` / `user.email`). Unknown author → not checked |
+| S1 | Someone else wrote it | The ticket's author is not the current user as tracker `whoami` returns it. Never compare with `git config user.name` or `user.email`: a tracker login (`danipl`) never matches a git name (`Daniel Pardo`) |
 | S2 | Old ticket | Created more than `{{research.old_ticket_days}}` days ago (default 30) |
 | S3 | Thin ticket | No Definition of Done, or two or more of Problem, Goal, Scope, Out of Scope missing |
 | S4 | History to read | It links an ADR, a pull request, or other tickets, or it has 5 or more comments |
 | S5 | The user says so | The user's words say they lack context: "I don't know this ticket", "not mine", "no context", "no sé de qué va" |
+
+A signal you cannot check (no `whoami`, no author, no created date) counts as **not fired**. Name it
+as `not checked` in the gate's one-line reason, so the user sees it.
 
 ## 3. Decide
 
