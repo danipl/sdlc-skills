@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/danipl/sdlc-skills/compare/v0.3.0...v0.4.0) (2026-12-18)
+
+
+### Features
+
+* add PR triage skill to decide when a PR needs a human ([#18](https://github.com/danipl/sdlc-skills/issues/18)) ([212debb](https://github.com/danipl/sdlc-skills/commit/212debb73540c8a40c39a12f773ec5d53025d70a))
+* add ticket research skill and a smart research gate ([#16](https://github.com/danipl/sdlc-skills/issues/16)) ([d6488ef](https://github.com/danipl/sdlc-skills/commit/d6488efee5b907f61f237675331c63060bdd9d41))
+
 ## [0.3.0](https://github.com/danipl/sdlc-skills/compare/v0.2.1...v0.3.0) (2026-12-17)
 
 
