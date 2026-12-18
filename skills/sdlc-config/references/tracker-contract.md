@@ -40,7 +40,7 @@ numbers (`#12`); the skills write them as `{{tracker.key_prefix}}-<n>` and accep
 
 | Operation | Input | Must return / do |
 | :--- | :--- | :--- |
-| `read` | id | title, body (Markdown), type, stage, labels, assignee, parent, URL |
+| `read` | id | title, body (Markdown), type, stage, labels, assignee, parent, URL; author and created date (the research gate's signals) |
 | `comments` | id | comments with author and date |
 | `children` | epic id | its subtasks: id, title, stage |
 | `parent` | id | its epic / parent, or none |
@@ -55,6 +55,7 @@ numbers (`#12`); the skills write them as `{{tracker.key_prefix}}-<n>` and accep
 | `link-child` | epic id, child id | the child shows under the epic |
 | `unassign` | id | nobody is assigned |
 | `read-adr` | ADR id | the ADR text (only when `adr.location: tracker`) |
+| `whoami` | — | the current user's login or name, in the same form `read` uses for the author (the research gate's signal S1). Optional: when missing, S1 is not checked |
 
 After every write, run `read` and check the result (the "quality gate" in `sdlc-ticket-create`).
 

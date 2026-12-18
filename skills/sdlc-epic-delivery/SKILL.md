@@ -110,6 +110,9 @@ need, and to find every question the user must answer, before any proposal is wr
 1. **Fetch the epic and its subtasks:** tracker `read` on the epic, tracker `children`, and the epic
    body's Scope / task list (a subtask may not be linked yet). Read each open subtask in full
    (tracker `read`).
+   **Research gate** (gate `research`, [`research-gate.md`](../sdlc-config/references/research-gate.md)):
+   check every open subtask, then ask **once** for all subtasks with a signal (auto mode runs them).
+   Each brief becomes the starting point of that subtask's step 2.
 2. **Read the code each subtask touches** (kickoff Phase 3): prior implementation, drift between the
    ticket text and the code (earlier subtasks of the same epic often change the code the later ones
    describe), living specs in `openspec/specs/`, and the project rules it touches.

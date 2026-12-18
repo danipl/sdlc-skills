@@ -44,6 +44,7 @@ The skills work with Claude Code, Codex, OpenCode, and other agents that load sk
 flowchart LR
     A[Idea] -->|sdlc-grill| B[Decision Record]
     B -->|sdlc-ticket-create| C[Ticket]
+    C -->|sdlc-ticket-research| C
     C -->|sdlc-ticket-audit| C
     C -->|sdlc-ticket-kickoff| D[OpenSpec plan]
     D -->|you approve| E[Code on a branch]
@@ -75,6 +76,7 @@ These skills give every session the same process:
 | `sdlc-config` | Describe your project once in `.agents/sdlc.yaml` | "set up sdlc for this project" |
 | `sdlc-grill` | Stress-test an idea, one question at a time, until every decision is made | "grill this idea" |
 | `sdlc-ticket-create` | Create a ticket, or an epic with subtasks, in a standard structure | "create a ticket for …" |
+| `sdlc-ticket-research` | Understand a ticket you did not write: history, current code, functional and non-functional impact, open questions | "research PROJ-12" |
 | `sdlc-ticket-audit` | Check a ticket before work: keep, update, or close; one ticket or an epic | "audit PROJ-12" |
 | `sdlc-ticket-kickoff` | Branch, plan, approval, implementation, and landing of one ticket | "let's do PROJ-12" |
 | `sdlc-epic-delivery` | Deliver a whole epic: plan every subtask, then build them in waves | "deliver epic PROJ-10" |
@@ -291,6 +293,7 @@ Everything project-specific lives in `.agents/sdlc.yaml`. The main sections:
 | `review` | extra static checks and critical areas |
 | `manual_test` | local services, health URLs, seed data, test users |
 | `release` | tag format and release mode |
+| `research` | when kickoff, audit, and epic delivery run ticket research first (`ask`, `always`, `never`), where Context Briefs live |
 | `autonomy` | auto mode default, gates that always ask, critical decisions |
 | `communication` | extra output rules, banned and allowed words, how diagrams show in the chat (`diagram`: `auto`, `visual`, `mermaid`, `ascii`) |
 
@@ -346,7 +349,8 @@ test/                       installer tests (npm test)
 skills/
   sdlc-config/              settings skill + everything the other skills share
     references/             Step 0, schema, tracker adapters, code host, landing steps,
-                            autonomy, Decision Brief, design review, output standard, OpenSpec guide
+                            autonomy, research gate, Decision Brief, design review, output standard,
+                            OpenSpec guide
     scripts/                sdlc_config.py (read the config), doctor.py, output_lint.py, design_check.py
     examples/               filled sdlc.yaml files
   sdlc-manual-test/scripts/ env_ready.py, stack_stop.py (local stack)

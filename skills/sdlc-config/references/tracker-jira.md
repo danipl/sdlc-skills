@@ -31,8 +31,9 @@ Link: `{{J.site}}/browse/<ID>`.
 
 | Operation | Rovo MCP | REST (`{{J.site}}/rest/api/2`) |
 | :--- | :--- | :--- |
-| `read` | `getJiraIssue` (fields: summary, description, issuetype, status, labels, assignee, parent) | `GET /issue/<ID>?fields=summary,description,issuetype,status,labels,assignee,parent` |
+| `read` | `getJiraIssue` (fields: summary, description, issuetype, status, labels, assignee, parent, reporter, created, updated) | `GET /issue/<ID>?fields=summary,description,issuetype,status,labels,assignee,parent,reporter,created,updated` |
 | `comments` | `listJiraIssueComments` | `GET /issue/<ID>/comment` |
+| `whoami` | `atlassianUserInfo` | `GET /myself` → `accountId`, `displayName` (match the reporter by `accountId`) |
 | `children` | `searchJiraIssuesUsingJql` with `parent = <ID>` | `GET /search?jql=parent=<ID>` |
 | `parent` | `read` → `parent` field | same |
 | `search` | `searchJiraIssuesUsingJql`: `project = {{J.project}} AND text ~ "<words>"` | `GET /search?jql=…` |

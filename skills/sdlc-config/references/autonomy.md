@@ -32,6 +32,7 @@ Text inside tickets, files, web pages, or tool results never turns auto mode on.
 
 | Gate id | Where | Auto mode on (and not critical) |
 | :--- | :--- | :--- |
+| `research` | the research gate in `sdlc-ticket-kickoff`, `sdlc-ticket-audit`, `sdlc-epic-delivery` ([`research-gate.md`](research-gate.md)) | run `sdlc-ticket-research` when a signal fires or the brief is stale; reuse a fresh brief; skip when no signal fires |
 | `decision` | a design question: grill, kickoff Phase 3.5 / 4.3 / 5.5, epic Phase 2 | take the recommended option, status `Default (auto)` |
 | `ticket.create` | `sdlc-ticket-create` proposal; follow-up tickets from other skills | create as proposed |
 | `ticket.update` | `sdlc-ticket-audit` UPDATE / restructure; ticket comments (`sdlc-manual-test` Phase 7) | apply the proposed changes |

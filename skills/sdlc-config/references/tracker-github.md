@@ -18,8 +18,9 @@ Write long bodies to a file first (`$SCRATCH/body.md`) so quotes and code blocks
 
 | Operation | Command |
 | :--- | :--- |
-| `read` | `gh issue view <n> --repo R --json number,title,body,labels,state,assignees,milestone,url` |
+| `read` | `gh issue view <n> --repo R --json number,title,body,labels,state,assignees,milestone,url,author,createdAt,updatedAt` |
 | `comments` | `gh issue view <n> --repo R --comments` |
+| `whoami` | `gh api user --jq .login` |
 | `children` (epic → subtasks) | `gh api repos/R/issues/<n>/sub_issues --jq '.[] \| {number,title,state,labels:[.labels[].name]}'` — also read the epic body's task list for subtasks not linked yet |
 | `parent` | `gh api repos/R/issues/<n>/parent --jq '{number,title,state}' 2>/dev/null` — also look for `Part of #<m>` in the body |
 | `search` | `gh issue list --repo R --state all --search "<words>" --json number,title,state,labels` |

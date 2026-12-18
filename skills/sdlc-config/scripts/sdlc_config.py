@@ -106,6 +106,7 @@ ENUMS = {
     "adr.location": ("repo", "tracker", "none"),
     "release.mode": ("tag", "release_please", "auto", "workflow"),
     "ui.navigation": ("urls", "state"),
+    "research.mode": ("ask", "always", "never"),
 }
 # Keys a skill needs on top of the base keys: (key, why).
 SKILL_NEEDS = {
@@ -148,6 +149,8 @@ def readiness(cfg, path, skill=None):
         out.append(("repo.slug", "missing (owner/name)"))
     if get(cfg, "repo.integration") == "pr" and get(cfg, "repo.host") == "other":
         out.append(("repo.integration", "'pr' needs repo.host github or gitlab"))
+    if "research" in cfg and not isinstance(cfg["research"], dict):
+        out.append(("research", "must be a mapping, e.g. 'research: { mode: never }'"))
     auto = get(cfg, "autonomy.auto_mode")
     if auto is not None and not isinstance(auto, bool):
         out.append(("autonomy.auto_mode", "must be true or false"))

@@ -92,6 +92,18 @@ class ReadinessTest(RepoTestCase):
         cfg["repo"]["integration"] = "merge"
         self.assertIn("repo.integration", self.ready(cfg))
 
+    def test_research_mode_enum(self):
+        cfg = self.base()
+        cfg["research"] = {"mode": "always"}
+        self.assertEqual(self.ready(cfg), {})
+        cfg["research"]["mode"] = "sometimes"
+        self.assertIn("research.mode", self.ready(cfg))
+
+    def test_research_must_be_mapping(self):
+        cfg = self.base()
+        cfg["research"] = "never"
+        self.assertIn("research", self.ready(cfg))
+
     def test_tracker_type_required(self):
         cfg = self.base()
         del cfg["tracker"]

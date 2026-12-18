@@ -148,12 +148,21 @@ layers:
   - { code: INFRA,  desc: "Docker, CI/CD, deployment",               paths: [] }
   - { code: DOCS,   desc: "documentation, specs, ADRs",              paths: ["docs/", "openspec/"] }
 
+# Ticket research before kickoff, audit, and epic delivery (see sdlc-config/references/research-gate.md).
+research:
+  # ask (default): reuse a fresh brief; ask when signals show missing context; stay silent otherwise.
+  # always: research every ticket that has no fresh brief.  never: never run it from the gate.
+  mode: ask
+  dir: ".agents/research"                 # one Context Brief per ticket: <dir>/<id>.md (git-ignored)
+  max_age_days: 14                        # an older brief is stale and is refreshed
+  old_ticket_days: 30                     # signal: the ticket was created more than this many days ago
+
 # Auto mode and critical decisions (see sdlc-config/references/autonomy.md).
 autonomy:
   # true: skills pass routine approval gates with the recommended option and report what they chose.
   # false (default): skills stop at every gate. The user can override it in the chat for the current task.
   auto_mode: false
-  # Per-gate override: ask | auto. Gates: decision, ticket.create, ticket.update, plan.approve,
+  # Per-gate override: ask | auto. Gates: research, decision, ticket.create, ticket.update, plan.approve,
   # design.blast_radius, feedback.apply, review.post, manual_test, land, release.publish.
   gates: {}                               # e.g. { land: ask, release.publish: ask }
   # Decisions in these categories always stop, even in auto mode. Default: all of them.

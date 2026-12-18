@@ -22,6 +22,7 @@ Link: `https://{{GL.host}}/R/-/issues/<n>`.
 | :--- | :--- |
 | `read` | `glab issue view <n> --repo R --output json` |
 | `comments` | `glab issue view <n> --repo R --comments` |
+| `whoami` | `glab api user` → `username` |
 | `children` | epic issue's task list and linked items: `glab api projects/:id/issues/<n>/links` (with `{{GL.use_epics}}`: `glab api groups/<group>/epics/<epic-iid>/issues`) |
 | `parent` | `Part of #<m>` in the body, or the issue's epic (`epic` field in `read`) |
 | `search` | `glab issue list --repo R --all --search "<words>" --output json` |

@@ -36,7 +36,8 @@ Never print the token.
 
 | Operation | MCP / mcporter | REST |
 | :--- | :--- | :--- |
-| `read` | `get_issue {issueId}` | `GET /api/issues/<ID>?fields=idReadable,summary,description,customFields(name,value(name))` |
+| `read` | `get_issue {issueId}` | `GET /api/issues/<ID>?fields=idReadable,summary,description,reporter(login),created,updated,customFields(name,value(name))` |
+| `whoami` | `get_current_user` | `GET /api/users/me?fields=login` |
 | `comments` | `get_issue_comments` | `GET /api/issues/<ID>/comments?fields=text,author(login),created` |
 | `children` | `search_issues {query: "subtask of: <ID>"}`; trust `get_issue` → `linkedIssueCounts` for the count | `GET /api/issues?query=subtask of: <ID>&fields=idReadable,summary` |
 | `parent` | `get_issue` → links of type `{{Y.subtask_link}}` | — |
