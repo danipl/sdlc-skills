@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0](https://github.com/danipl/sdlc-skills/compare/v0.5.0...v0.6.0) (2026-12-19)
+
+
+### Features
+
+* **SK-31:** Add a Decisions section to the triage report ([#32](https://github.com/danipl/sdlc-skills/issues/32)) ([013cb41](https://github.com/danipl/sdlc-skills/commit/013cb41f6a289711603fddd7dd9638a95e2aba22))
+* **SK-33:** Paired files can name a Markdown section ([#34](https://github.com/danipl/sdlc-skills/issues/34)) ([8a42640](https://github.com/danipl/sdlc-skills/commit/8a42640fffb20b4ccfb3de053ca7b2bacedd68a9))
+* **SK-36:** PR description written for human reviewers ([#40](https://github.com/danipl/sdlc-skills/issues/40)) ([98137c4](https://github.com/danipl/sdlc-skills/commit/98137c414710d4d6f7809984aec5d1bd32ece9cd))
+* **SK-43:** Conventional landing commits for Release Please ([#44](https://github.com/danipl/sdlc-skills/issues/44)) ([1122e5f](https://github.com/danipl/sdlc-skills/commit/1122e5f2b9457084770ba1ba315b26b607428bc1))
+
 ## [0.5.0](https://github.com/danipl/sdlc-skills/compare/v0.4.0...v0.5.0) (2026-12-19)
 
 

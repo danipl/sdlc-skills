@@ -1,6 +1,6 @@
 {
   "name": "sdlc-skills",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Agent skills that run the software development lifecycle for AI coding agents: idea, ticket, plan, code, test, review, release.",
   "keywords": [
     "agent-skills",
