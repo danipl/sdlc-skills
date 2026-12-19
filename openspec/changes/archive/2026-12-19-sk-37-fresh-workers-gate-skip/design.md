@@ -102,4 +102,5 @@ Open points: <one line each, or None>
 ## Risks / Trade-offs
 
 - [A worker's tree record is in its own scratchpad] The main session cannot read it. → The worker
-  report gives the tree SHA; the main session writes it to its own `gate-passed.txt`.
+  report gives the tree SHA; the main session writes it to its own `gate-passed.txt` only when it
+  equals `git rev-parse <ticket-branch>^{tree}` (added after review).
