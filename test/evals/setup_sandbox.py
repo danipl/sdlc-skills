@@ -49,6 +49,7 @@ def create_sandbox(
     fixture: str = "dummy-app",
     dest: str | None = None,
     install_skills: bool = True,
+    reset: bool = False,
     repo_root: str = REPO_ROOT,
     fixtures_root: str = FIXTURES_DIR,
     output_root: str = DEFAULT_OUTPUT_DIR,
@@ -60,13 +61,17 @@ def create_sandbox(
 
     if dest:
         target = os.path.abspath(dest)
-        if os.path.exists(target) and os.listdir(target):
-            raise FileExistsError(f"Destination exists and is not empty: {target}")
-        os.makedirs(target, exist_ok=True)
     else:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        target = os.path.join(output_root, f"sandbox-{fixture}-{stamp}")
-        os.makedirs(target, exist_ok=True)
+        target = os.path.join(output_root, f"sandbox-{fixture}")
+
+    if os.path.exists(target) and os.listdir(target):
+        if reset:
+            shutil.rmtree(target)
+        else:
+            raise FileExistsError(
+                f"Destination exists and is not empty: {target} (pass --reset to replace it)"
+            )
+    os.makedirs(target, exist_ok=True)
 
     shutil.copytree(fixture_path, target, dirs_exist_ok=True)
     _run_git(target, "init", "-q", "-b", "main")
@@ -107,7 +112,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--dest",
         default=None,
-        help="Target directory (default: test/evals/output/sandbox-<fixture>-<timestamp>).",
+        help="Target directory (default: test/evals/output/sandbox-<fixture>).",
+    )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Delete and recreate the destination folder if it already exists.",
     )
     parser.add_argument(
         "--no-install",
@@ -124,11 +134,18 @@ def main(argv: list[str] | None = None) -> int:
         fixture=args.fixture,
         dest=args.dest,
         install_skills=not args.no_install,
+        reset=args.reset,
     )
-    print(f"Sandbox ready: {target}")
-    print(f"Next: cd {target} && {args.agent.split(',')[0]}")
+    try:
+        shown = os.path.relpath(target, REPO_ROOT)
+    except ValueError:
+        shown = target
+    if shown.startswith(".."):
+        shown = target
+    print(f"Sandbox ready: {shown}")
+    print(f"Next: cd {shown} && {args.agent.split(',')[0]}")
     print("Try: /sdlc-grill add a search command to the TODO CLI")
-    print(f"Clean up when done: rm -rf {target}")
+    print(f"Clean up when done: rm -rf {shown}")
     return 0
 
 
