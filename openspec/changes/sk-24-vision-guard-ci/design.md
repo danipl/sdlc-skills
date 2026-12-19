@@ -30,7 +30,7 @@ and `principles.md`. Facts today:
 | SKILL | None |
 | SCRIPT | None |
 | CLI | None |
-| TEST | `test/check_skills.py`: `check_part_lines`, `check_vision_files`, `check_diagram`; tests in `test/python/test_check_skills.py` |
+| TEST | `test/check_skills.py`: `check_part_lines`, `check_vision_files`, `check_diagram`, `check_decision_guard`; tests in `test/python/test_check_skills.py` |
 | INFRA | None (`checks.yml` already runs the script) |
 | DOCS | `.agents/sdlc.yaml`: `review.blockers` rule |
 
@@ -42,8 +42,8 @@ Invariants: no skill text changes. The new blocker rule protects the second inva
 
 | File | Change |
 | :--- | :--- |
-| `test/check_skills.py` | 3 new check functions called from `main`; docstring lists them |
-| `test/python/test_check_skills.py` | 5 new tests: no Part line, bad part name, missing `docs/VISION.md` link, missing `principles.md` file, skill missing from the diagram |
+| `test/check_skills.py` | 4 new check functions called from `main`; docstring lists them |
+| `test/python/test_check_skills.py` | 6 new tests: kickoff without the `ticket-decisions.md` link, no Part line, bad part name, missing `docs/VISION.md` link, missing `principles.md` file, skill missing from the diagram |
 | `.agents/sdlc.yaml` | `review: { blockers: ["A change that removes or weakens a gate, a critical decision category, or a SKILL.md Part line is a BLOCKER."] }` |
 
 ## Design Review
@@ -62,6 +62,10 @@ N/A — three checks added inside `test/check_skills.py`, a test script; its com
   that `sdlc-config` would ask for. This is a `rules_change`, so triage asks for your review on this PR.
 - **D4. Release after landing.** You chose to run `sdlc-release` at the end of the epic run. It stops
   for your yes before it publishes 0.5.0.
+
+- **D5. Kickoff decision guard (added after the SK-23 review, with your yes).** `check_decision_guard`
+  fails when `skills/sdlc-ticket-kickoff/SKILL.md` does not link `ticket-decisions.md` or does not
+  name `confirmed_decision`. It protects the stop that SK-23 added; it does not judge its wording.
 
 ## Risks / Trade-offs
 

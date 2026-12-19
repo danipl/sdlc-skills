@@ -14,7 +14,9 @@ dropping a piece of it, or from weakening a gate.
 - `test/check_skills.py`, three new checks:
   - every SKILL.md has a valid `Part:` line (one or two of Define, Execute, Evaluate, then `· Guards:`);
   - `docs/VISION.md` and `skills/sdlc-config/references/principles.md` exist, and README links to both;
-  - the README diagram (its `mermaid` blocks) names every skill.
+  - the README diagram (its `mermaid` blocks) names every skill;
+  - `sdlc-ticket-kickoff/SKILL.md` links `ticket-decisions.md` and names `confirmed_decision`
+    (added after the SK-23 review, with your yes).
 - Unit tests for each check in `test/python/test_check_skills.py`.
 - `.agents/sdlc.yaml` gets one `review.blockers` rule: "A change that removes or weakens a gate, a
   critical decision category, or a SKILL.md Part line is a BLOCKER."

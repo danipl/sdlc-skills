@@ -2,8 +2,8 @@
 
 ## 1. TEST
 
-- [ ] 1.1 Add `check_part_lines`, `check_vision_files`, and `check_diagram` to `test/check_skills.py` and call them from `main`. Verify: `python3 -I test/check_skills.py` prints `RESULT PASS` on this branch.
-- [ ] 1.2 Add 5 tests to `test/python/test_check_skills.py` (no Part line, bad part name, missing VISION link, missing `principles.md`, skill missing from the diagram). Verify: each test removes one piece and the checker prints `RESULT FAIL`; `python3 -m unittest discover -s test/python` passes.
+- [ ] 1.1 Add `check_part_lines`, `check_vision_files`, `check_diagram`, and `check_decision_guard` to `test/check_skills.py` and call them from `main`. Verify: `python3 -I test/check_skills.py` prints `RESULT PASS` on this branch.
+- [ ] 1.2 Add 6 tests to `test/python/test_check_skills.py` (kickoff without the `ticket-decisions.md` link, no Part line, bad part name, missing VISION link, missing `principles.md`, skill missing from the diagram). Verify: each test removes one piece and the checker prints `RESULT FAIL`; `python3 -m unittest discover -s test/python` passes.
 
 ## 2. DOCS
 
