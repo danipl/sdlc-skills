@@ -15,6 +15,12 @@ Checks:
   catalog       README.md lists every skill
   scripts       every *.py name mentioned in skills/ is a real skill script; every script has a
                 shebang and is named somewhere outside its own file
+  part line     every SKILL.md has a 'Part: <Define|Execute|Evaluate>[, ...] · Guards: ...' line
+                within 5 lines after its title
+  vision        docs/VISION.md and skills/sdlc-config/references/principles.md exist, and README.md
+                links to both
+  diagram       the README mermaid diagram names every skill
+  decision guard  sdlc-ticket-kickoff links ticket-decisions.md and names confirmed_decision
 
 Prints one line per problem ("ERROR file:line: message" or "WARN ..."), as GitHub annotations when
 GITHUB_ACTIONS is set. Last line: RESULT PASS or RESULT FAIL (exit 1 on FAIL). Warnings do not fail.
@@ -51,6 +57,11 @@ KNOWN_KEYS = {
 }
 # sdlc-* words that are not skills
 NOT_SKILLS = {"sdlc-skills"}
+PART = r"(?:Define|Execute|Evaluate)"
+PART_RE = re.compile(r"^Part: %s(?:, %s)? · Guards: \S" % (PART, PART))
+PART_ORDER = ["Define", "Execute", "Evaluate"]
+VISION = "docs/VISION.md"
+PRINCIPLES = "skills/sdlc-config/references/principles.md"
 
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
 PATH_RE = re.compile(
@@ -254,6 +265,64 @@ def check_catalog(names):
             error(path, 0, "README.md skill table does not list `%s`" % name)
 
 
+def check_part_lines(names):
+    for name in names:
+        path = os.path.join(SKILLS, name, "SKILL.md")
+        if not os.path.isfile(path):
+            continue
+        lines = read(path).splitlines()
+        fences = [i for i, l in enumerate(lines) if l.strip() == "---"]
+        body = fences[1] + 1 if len(fences) > 1 and fences[0] == 0 else 0  # skip YAML frontmatter
+        title = next((i for i in range(body, len(lines)) if lines[i].startswith("# ")), None)
+        if title is None:
+            error(path, 0, "SKILL.md has no '# ' title")
+            continue
+        found = [(i, l) for i, l in enumerate(lines[title + 1:title + 6], title + 1) if l.startswith("Part:")]
+        if not found:
+            error(path, title + 1, "no 'Part: <Define|Execute|Evaluate> · Guards: ...' line under the title")
+            continue
+        i, line = found[0]
+        if not PART_RE.match(line):
+            error(path, i + 1, "Part line must be 'Part: <Define|Execute|Evaluate>[, <part>] · Guards: <gate ids>'")
+            continue
+        parts = line[len("Part: "):].split(" · ")[0].split(", ")
+        if len(parts) == 2 and PART_ORDER.index(parts[0]) >= PART_ORDER.index(parts[1]):
+            error(path, i + 1, "Part line names its parts out of order (Define, Execute, Evaluate)")
+
+
+def check_vision_files():
+    readme = os.path.join(ROOT, "README.md")
+    links = set(LINK_RE.findall(read(readme))) if os.path.isfile(readme) else set()
+    for rel_path in (VISION, PRINCIPLES):
+        if not os.path.isfile(os.path.join(ROOT, rel_path)):
+            error(os.path.join(ROOT, rel_path), 0, "file is missing: it holds the vision of the project")
+        if not any(l.split("#")[0] == rel_path for l in links):
+            error(readme, 0, "README.md does not link to %s" % rel_path)
+
+
+def check_diagram(names):
+    readme = os.path.join(ROOT, "README.md")
+    blocks = re.findall(r"```mermaid\n(.*?)```", read(readme), re.S)
+    if not blocks:
+        error(readme, 0, "README.md has no mermaid diagram")
+        return
+    text = "\n".join(blocks)
+    for name in names:
+        if not re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), text):
+            error(readme, 0, "README.md diagram does not name `%s`" % name)
+
+
+def check_decision_guard():
+    path = os.path.join(SKILLS, "sdlc-ticket-kickoff", "SKILL.md")
+    if not os.path.isfile(path):
+        return
+    text = read(path)
+    if "ticket-decisions.md" not in text:
+        error(path, 0, "kickoff does not link ticket-decisions.md (confirmed decisions in tickets)")
+    if "confirmed_decision" not in text:
+        error(path, 0, "kickoff does not name the critical category confirmed_decision")
+
+
 def check_scripts(scripts, mentioned):
     for f, paths in sorted(scripts.items()):
         for path in paths:
@@ -278,6 +347,10 @@ def main(argv):
     mentioned = check_references(set(names), scripts)
     check_catalog(names)
     check_scripts(scripts, mentioned)
+    check_part_lines(names)
+    check_vision_files()
+    check_diagram(names)
+    check_decision_guard()
 
     gha = bool(os.environ.get("GITHUB_ACTIONS"))
     for level, path, line, msg in sorted(problems, key=lambda p: (p[1], p[2], p[0])):

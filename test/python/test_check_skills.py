@@ -46,6 +46,30 @@ class CheckSkillsTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"ERROR .*" + pattern)
 
+    def test_part_line_missing(self):
+        self.edit("skills/sdlc-release/SKILL.md", "Part: Evaluate", "Stage: Evaluate")
+        self.assertError("sdlc-release/SKILL.md:\\d+: no 'Part: ")
+
+    def test_part_line_bad_part(self):
+        self.edit("skills/sdlc-release/SKILL.md", "Part: Evaluate", "Part: Ship")
+        self.assertError("sdlc-release/SKILL.md:\\d+: Part line must be")
+
+    def test_vision_link_missing(self):
+        self.edit("README.md", "[`docs/VISION.md`](docs/VISION.md)", "`docs/VISION.md`")
+        self.assertError("README.md does not link to docs/VISION.md")
+
+    def test_principles_missing(self):
+        os.remove(self.path("skills/sdlc-config/references/principles.md"))
+        self.assertError("principles.md: file is missing")
+
+    def test_skill_missing_from_diagram(self):
+        self.edit("README.md", 'G["Release: sdlc-release"]', 'G["Release"]')
+        self.assertError("README.md diagram does not name `sdlc-release`")
+
+    def test_kickoff_decision_guard(self):
+        self.edit("skills/sdlc-ticket-kickoff/SKILL.md", "ticket-decisions.md", "decision-rules.md", count=-1)
+        self.assertError("kickoff does not link ticket-decisions.md")
+
     def test_real_repository_passes(self):
         out = subprocess.run([sys.executable, "-I", CHECKER], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stdout)
