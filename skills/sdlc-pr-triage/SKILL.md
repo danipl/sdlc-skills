@@ -15,6 +15,8 @@ metadata:
 
 # SDLC PR Triage — can this PR merge without a human?
 
+Part: Evaluate · Guards: `review.post`, `triage.merge` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-pr-triage`. When the result is `NOT_READY`, stop,

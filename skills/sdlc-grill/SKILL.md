@@ -20,6 +20,8 @@ metadata:
 
 # SDLC Grill
 
+Part: Define · Guards: `decision` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-grill`. When the result is `NOT_READY`, stop,
@@ -223,6 +225,9 @@ When every branch has a non-`Open` status, emit exactly this schema (in
 - **Specs affected:** <capability paths, or skip_specs: true>
 - **Definition of Done (draft):**
   - <criterion>
+
+## Decisions
+N/A — the decisions are in Confirmed Decisions, Accepted Defaults, and Deferred Questions above.
 
 **Next step:** <hand-off from Phase 5, e.g. "create the ticket with `sdlc-ticket-create`">.
 ````

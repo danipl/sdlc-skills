@@ -20,6 +20,8 @@ metadata:
 
 # SDLC Ticket Create
 
+Part: Define · Guards: `ticket.create` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-ticket-create`. When the result is `NOT_READY`, stop,
@@ -215,6 +217,12 @@ that gives the reason and the evidence.
 - **Problem & Goal:** <1–2 sentences.>
 - **Key Deliverables:** <2–3 bullets from the Definition of Done.>
 
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
+
 **Next step:** <e.g. "audit it with `sdlc-ticket-audit`" or "start it with `sdlc-ticket-kickoff <ID>`">.
 ```
 
@@ -238,6 +246,12 @@ that gives the reason and the evidence.
 | Code | Ticket | Layer | Summary | Link |
 | :--- | :--- | :--- | :--- | :--- |
 | `<Code>.1` | [<ID-a>](<url>) | `<LAYER>` | <Summary> | linked (PASS) |
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** audit decision coverage with `sdlc-ticket-audit`, then start subtask 1 with `sdlc-ticket-kickoff <ID-a>` or the whole epic with `sdlc-epic-delivery`.
 ```

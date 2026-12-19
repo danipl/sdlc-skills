@@ -6,6 +6,8 @@ user-invocable: true
 
 # SDLC Config — project setup for the sdlc skills
 
+Part: Define · Guards: `config.write` · [Principles](../sdlc-config/references/principles.md)
+
 > **Output standard (mandatory):** every output follows
 > [`references/output-standard.md`](references/output-standard.md); lint written files with
 > `scripts/output_lint.py`.
@@ -198,6 +200,12 @@ Then run the doctor (next section). Do not commit unless the user asks.
 | Manual test | <services or start command> | |
 | Release | <mode> | |
 | Tools | doctor: <n> OK, <m> to fix | `doctor.py`: READY / AGENT_CHECK / INCOMPLETE |
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** <e.g. "say 'audit CD-12' or 'let's do CD-12'">.
 ```

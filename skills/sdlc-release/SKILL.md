@@ -13,6 +13,8 @@ triggers:
 
 # SDLC Release
 
+Part: Evaluate · Guards: `release.publish` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-release`. When the result is `NOT_READY`, stop,
@@ -104,6 +106,12 @@ Please skips them).
 ### Draft changelog
 - **<Section>:** ...
 
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
+
 1. **Publish `P<X.Y.Z>`** — create the tag and release now. (Recommended)
 2. **Wait** — do not release yet.
 
@@ -161,6 +169,12 @@ tracker `close-done` for each and verify.
 | **Post-release checks** | <each: PASS / FAIL> / none |
 | **Tickets verified closed** | <IDs> / none |
 | **Non-conventional commits** | none / <list> |
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** <e.g. "announce the release" or "fix the failed workflow <run url>">.
 ```

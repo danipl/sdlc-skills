@@ -19,6 +19,8 @@ metadata:
 
 # SDLC PR Feedback
 
+Part: Evaluate · Guards: `feedback.apply` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-pr-feedback`. When the result is `NOT_READY`, stop,
@@ -162,6 +164,14 @@ silently.
 
 ---
 
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
+
+---
+
 ## Awaiting your approval
 1. **Approve the full plan:** update the OpenSpec change, then apply every accepted point.
 2. **Adjust / cherry-pick:** name the points to include, change, or drop.
@@ -210,6 +220,12 @@ After approval:
 | **Rejected / Deferred** | `REJECT`: `<R>`, `DEFER`: `<D>` (follow-up: [<ID>](url) or N/A) |
 | **OpenSpec Sync** | `openspec/changes/<change>/`: <files updated>, `<N>` new tasks done, `--strict` PASS |
 | **Verification Gate** | <each command: PASS> |
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** re-review with `sdlc-pr-review` ("review again"), or land it (`sdlc-ticket-kickoff` Phase 6 / "close it").
 ```

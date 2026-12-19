@@ -82,6 +82,12 @@ Rules:
 | **Branch** | `<branch>` → `{{repo.default_branch}}` |
 | **OpenSpec Change** | `openspec/changes/<change>/` (`<N>/<N>` tasks) |
 
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
+
 **Next step:** review with `sdlc-pr-review`; after approval, "close it" archives the change and merges
 (a draft is marked ready first).
 ```
@@ -146,6 +152,12 @@ commit per ticket.
 | **Ticket** | [<ID> — <Title>](<ID-URL>) (`CLOSED` / `<done stage>`) |
 | **OpenSpec Change** | Archived: `openspec/changes/archive/<date>-<change>/`, specs synced / N/A — no change |
 | **Local branch** | `<ticket-branch>` (not pushed; can be deleted with `git branch -D <ticket-branch>`) |
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** cut a release with `sdlc-release` when you are ready to tag a version.
 ```

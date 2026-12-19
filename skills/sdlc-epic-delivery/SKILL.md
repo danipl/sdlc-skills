@@ -15,6 +15,8 @@ triggers:
 
 # SDLC Epic Delivery (0 to 1)
 
+Part: Define, Execute · Guards: `research`, `decision`, `plan.approve`, `land` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-epic-delivery`. When the result is `NOT_READY`, stop,
@@ -212,7 +214,11 @@ the first wave runs, because later waves need the earlier ones merged).
 
 **How each subtask lands:** <`direct`: squash commit on `{{repo.default_branch}}`, pushed | `pr`, ready for review: one PR each, merged by this session after its checks pass | `pr`, draft: one draft PR each for wave 1, left open; the run stops after wave 1>.
 
-**Decisions I made** (in each `design.md`): <one line each, or "None">
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 1. **Accept** — the implementation starts and runs to the end. (Recommended)
 2. **Suggest changes** — I update the changes and show this proposal again. You can name a subtask and a Design Review section, or edit the files.
@@ -316,8 +322,11 @@ left behind in the report.
 | [<ID>](<url>) — <title> | already landed before this run | — | — | Closed |
 | [<EPIC-ID>](<url>) (epic) | — | — | — | Closed |
 
-## Decisions made without asking
-- <one line each: what, why — or "None">
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each, including the Phase 2 answers and the decisions made without asking> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 <In auto mode, also the "Decided in auto mode" and "Critical decisions asked" tables from autonomy.md.>
 

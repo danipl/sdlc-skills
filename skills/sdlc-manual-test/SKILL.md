@@ -20,6 +20,8 @@ metadata:
 
 # SDLC Manual Test
 
+Part: Evaluate · Guards: `manual_test`, `ticket.create`, `ticket.update` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-manual-test`. When the result is `NOT_READY`, stop,
@@ -343,6 +345,12 @@ Print this in chat and save the full version in the report file:
 **Observed, not caused by this change:**
 | Check | Problem | Decision / Link |
 | :--- | :--- | :--- |
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** <return to sdlc-ticket-kickoff Phase 6 | land it | what blocks it>.
 ```

@@ -304,7 +304,7 @@ the approval stop has no numbered `**Blast radius**` option.
 ## 4. Design Review
 Full detail: [design.md](<path>#design-review). <or: N/A — <reason>.>
 
-<the code-path diagram from 3.1, rendered as `{{communication.diagram}}` says (kickoff "Diagram rules")>
+<the code-path diagram from 3.1, rendered as `{{communication.diagram}}` says (kickoff [`report-diagrams.md`](../../sdlc-ticket-kickoff/references/report-diagrams.md))>
 
 - **State machines:** <name — change, one line each> / None.
 - **Interfaces:** <`Name` (New/Changed, compatible or breaking) — one line each> / None.

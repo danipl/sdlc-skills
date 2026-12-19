@@ -101,6 +101,25 @@ def load_project_terms():
     return [t.lower() for t in comm.get("banned_extra") or []], [t.lower() for t in comm.get("allow") or []]
 
 
+def check_decisions(lines, err):
+    """Report kind only. Error when '## Decisions' is missing, or when its section has
+    neither a table with a 'Made by' column nor a line starting with 'N/A —'."""
+    starts = [i for i, l in enumerate(lines) if l.strip() == "## Decisions"]
+    if not starts:
+        err(1, "missing '## Decisions' section (a table, or 'N/A — no decisions')")
+        return
+    i = starts[0]
+    section = []
+    for l in lines[i + 1:]:
+        if l.startswith("#") or l.startswith("**Next step:**") or l.startswith("**Recommendation:**"):
+            break
+        if l.strip():
+            section.append(l.strip())
+    table = section and section[0].startswith("|") and "made by" in section[0].lower()
+    if not (table or (section and section[0].startswith("N/A —"))):
+        err(i + 1, "'## Decisions' needs a table with a 'Made by' column, or 'N/A — <reason>'")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", choices=["report", "artifact", "commit", "step"], required=True)
@@ -174,6 +193,7 @@ def main():
         for n, l in content:
             if l.startswith("**Recommendation:**") and " — " not in l:
                 err(n, "recommendation needs ' — <reason>'")
+        check_decisions(lines, err)
     elif args.kind == "commit":
         subject = lines[0] if lines else ""
         if len(subject) > 72:
