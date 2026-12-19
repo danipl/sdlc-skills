@@ -1,6 +1,6 @@
 ---
 name: sdlc-epic-delivery
-description: "Use this skill when the user wants a whole epic (GitHub Issues, GitLab Issues, Jira, Linear, YouTrack, or another board) delivered end to end in one run, with few interruptions — e.g. 'deliver epic <ID>', 'implement the whole epic', 'run <ID> in auto mode until all subtasks are done', 'complete the remaining tickets of <ID>', 'haz la épica <ID> entera', '/sdlc-epic-delivery <ID>'. First analyzes every open subtask (what it needs, drift, dependencies) and asks the important questions only if needed; once everything is clear, proposes the OpenSpec change of every subtask with the delivery plan in waves and asks the user to accept it or suggest changes; after acceptance, applies each change with no further stops, runs independent subtasks in parallel, lands each subtask on the default branch (pull request or direct squash, as .agents/sdlc.yaml says), and moves every ticket stage through to done. Not for a single ticket (sdlc-ticket-kickoff) or for auditing an epic without building it (sdlc-ticket-audit)."
+description: "Use this skill when the user wants a whole epic (GitHub Issues, GitLab Issues, Jira, Linear, YouTrack, or another board) delivered end to end in one run, with few interruptions — e.g. 'deliver epic <ID>', 'implement the whole epic', 'run <ID> in auto mode until all subtasks are done', 'complete the remaining tickets of <ID>', 'haz la épica <ID> entera', '/sdlc-epic-delivery <ID>'. First analyzes every open subtask (what it needs, drift, dependencies) and asks the important questions only if needed; once everything is clear, proposes the OpenSpec change of every subtask with the delivery plan in waves and asks the user to accept it or suggest changes; after acceptance, applies each change with no further stops, runs independent subtasks in parallel, lands subtasks on one epic branch with one epic PR and one triage (or direct squash, per .agents/sdlc.yaml), and moves every ticket stage through to done. Not for a single ticket (sdlc-ticket-kickoff) or for auditing an epic without building it (sdlc-ticket-audit)."
 user-invocable: true
 triggers:
   - "deliver epic"
@@ -39,15 +39,19 @@ subtask, with these differences:
    after the user accepts does the implementation start (Phase 4).
 2. **No stops after the acceptance.** The user's acceptance in Phase 3 **is** the "Proceed" for every
    subtask plan, and the landing choice of kickoff Phase 6. In `pr` mode the Phase 3 question also
-   asks **ready for review or draft** for the subtask PRs, so the run does not stop for it later.
+   asks **ready for review or draft** for the one epic PR, so the run does not stop for it later.
 3. **Parallel where possible.** Subtasks that do not depend on each other and do not touch the same
    files run at the same time.
 4. **Land each subtask as soon as it is done**, so later subtasks build on it. How it lands follows
    `{{repo.integration}}` and
    [`../sdlc-config/references/integration.md`](../sdlc-config/references/integration.md).
    Never force-push.
+5. **One unit of work, one PR, one triage.** In `pr` mode the subtasks land on one **epic branch**,
+   and one **epic PR** takes the epic to the default branch, with one `sdlc-pr-triage` run. In
+   `direct` mode each subtask lands on the default branch.
 
-`<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`.
+`<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`. `<TARGET>` = where subtasks land: the epic branch
+in `pr` mode, `<BASE>` in `direct` mode.
 
 **Stop for the user only at:** the Phase 2 questions (only if needed, gate `decision`) and the Phase 3
 acceptance (gate `plan.approve`). In auto mode (`../sdlc-config/references/autonomy.md`) both pass with
@@ -57,7 +61,8 @@ Phase 2 together with the other questions (or, if Phase 2 has none, as the only 
 in the middle of Phase 4.
 After the acceptance, interrupt only for: a critical decision you could not see before (it changes
 the accepted proposal), a failing check you cannot fix in 3 rounds, a push or merge rejected for a
-reason other than "`<BASE>` moved", or an action the safety rules say needs explicit permission.
+reason other than "`<BASE>` moved", an epic PR triage verdict of `HUMAN_REVIEW` (one stop, at the
+end), or an action the safety rules say needs explicit permission.
 Everything else you decide, and you list the decisions in the final report.
 
 ```text
@@ -88,13 +93,17 @@ Run first, every time. A run can stop (app closed, permission prompt lost) and s
    openspec list --json
    git branch --list "*<id>-*" "*<ID>-*"
    ```
-   In `pr` mode also list its PRs: code host `pr-list <ID>`.
+   In `pr` mode also find the epic branch and the epic PR:
+   `git branch -a --list "*epic/<epic-id>-*"`, `git log <epic branch> --oneline --grep "<ID>"`, and
+   code host `pr-list <EPIC-ID>`.
 
    | What you find | State | Next step |
    | :--- | :--- | :--- |
    | A commit for `<ID>` on `<BASE>` (or a merged PR) | Done | Skip the work; if the ticket is still open, tracker `close-done` |
-   | An open **draft** PR from an earlier draft run | Waiting for the user | Do not merge it or mark it ready. Report it as waiting; do not start a wave that depends on it |
-   | Archived change on the branch (or an open, non-draft PR) but not landed | Landing interrupted | Finish Phase 4 step 5 |
+   | `pr` mode: a squash commit for `<ID>` on the epic branch | On epic branch | Skip the work; it closes when the epic PR merges |
+   | `pr` mode: every open subtask is on the epic branch, the epic PR is open | Epic PR open | Phase 4 step 6 (triage and merge); a draft epic PR is waiting for the user |
+   | An open **draft** PR from an earlier draft run (older runs: one PR per subtask) | Waiting for the user | Do not merge it or mark it ready. Report it as waiting; do not start a wave that depends on it |
+   | Archived change on the branch but not landed | Landing interrupted | Finish Phase 4 step 5 |
    | Local branch with implementation commits, not landed | Applying | The proposal was accepted: continue Phase 4 on that branch (resume the unticked tasks) |
    | Local branch with only the OpenSpec change commit | Proposed | Phase 3: show the proposal again and ask for acceptance, unless the user accepted it earlier in this conversation |
    | Nothing | Open | Phase 1 |
@@ -164,7 +173,9 @@ need, and to find every question the user must answer, before any proposal is wr
 For each open subtask, following `openspec-propose` (or the CLI steps in
 `../sdlc-config/references/openspec.md`) and the kickoff Phase 4 rules:
 
-1. **Branch:** `{{repo.branch_pattern}}` from the fresh `<BASE>` (`git fetch` first).
+1. **Branch:** `{{repo.branch_pattern}}` from the fresh `<TARGET>` (`git fetch` first). In `pr` mode,
+   first create the epic branch from `<BASE>` (`{{repo.branch_pattern}}` with type `epic`, the epic id
+   and slug, for example `epic/<epic-id>-<slug>`), once per epic.
 2. **Write the change** (`proposal.md`, delta specs, `design.md`, `tasks.md`) with the Phase 2 answers
    and your own small decisions in `design.md` under Decisions. For a subtask that builds on an
    earlier one, describe the code as it will be after the earlier subtask, and name that subtask in
@@ -198,9 +209,9 @@ Group the open subtasks into waves from the dependency graph:
 Write the report below, then ask one question: **accept the proposal**, or **suggest changes**. End
 with `**Recommendation:** Accept — <reason>` (or name what you would change yourself, if anything).
 In `pr` mode, unless the user already answered it (Phase 2 or their own words, see `integration.md`
-"Ready or draft"), ask in the same stop a second question: are the subtask PRs **ready for review**
-(each is merged by this session after its checks pass) or **draft** (each stays open for you; only
-the first wave runs, because later waves need the earlier ones merged).
+"Ready or draft"), ask in the same stop a second question: is the epic PR **ready for review**
+(triaged, and merged when triage and the gates allow it) or **draft** (it stays open for you after
+the last subtask lands on the epic branch).
 
 ```markdown
 # Epic Proposal: [<EPIC-ID>] <Epic title>
@@ -216,7 +227,7 @@ the first wave runs, because later waves need the earlier ones merged).
 | 1 | <ID-a>, <ID-b> | Parallel (2 sessions) | Different files, no dependency |
 | 2 | <ID-c> | Here | Docs: needs the final code of wave 1 |
 
-**How each subtask lands:** <`direct`: squash commit on `{{repo.default_branch}}`, pushed | `pr`, ready for review: one PR each, merged by this session after its checks pass | `pr`, draft: one draft PR each for wave 1, left open; the run stops after wave 1>.
+**How each subtask lands:** <`direct`: squash commit on `{{repo.default_branch}}`, pushed | `pr`: squash commit on the epic branch `<epic branch>`, then one epic PR (ready for review or draft), one triage>.
 
 ## Decisions
 
@@ -253,8 +264,8 @@ Run the waves in order. For each subtask (by a worker, or here without workers),
 with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these settings:
 
 1. **Ticket stage:** move it as it goes (see "Ticket stages" below). `in_progress` when its apply starts.
-2. **Rebase the branch:** `git fetch`, then rebase the ticket branch onto `<BASE>` (earlier waves have
-   just landed). Re-read the code the change touches: if an earlier subtask turned out differently
+2. **Rebase the branch:** `git fetch`, then rebase the local ticket branch onto `<TARGET>` (earlier
+   waves have just landed). Re-read the code the change touches: if an earlier subtask turned out differently
    from what the proposal assumed, update the change (`openspec-update-change`) and re-validate. Tell
    the user only when this changes behavior, scope, or a project invariant against what they accepted.
 3. **Workers:**
@@ -287,28 +298,32 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    `integration.md`:
    - **`direct`:** archive the change, squash-commit onto the up-to-date default branch, push, close
      the ticket.
-   - **`pr`, ready for review** (the Phase 3 answer): archive the change on the branch, push the
-     branch, write the PR body (`integration.md`, "PR body") and lint it with
-     `output_lint.py --kind pr`, create the PR, wait for its checks (code host `pr-checks`), then merge it
-     (`integration.md` "Land"). The Phase 3 acceptance covers this merge. If the merge is blocked by
-     required reviews, stop landing, finish the other work that does not depend on it, and list the
-     waiting PRs in the report.
-   - **`pr`, draft** (the Phase 3 answer): for each subtask of the **first wave**, archive the change
-     on the branch, push the branch, and create a draft PR (body linted with `--kind pr`). Do not merge it and do not close its
-     ticket (it stays in `review`). Then stop: do not start the next wave, because it builds on code
-     that is not merged. Leave the epic open. In the report, list each draft PR and say: mark them
-     ready and merge them (or say "close it" for `sdlc-pr-review`), then run this skill again for the
-     epic to continue with the next wave (the resume table finds the merged PRs).
-   - **Draft refused by the code host:** follow `integration.md` (ask: create ready for review, or
-     stop). An answer of "ready" switches the rest of the run to the ready-for-review flow.
+   - **`pr`** (no PR per subtask): archive the change on the ticket branch; run `sdlc-pr-review` on
+     the branch in embedded mode (no PR, no human stop; a BLOCKER goes back to the worker, up to 3
+     rounds); run the gate; squash the ticket branch onto the epic branch as one commit
+     (`{{repo.squash_title_pattern}}`, the steps of `integration.md` mode `direct` "Land" step 2 with
+     the epic branch in place of the default branch); push the epic branch; set the ticket to
+     `review`. Never push the ticket branch. No triage per subtask.
    - For a worker's branch: check out its branch here, review the diff against `design.md` and the
      DoD, run the verification gate on top of the current `<BASE>` (skipped when the tree did not
      change, Step 0 section 0.7), then land it.
    - If landing conflicts with what an earlier subtask landed, resolve it, run the gate again, commit.
-   - After it lands, verify the ticket is closed. When the last open subtask is closed, close the
-     epic too (tracker `close-done`).
+   - `direct`: after it lands, verify the ticket is closed. When the last open subtask is closed,
+     close the epic too (tracker `close-done`).
    - The manual test (`sdlc-manual-test`) is not run in this flow. List the visible changes in the
      epic report so the user can test them later.
+6. **Epic PR (`pr` mode, after the last subtask):** follow `integration.md` "Epic PR":
+   - Bring the epic branch up to date: when `<BASE>` moved, merge `<BASE>` into it (never rebase a
+     pushed branch), run the gate, push.
+   - Write the body with the "PR body" sections for the whole epic, one short part per subtask under
+     What changes, one `{{repo.closes_pattern}}` line per subtask and one for the epic. Lint it with
+     `output_lint.py --kind pr`. Create the PR, ready or draft as answered in Phase 3.
+   - Wait for its checks (code host `pr-checks`), then run `sdlc-pr-triage` once on the epic PR (it
+     reuses the subtask reviews only as context; it runs its own review of the epic PR).
+     `HUMAN_REVIEW` stops the run once for the user. A draft epic PR is left open for the user.
+   - Merge only through gate `triage.merge` or the user's word, with `rebase` when the host allows
+     rebase merges (one commit per subtask on the default branch), otherwise `{{repo.merge_method}}`.
+     Then close every subtask ticket and the epic (tracker `close-done`) and verify.
 
 ---
 
@@ -318,8 +333,8 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
 | :--- | :--- |
 | `backlog` | Before work starts |
 | `in_progress` | The proposal is accepted and the subtask's apply starts (the epic: at acceptance) |
-| `review` | Every task in `tasks.md` is ticked and final verification starts (in `pr` mode: the PR is open) |
-| `done` (tracker `close-done`) | The subtask landed on `{{repo.default_branch}}` (the epic: when all subtasks are closed) |
+| `review` | Every task in `tasks.md` is ticked and final verification starts (in `pr` mode: the subtask landed on the epic branch) |
+| `done` (tracker `close-done`) | `direct`: the subtask landed on `{{repo.default_branch}}`. `pr`: the epic PR merged (subtasks and the epic together) |
 
 If a tracker update fails, continue the delivery, retry at the end of the run, and list any ticket
 left behind in the report.
@@ -331,19 +346,20 @@ left behind in the report.
 ````markdown
 # Epic delivered: [<EPIC-ID>] <Epic title>
 
-> **TL;DR** — DONE: <n> subtasks landed on `{{repo.default_branch}}` (draft mode: <n> draft PRs opened, the run stopped after wave 1). **You need to:** <one action, or "nothing">.
+> **TL;DR** — DONE: <n> subtasks landed on `{{repo.default_branch}}` (`pr` mode: on the epic branch, epic PR <merged or open>). **You need to:** <one action, or "nothing">.
 
 | Field | Value |
 | :--- | :--- |
 | **Epic** | [<EPIC-ID>](<url>) — <n> subtasks |
 | **Workers** | <n> fresh workers / 0 — the harness offers none |
 | **Gate runs** | <n> run, <n> skipped (same tree already passed) |
+| **Epic PR** | [#<pr>](<url>) — triage `<verdict>`, <merged or open> / N/A — `direct` mode |
 
 ## Subtasks
 
 | Subtask | Landed as | Ran | Gate | Ticket |
 | :--- | :--- | :--- | :--- | :--- |
-| [<ID>](<url>) — <title> | `<sha>` `<squash title>` / PR [#<pr>](<url>) | Worker / Here | PASS | Closed |
+| [<ID>](<url>) — <title> | `<sha>` `<squash title>` (on `<epic branch>` in `pr` mode) | Worker / Here | PASS | Closed / Review |
 | [<ID>](<url>) — <title> | already landed before this run | — | — | Closed |
 | [<EPIC-ID>](<url>) (epic) | — | — | — | Closed |
 
@@ -356,7 +372,7 @@ left behind in the report.
 <In auto mode, also the "Decided in auto mode" and "Critical decisions asked" tables from autonomy.md.>
 
 ## Not done or not verified
-- <for example: manual test not run for the visible changes: ...; PRs waiting for review: ...>
+- <for example: manual test not run for the visible changes: ...; epic PR waiting for review: ...>
 
 ## Follow-ups
 - Cut a release with `sdlc-release` when ready to tag a version.
@@ -372,8 +388,9 @@ left behind in the report.
 - Every subtask has its own OpenSpec change: written, validated, implemented, archived (specs synced),
   and included in what lands. A subtask without an archived change under `openspec/changes/archive/`
   is not done.
-- Application code only on ticket branches; the default branch receives work only through the landing
-  steps in `integration.md`, run by this session.
-- Never force-push. In `direct` mode never push a ticket branch and never open a PR.
+- Application code only on ticket branches; the epic branch and the default branch receive work only
+  through the landing steps, run by this session.
+- Never force-push. Never push a ticket branch. In `direct` mode never open a PR; in `pr` mode open
+  exactly one PR per epic.
 - Secrets never go into files, logs, commits, or reports (use placeholders).
 - A step you skipped or could not verify is named in the report, never hidden.
