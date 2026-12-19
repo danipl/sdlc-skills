@@ -8,7 +8,8 @@ Usage: pr_review_checks.py [base_ref] [out_file]
 Built-in checks:
   - new TODO / FIXME / XXX markers in added lines
   - possible hardcoded secrets in added lines (BLOCKER)
-  - rules.paired_files: one side changed without the other (BLOCKER)
+  - rules.paired_files: one side changed without the other (BLOCKER); a side may be
+    { path, section } so only changes inside that Markdown section count (paired_files.py)
   - rules.commit_groups: a commit that mixes two groups (SUGGESTION)
 Project checks: review.static_checks [{name, pattern, paths, exclude, severity}].
 
@@ -22,6 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "sdlc-config", "scripts")))
 import sdlc_config  # noqa: E402
+import paired_files  # noqa: E402
 
 SECRET = re.compile(
     r"(password|passwd|secret|api[_-]?key|token|bearer|private[_-]?key)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]",
@@ -29,6 +31,11 @@ SECRET = re.compile(
 )
 MARKER = re.compile(r"\b(TODO|FIXME|XXX)\b")
 SKIP_FOR_MARKERS = ("openspec/", ".agents/", ".claude/")
+
+
+def label(path, section):
+    """How a paired-files side is named in the report."""
+    return "`%s` (%s)" % (path, section) if section else "`%s`" % path
 
 
 def git(*args):
@@ -81,15 +88,18 @@ def main():
             else "No plaintext secrets found")
 
         for group in sdlc_config.get(cfg, "rules.paired_files", []) or []:
-            files = group.get("files") or []
-            touched = [f for f in files if f in changed]
+            if not isinstance(group, dict):
+                continue
+            files = [label(p, s) for p, s in paired_files.sides(group)]
+            touched_paths, notes = paired_files.touched_in_repo(root, base, "HEAD", group, changed)
+            touched = [label(p, s) for p, s in paired_files.sides(group) if p in touched_paths]
             ok = len(touched) in (0, len(files))
+            details = ("Changed together: %s" % ", ".join(touched) if ok and touched
+                       else "Not touched" if ok
+                       else "Only %s changed; must change with %s" % (
+                           ", ".join(touched), ", ".join(f for f in files if f not in touched)))
             row(group.get("name") or "Paired files", "BLOCKER", ok,
-                "Changed together: %s" % ", ".join("`%s`" % f for f in touched) if ok and touched
-                else "Not touched" if ok
-                else "Only %s changed; must change with %s" % (
-                    ", ".join("`%s`" % f for f in touched),
-                    ", ".join("`%s`" % f for f in files if f not in touched)))
+                details + ("" if not notes else " (%s)" % "; ".join(notes)))
 
         groups = sdlc_config.get(cfg, "rules.commit_groups", []) or []
         if groups:

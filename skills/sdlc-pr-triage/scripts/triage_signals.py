@@ -31,6 +31,7 @@ SKILLS = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(SKILLS, "sdlc-config", "scripts"))
 sys.path.insert(0, os.path.join(SKILLS, "sdlc-pr-review", "scripts"))
 import sdlc_config  # noqa: E402
+import paired_files  # noqa: E402
 
 try:
     from pr_review_checks import SECRET  # one secret pattern for review and triage
@@ -521,7 +522,7 @@ def compute(root, base, head, t, cfg, branch=None):
                                "Files named in a project invariant changed: %s." % _list(inv)))
     for group in sdlc_config.as_list(sdlc_config.get(cfg, "rules.paired_files")):
         if isinstance(group, dict):
-            touched = [f for f in group.get("files") or [] if f in files]
+            touched, _notes = paired_files.touched_in_repo(root, base, head, group, files)
             if touched:
                 reasons.append(_reason("invariant", "paired_files:%s" % (group.get("name") or "paired files"), touched,
                                        "Paired files changed (%s): %s." % (group.get("name") or "group", _list(touched))))

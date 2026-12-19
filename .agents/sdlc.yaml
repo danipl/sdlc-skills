@@ -59,7 +59,10 @@ rules:
     - "A skill writes code, tickets, or specs only after an explicit approval gate, unless auto mode passes a non-critical gate."
     - "Every skill starts with Step 0 (references/step0.md) and its configuration gate."
   paired_files:
-    - { name: "Skill catalog", files: ["README.md", "skills/sdlc-config/SKILL.md"] }
+    - name: "Skill catalog"
+      files:
+        - { path: "README.md", section: "## Skills" }
+        - { path: "skills/sdlc-config/SKILL.md", section: "## Skill family" }
 
 review:
   blockers:

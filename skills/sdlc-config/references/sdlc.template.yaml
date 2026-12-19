@@ -193,8 +193,14 @@ rules:
   ui: []                  # e.g. "No modal popups; use inline sections or dedicated routes."
   grill_branches: []      # extra decision-tree branches for sdlc-grill, e.g. "Tenant isolation: can tenant A read tenant B data?"
   # Files that must always change together. One side changed alone is a review BLOCKER.
+  # A side is a path (the whole file) or { path, section }: then only changes inside that
+  # Markdown section (its heading up to the next heading of the same or a higher level) count.
   paired_files: []
     # - { name: "Protocol sync", files: ["protocol/src/lib.rs", "client/src/net/protocol.ts"] }
+    # - name: "Skill catalog"
+    #   files:
+    #     - { path: "README.md", section: "## Skills" }
+    #     - { path: "docs/skills.md", section: "## Catalog" }
   # Path groups that must not be mixed in one commit (regex on the path).
   commit_groups: []
     # - { name: "Backend", paths: '^(server|protocol)/' }
