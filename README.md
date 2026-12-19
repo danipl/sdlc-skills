@@ -3,11 +3,11 @@
 <a href="#quick-start">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
-    <img alt="sdlc-skills: the software development lifecycle for AI coding agents. Idea, Ticket, Plan, Code, Test, Review, Release." src=".github/assets/banner-light.svg" width="100%">
+    <img alt="sdlc-skills: AI executes. You define and you evaluate. Define: Idea, Ticket, Plan. Execute: Code. Evaluate: Test, Review, Release. Gates between the parts." src=".github/assets/banner-light.svg" width="100%">
   </picture>
 </a>
 
-**From idea to release: one process for every AI coding agent session.**
+**AI executes. You define and you evaluate.**
 
 [![Release workflow](https://github.com/danipl/sdlc-skills/actions/workflows/release-please.yml/badge.svg)](https://github.com/danipl/sdlc-skills/actions/workflows/release-please.yml)
 [![Release](https://img.shields.io/github/v/release/danipl/sdlc-skills?sort=semver)](https://github.com/danipl/sdlc-skills/releases)
@@ -33,9 +33,10 @@
 
 ---
 
-Agent skills that run the software development lifecycle for AI coding agents: from an idea to a
-ticket, a reviewed plan, working code, a manual test, a review, and a release. Every step follows
-the same rules, asks you at the same points, and writes its results in the same format.
+Agent skills that run the software development lifecycle for AI coding agents. The work has three
+parts: you **define** the question (idea, ticket, plan), the AI **executes** it (code, tests,
+reports), and you **evaluate** the result (manual test, review, release). Gates are the points
+where a skill stops and asks you, so the decisions that matter stay yours.
 
 The skills work with Claude Code, Codex, OpenCode, and other agents that load skills from a
 `SKILL.md` folder. They know nothing about your project until you describe it once in
@@ -43,35 +44,36 @@ The skills work with Claude Code, Codex, OpenCode, and other agents that load sk
 
 ```mermaid
 flowchart LR
-    A[Idea] -->|sdlc-grill| B[Decision Record]
-    B -->|sdlc-ticket-create| C[Ticket]
-    C -->|sdlc-ticket-research| C
-    C -->|sdlc-ticket-audit| C
-    C -->|sdlc-ticket-kickoff| D[OpenSpec plan]
-    D -->|you approve| E[Code on a branch]
-    E -->|sdlc-manual-test| F[Tested branch]
-    F -->|sdlc-pr-review / sdlc-pr-feedback| R[Reviewed PR]
-    R -->|sdlc-pr-triage| G[Landed on main]
-    G -->|sdlc-release| H[Release]
+    subgraph DEFINE["Define (you)"]
+        direction TB
+        A["Idea: sdlc-grill"] --> B["Ticket: sdlc-ticket-create, sdlc-ticket-research, sdlc-ticket-audit"]
+        B --> C["Plan: sdlc-ticket-kickoff, sdlc-epic-delivery"]
+    end
+    subgraph EXECUTE["Execute (AI)"]
+        direction TB
+        D["Code and tests: sdlc-ticket-kickoff, sdlc-epic-delivery, wild-frontend-designer"]
+    end
+    subgraph EVALUATE["Evaluate (you)"]
+        direction TB
+        E["Test: sdlc-manual-test"] --> F["Review: sdlc-pr-review, sdlc-pr-feedback, sdlc-pr-triage"]
+        F --> G["Release: sdlc-release"]
+    end
+    CFG["Project setup: sdlc-config"] -.-> DEFINE
+    DEFINE -->|"gate: you approve the plan"| EXECUTE
+    EXECUTE -->|"gate: you accept the result"| EVALUATE
 ```
 
 ## Why
 
 AI agents write code fast, but each session invents its own process: it skips the plan, forgets a
-project rule, reports success without running anything, or pushes when you wanted to look first.
-These skills give every session the same process:
+project rule, or reports success without running anything. These skills split the work by owner:
 
-- **Plan before code.** Each ticket gets an [OpenSpec](https://github.com/Fission-AI/OpenSpec) change
-  (proposal, spec deltas, design, tasks) that is validated and approved before any code is written.
-  The plan lives in files, so a new session or another model continues where the last one stopped.
-- **Your rules, checked.** Project invariants, files that must change together, and UI rules come
-  from your `AGENTS.md` and `sdlc.yaml`, and the review skill treats a broken rule as a blocker.
-- **You decide what matters.** Auto mode lets the agent pass routine approvals on its own. Critical
-  decisions (scope, security, data loss, breaking changes, releases) always stop and ask.
-- **Humans review what needs a human.** PR triage lets a reviewed PR with no risky change merge on
-  its own, and tells reviewers exactly what to check in the others.
-- **Readable output.** One report format for every skill, written in plain English for non-native
-  readers, with a linter that rejects filler words, unverified claims, and missing next steps.
+- **Define (you).** Each ticket gets an [OpenSpec](https://github.com/Fission-AI/OpenSpec) plan that you approve before any code is written.
+- **Execute (AI).** The agent builds the plan, runs the checks, and records every choice it made.
+- **Evaluate (you).** A hands-on test, a review against your rules, and triage that tells you what needs a person.
+- **Gates and critical decisions** stop and ask you; auto mode skips only the routine ones.
+
+The full reasoning: [`docs/VISION.md`](docs/VISION.md).
 
 ## Skills
 
