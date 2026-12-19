@@ -421,16 +421,8 @@ skills/
 
 ## Contributing
 
-Improvements found while using the skills in a real project are welcome.
-
-1. Open an issue that describes the problem and the project situation where it showed up.
-2. Keep skills project-agnostic: a project value belongs in `sdlc.yaml`, not in a skill.
-3. A new tracker or code host goes in a new adapter file that implements every operation of
-   [`tracker-contract.md`](skills/sdlc-config/references/tracker-contract.md) or
-   [`code-host.md`](skills/sdlc-config/references/code-host.md).
-4. Lint what you write: `python3 -I skills/sdlc-config/scripts/output_lint.py --kind artifact --template <file>`.
-5. Run the checks that CI runs (they need PyYAML: `python3 -m pip install pyyaml`):
-   `npm test`, `python3 -I test/check_skills.py`, and `python3 -m unittest discover -s test/python`.
+Improvements found while using the skills in a real project are welcome. The rules for
+contributors, people and AI agents alike, are in [`AGENTS.md`](AGENTS.md).
 
 ## Releases
 
