@@ -52,17 +52,53 @@ Rules:
   always passes before a push, so it never points to Draft.)
 - One answer covers all PRs of the same run (for example every subtask PR in `sdlc-epic-delivery`).
 
+### PR body
+
+The PR body is for a human reviewer who reads only the description. It says what behaves
+differently and what to check, not how the work was done.
+
+**Without `{{repo.pr_template}}`**, use these parts, in this order:
+
+```markdown
+## Why
+<The problem in user terms, 1–2 sentences.>
+
+## What changes
+- <Behavior before → after, for the people who use it. One line each.>
+
+## Non-functional impact
+- <Performance and token cost, compatibility and breaking changes, security, CI time. Or "None".>
+
+## Risks and how to review
+1. <The 1–3 places to look first, and why.>
+
+## How it was tested
+<One line and a link to CI. Detail only checks that CI does not run: manual test, dry runs.>
+
+Ticket: [<ID>](<ID-URL>) · OpenSpec: `openspec/changes/<change>/` (the archive path once it is archived)
+```
+
+**With `{{repo.pr_template}}`**, fill every section of the template with honest checkboxes, and still
+cover the first three parts under headings named `Why`, `What changes`, and `Non-functional impact`
+(level 2 to 4, inside the template's own sections when needed).
+
+**Writing rule:** describe behavior, not files. No gate result tables (CI shows the checks). No
+workflow narration ("Part of the epic run", "Last code subtask"). A file name appears only when the
+reviewer must look at it. `output_lint.py --kind pr` fails a body without a non-empty Why, What
+changes, or Non-functional impact section. A worked example is in
+[`pr-body-example.md`](pr-body-example.md).
+
 ### Publish (after the user chooses "Push + create PR")
 
 1. Ask **Ready or draft** (above), unless already answered.
 2. `git push -u {{repo.remote}} <branch>`.
 3. Create the PR against `{{repo.default_branch}}`, as a draft when the user chose **Draft**:
    - title from `{{repo.pr_title_pattern}}`;
-   - body: fill every section of `{{repo.pr_template}}` when it exists, with honest checkboxes;
-     otherwise Summary, OpenSpec change link, Verification, Manual test result;
+   - body in `$SCRATCH/pr-body.md`, written for a human reviewer (see "PR body" below);
    - add `{{repo.closes_pattern}}` when set (with `{ID}` / `{n}` filled in).
-   Code host `pr-create` (see `code-host.md`) with the body in `$SCRATCH/pr-body.md`; add the
-   `pr-create` draft flag for a draft.
+   Lint the body: `output_lint.py --kind pr $SCRATCH/pr-body.md`; fix every `ERROR` and lint again.
+   Then code host `pr-create` (see `code-host.md`) with that file; add the `pr-create` draft flag for
+   a draft.
    **Draft refused:** when the code host says draft PRs are not supported for this repository (for
    example a private GitHub repo on a plan without them), do not retry and do not create it as ready
    on your own. Tell the user, and ask: **create it ready for review** or **stop** (the branch stays
