@@ -41,7 +41,7 @@ that starts with `N/A —`. It SHALL NOT apply this check to `--kind artifact`, 
 
 Every `skills/*/SKILL.md` SHALL have one line `Part: <parts> · Guards: <gate ids>` right after its
 title, where `<parts>` is one or two of `Define`, `Execute`, `Evaluate`, and the gate ids come from
-`skills/sdlc-config/references/autonomy.md`.
+`skills/sdlc-config/references/autonomy.md`. The line MAY end with a link to `principles.md`.
 
 #### Scenario: Skill that spans two parts
 

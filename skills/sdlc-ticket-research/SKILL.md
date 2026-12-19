@@ -15,6 +15,8 @@ triggers:
 
 # SDLC Ticket Research
 
+Part: Define · Guards: `research` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-ticket-research`. When the result is `NOT_READY`, stop,
@@ -232,7 +234,7 @@ different when it is done.>
 
 ## 3. How the code works today
 <The main flow, step by step, with `file:line`. Then why it looks this way (commit, ticket).>
-<Optional diagram, with the rendering rules of `sdlc-ticket-kickoff` ("Diagram rules").>
+<Optional diagram, with the rendering rules in [`report-diagrams.md`](../sdlc-ticket-kickoff/references/report-diagrams.md).>
 
 ## 4. Functional impact
 - **Actors:** …
@@ -269,6 +271,12 @@ different when it is done.>
 
 **Assumptions** (used when nobody answers):
 1. <assumption>
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** <see the table below>.
 ```

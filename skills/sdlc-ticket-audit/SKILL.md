@@ -18,6 +18,8 @@ triggers:
 
 # SDLC Ticket Audit
 
+Part: Define · Guards: `ticket.update`, `research` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-ticket-audit`. When the result is `NOT_READY`, stop,
@@ -374,6 +376,12 @@ OpenSpec changes this will produce: <N> (one per ticket or subtask).
 **Warnings** (should fix, not blocking):
 1. <title> — [<ID>](url). What: <found>. Why it matters: <risk>. Fix: <change>.
 <or `None.`>
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 ## 7. Recommendation and next step
 Proposed changes (nothing is changed until you approve):

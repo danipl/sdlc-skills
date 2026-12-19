@@ -53,7 +53,8 @@ Scripts read the same file with `python3 -I <config>/scripts/sdlc_config.py get 
 
 ## 0.2 Output standard
 
-Load `<config>/references/output-standard.md`. It is mandatory for **every** output: reports, step
+Load `<config>/references/principles.md` (who owns Define, Execute, and Evaluate, and the
+rules that follow) and `<config>/references/output-standard.md`. The output standard is mandatory for **every** output: reports, step
 messages, tickets, specs, commit messages, PR bodies, comments, and report files. Also load
 `{{communication.standard}}` when set: it adds project rules and never removes standard ones.
 

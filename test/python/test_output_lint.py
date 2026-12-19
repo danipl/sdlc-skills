@@ -11,6 +11,12 @@ REPORT = """\
 
 The form checks the email and the password.
 
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| Keep the old password rules | You | `design.md` D1 |
+
 **Next step:** merge the pull request.
 """
 
@@ -99,3 +105,22 @@ class OutputLintTest(RepoTestCase):
         code, out = self.run_script(SCRIPT, "--kind", "artifact", path)
         self.assertEqual(code, 1)
         self.assertIn("emoji", out)
+
+    def test_report_without_decisions_fails(self):
+        text = REPORT.replace("## Decisions", "## Notes")
+        self.assertFail(text, "missing '## Decisions' section", "report")
+
+    def test_report_with_empty_decisions_fails(self):
+        start = REPORT.index("## Decisions")
+        end = REPORT.index("**Next step:**")
+        text = REPORT[:start] + "## Decisions\n\n" + REPORT[end:]
+        self.assertFail(text, "needs a table with a 'Made by' column", "report")
+
+    def test_report_with_na_decisions_passes(self):
+        start = REPORT.index("## Decisions")
+        end = REPORT.index("**Next step:**")
+        text = REPORT[:start] + "## Decisions\n\nN/A — no decisions\n\n" + REPORT[end:]
+        self.assertPass(text, "report")
+
+    def test_artifact_needs_no_decisions(self):
+        self.assertPass("The build ran and 12 tests passed.\n", "artifact")

@@ -148,6 +148,13 @@ Not run — recommended: `output_lint.py` is shared code that every skill calls,
 - **D5. Kickoff line budget.** The "Diagram rules (section 1)" block (22 lines) moves to
   `skills/sdlc-ticket-kickoff/references/report-diagrams.md`, and `SKILL.md` links to it.
 
+- **D6. Triage report left as is.** `sdlc-pr-triage` renders `triage.md` from `triage.json` with a
+  script, and the skill sends it without the report lint. Adding a Decisions section there changes
+  the triage scripts, which is out of this ticket. Follow-up: add it in a later ticket.
+- **D7. The Part line links to `principles.md`, not to `docs/VISION.md`.** Installed skill copies live
+  in another repository, where `docs/VISION.md` does not exist. `principles.md` ships with the skills
+  and links to the vision by its full URL.
+
 ## Risks / Trade-offs
 
 - [Every report now needs the section] A skill template that misses it makes its report fail the lint

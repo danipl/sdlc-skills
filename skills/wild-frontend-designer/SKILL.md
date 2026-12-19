@@ -21,6 +21,8 @@ metadata:
 
 # Wild Frontend Designer
 
+Part: Execute, Evaluate · Guards: `ticket.create`, `land` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill wild-frontend-designer`. When the result is `NOT_READY`, stop,

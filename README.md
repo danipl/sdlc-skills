@@ -388,6 +388,9 @@ always say what was found, why it matters, and how to fix it.
 [`output_lint.py`](skills/sdlc-config/scripts/output_lint.py) checks reports, tickets, PR bodies,
 and commit messages for filler words, unverified claims, missing sections, and leftover
 placeholders. The rules: [`output-standard.md`](skills/sdlc-config/references/output-standard.md).
+Every report ends with a Decisions table: what you decided, what the agent decided, and what is
+still open. The agent's rules for the three parts are in
+[`principles.md`](skills/sdlc-config/references/principles.md).
 
 Before you approve a plan, `design.md` has a Design Review: a diagram of the code paths, the state
 machines and interfaces the change adds or changes (with a code preview of each interface), a SOLID

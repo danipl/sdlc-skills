@@ -21,6 +21,8 @@ metadata:
 
 # SDLC PR Review — strict review with fixed output
 
+Part: Evaluate · Guards: `review.post`, `land` · [Principles](../sdlc-config/references/principles.md)
+
 > **Step 0 (mandatory, before anything else):** follow
 > [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md). It starts with the
 > configuration gate: `sdlc_config.py ready --skill sdlc-pr-review`. When the result is `NOT_READY`, stop,
@@ -199,6 +201,12 @@ Invariants <PASS/FAIL> · CI <PASS/FAIL/N/A>
    - **What:** … **Why it matters:** … **Fix:** …
 
 _(re-reviews only: previous-round status, one line per finding: FIXED / STILL OPEN)_
+
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each; with none, write only `N/A — no decisions` under the heading> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
 **Next step:** <one step, e.g. "fix BLOCKER-1, commit, then say 'review again'" or "say 'close it' to archive and land">.
 ```

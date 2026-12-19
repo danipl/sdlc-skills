@@ -41,6 +41,12 @@ section of `AGENTS.md`); those add to this file and never remove from it.
 ## Decided in auto mode            (only when auto mode decided something)
 ## Critical decisions asked        (only when there were any)
 
+## Decisions
+
+| Decision | Made by | Where |
+| :--- | :--- | :--- |
+| <one line each> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
+
 **Next step:** <one concrete action>.
 ```
 
@@ -61,6 +67,11 @@ Rules:
   A verdict of the skill (KEEP, APPROVED, READY WITH NOTES, …) comes right after the colon:
   `> **TL;DR** — NEEDS YOUR DECISION: KEEP and SINGLE TICKET, because …`.
 - **You need to:** one action the reader must take, or `nothing`. Never two actions.
+- **Decisions:** every report has a `## Decisions` section before its last line (before the
+  decision block, when the report ends with one). One row per decision: what the user decided
+  (`You`), what the agent decided (`Agent`, or `Agent (auto)` when auto mode passed a gate), and what
+  is still open (`Deferred`). With no decisions, write only `N/A — no decisions` under the heading.
+  `output_lint.py --kind report` fails a report without it.
 - **Last line:** `**Next step:** …` or `**Recommendation:** …`. Nothing after it: no offers, no
   "let me know", no summary of the summary.
 - **Section order** is fixed per report type (the skill's template). Never add, drop, or reorder
@@ -197,6 +208,7 @@ Applies to review findings, bug reports, audit problems, manual-test results, an
 
 Checklist:
 - [ ] Starts with the TL;DR (reports) and ends with `Next step` or `Recommendation`.
+- [ ] Reports: has a `## Decisions` section (a table, or `N/A — no decisions`).
 - [ ] Every claim has evidence or says "not checked".
 - [ ] No banned word or phrase, no emoji outside result tables, no exclamation mark.
 - [ ] No placeholder left (`<…>`, `{{…}}`).
