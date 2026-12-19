@@ -189,7 +189,7 @@ Group the open subtasks into waves from the dependency graph:
 - **Every subtask runs in a fresh worker** (a sub-agent or separate session with its own context)
   when the harness offers workers, also when subtasks run one after another. Reason: a worker pays
   its starting context once, while one long conversation makes every later subtask re-read all
-  earlier ones (the epic #19 run grew from about 107 k to 380 k tokens of context in 168 calls).
+  earlier ones (one measured 5-subtask run grew from about 107 k to 380 k tokens of context).
 - Run a wave's workers in parallel when it has two or more subtasks; otherwise one after another.
 - Without workers, run the subtasks here, one after another.
 
@@ -276,7 +276,8 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    Open points: <one line each, or None>
    ```
 
-   Add the reported tree SHA to this session's `$SCRATCH/gate-passed.txt` (Step 0, section 0.7).
+   Add the reported tree SHA to this session's `$SCRATCH/gate-passed.txt` (Step 0, section 0.7) only
+   when it equals `git rev-parse <ticket-branch>^{tree}`; otherwise run the gate here.
    **Landing is always done by this session**, one subtask at a time, in wave order (step 5).
    Workers never push. This keeps the default branch linear and lets this session re-test each
    landing on top of the previous one.
