@@ -265,3 +265,5 @@ approval: do not ask again.
 Follow the "Land" steps of `{{repo.integration}}` in
 [`integration.md`](../sdlc-config/references/integration.md) (archive the OpenSpec change, merge the PR
 or squash-commit to the default branch, push, close the ticket), then show that file's report.
+Before `pr-merge` or the squash commit, lint the landing title with `output_lint.py --kind commit
+--landing` (`integration.md`, "Commit titles"); fix the PR title or the subject on an `ERROR`.

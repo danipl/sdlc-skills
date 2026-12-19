@@ -16,9 +16,10 @@ repo:
   branch_pattern: "{type}/{ID}-{slug}"
   branch_types: [feature, bugfix, break]
   commit_pattern: "[{ID}] {summary}"
+  # Squash merge: the PR title and the squash subject both come from this pattern.
+  # Fine with release.mode workflow; release_please needs "{cc_type}({ID}){bang}: {title}".
   squash_title_pattern: "[{ID}] {title}"
   closes_pattern: ""                      # YouTrack is closed by the skills, not by a keyword
-  pr_title_pattern: "[{ID}] {title}"
   pr_template: ".github/PULL_REQUEST_TEMPLATE.md"
   merge_method: squash
   delete_branch_on_merge: true

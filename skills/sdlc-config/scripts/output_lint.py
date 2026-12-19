@@ -2,13 +2,18 @@
 """Lint an sdlc output against references/output-standard.md.
 
 Usage:
-  output_lint.py --kind report|artifact|commit|step|pr [FILE]   (FILE omitted or "-" = stdin)
+  output_lint.py --kind report|artifact|commit|step|pr [--landing] [FILE]   (FILE omitted or "-" = stdin)
 
 Prints one line per problem: "ERROR <line>: <message>" or "WARN <line>: <message>".
 Last line: "RESULT PASS" or "RESULT FAIL" (exit 1 on FAIL). Warnings do not fail.
 
 --kind pr checks a pull request body: it needs non-empty Why, What changes, and Non-functional
 impact sections (headings of level 2 to 4, case ignored), plus the writing checks of artifact.
+
+--kind commit --landing checks the title that lands on the default branch (a PR title or a squash
+subject). When .agents/sdlc.yaml has release.mode: release_please, the subject must be a
+Conventional Commit subject ("feat(PROJ-1): Add x"), because Release Please skips any other form.
+Without --landing, commits on a ticket branch keep their own pattern ("[PROJ-1] Add x").
 
 Lines between "<!-- lint-off -->" and "<!-- lint-on -->" are skipped (for text that quotes banned terms).
 The required attribution line "🤖 Generated with [Claude Code](https://claude.com/claude-code)" is allowed.
@@ -93,6 +98,23 @@ def strip_code(lines):
         yield i, re.sub(r"`[^`]*`", "``", line)
 
 
+CONVENTIONAL = re.compile(r"^[a-z]+(\([^()\s]+\))?!?: \S")
+
+
+def is_conventional(subject):
+    """True for 'type(scope)!: text' with a lowercase type; scope and '!' are optional."""
+    return bool(CONVENTIONAL.match(subject or ""))
+
+
+def release_mode():
+    if not sdlc_config:
+        return None
+    try:
+        return sdlc_config.get(sdlc_config.load(), "release.mode")
+    except Exception:  # noqa: BLE001 - linting works without a config
+        return None
+
+
 def load_project_terms():
     if not sdlc_config:
         return [], []
@@ -155,6 +177,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", choices=["report", "artifact", "commit", "step", "pr"], required=True)
     ap.add_argument("--template", action="store_true", help="placeholders allowed (checks skill templates)")
+    ap.add_argument("--landing", action="store_true",
+                    help="with --kind commit: the title that lands on the default branch (PR or squash title)")
     ap.add_argument("file", nargs="?", default="-")
     args = ap.parse_args()
     text = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8").read()
@@ -237,6 +261,9 @@ def main():
             warn(1, "do not write 'this commit'")
         if len(lines) > 1 and lines[1].strip():
             err(2, "leave a blank line after the subject")
+        if args.landing and release_mode() == "release_please" and not is_conventional(subject):
+            err(1, "landing title is not a Conventional Commit subject ('feat(PROJ-1): Add x'); "
+                   "Release Please skips it (release.mode release_please)")
     elif args.kind == "pr":
         check_pr_sections(lines, err)
     elif args.kind == "step":

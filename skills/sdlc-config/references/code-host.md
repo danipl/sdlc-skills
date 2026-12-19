@@ -16,13 +16,17 @@ The skills name an **operation** from the table below. GitLab calls a pull reque
 | `pr-review <verdict>` | `gh pr review <pr> --repo R --approve \| --request-changes \| --comment --body-file <file>` | approve: `glab mr approve <pr> --repo R`; request changes / comment: `glab mr note <pr> --repo R --message "$(cat <file>)"` |
 | `pr-comment` | `gh pr comment <pr> --repo R --body-file <file>` | `glab mr note <pr> --repo R --message "$(cat <file>)"` |
 | `pr-ready` | `gh pr ready <pr> --repo R` | `glab mr update <pr> --repo R --ready` |
-| `pr-merge` | `gh pr merge <pr> --repo R --{{repo.merge_method}} [--subject "<title>"] [--delete-branch]` | `glab mr merge <pr> --repo R [--squash] [--squash-message "<title>"] [--remove-source-branch] --yes` |
+| `pr-merge` | `gh pr merge <pr> --repo R --{{repo.merge_method}} [--subject "<title>"] [--delete-branch]`; squash: `--subject` always | `glab mr merge <pr> --repo R [--squash --squash-message "<title>"] [--remove-source-branch] --yes`; squash: `--squash-message` always |
 | `runs-list` | `gh run list --repo R --limit 5` | `glab ci list --repo R` |
 | `run-watch` | `gh run watch <id> --repo R --exit-status` | `glab ci view <pipeline-id> --repo R` (poll `glab ci get` until done) |
 | `workflow-run <name> <input>` | `gh workflow run <name> --repo R -f <input>` | `glab ci run --repo R --branch {{repo.default_branch}} --variables-env <KEY>:<value>` |
 | `release-create <tag> <notes>` | `gh release create <tag> --repo R --title "<tag>" --notes-file <file>` | `glab release create <tag> --repo R --name "<tag>" --notes-file <file>` |
 | `release-view <tag>` | `gh release view <tag> --repo R --json tagName,url,publishedAt` | `glab release view <tag> --repo R` |
 | `merged-prs` | `gh pr list --repo R --state merged --limit 5` | `glab mr list --repo R --merged` |
+
+On a squash `pr-merge`, `<title>` is the PR title built from `{{repo.squash_title_pattern}}`
+([`integration.md`](integration.md), "Commit titles"). Always pass it: without it, a title edited by
+hand on the code host becomes the commit on the default branch.
 
 ### Operations for PR triage
 

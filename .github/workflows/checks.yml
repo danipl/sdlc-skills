@@ -1,13 +1,36 @@
 name: checks
 
 # Pull requests only. A push to main runs release-please.yml (release, installer tests, publish).
+# "edited" reruns the checks when the PR title changes, so pr-title sees the final title.
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
+  # Squash merge makes the PR title the commit on main. Release Please reads only
+  # Conventional subjects, so a title like "[SK-1] Add x" would be left out of the changelog.
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PyYAML
+        run: python -m pip install --quiet pyyaml
+
+      - name: PR title is a Conventional Commit subject
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$PR_TITLE" | python -I skills/sdlc-config/scripts/output_lint.py --kind commit --landing || {
+            echo "::error::PR title must look like 'feat(SK-1): Add x' (repo.squash_title_pattern)"; exit 1; }
+
   # The npm installer and the Homebrew formula.
   installer:
     runs-on: ubuntu-latest

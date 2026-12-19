@@ -102,6 +102,51 @@ class ReadinessTest(RepoTestCase):
         for key in ("triage.auto_merge", "triage.max_lines", "triage.paths.security", "triage.signal_commands[0]"):
             self.assertIn(key, problems)
 
+    def release_please(self, **repo):
+        cfg = self.base()
+        cfg["release"] = {"mode": "release_please"}
+        cfg["repo"].update(repo)
+        return cfg
+
+    def test_release_please_needs_conventional_squash_title(self):
+        cfg = self.release_please(squash_title_pattern="[{ID}] {title}")
+        self.assertIn("repo.squash_title_pattern", self.ready(cfg))
+        cfg["repo"]["squash_title_pattern"] = "{cc_type}({ID}){bang}: {title}"
+        self.assertEqual(self.ready(cfg), {})
+
+    def test_release_please_default_squash_title_is_conventional(self):
+        self.assertEqual(self.ready(self.release_please()), {})
+
+    def test_release_please_pr_mode_needs_squash_merge(self):
+        for method in ("merge", "rebase"):
+            with self.subTest(method=method):
+                cfg = self.release_please(integration="pr", merge_method=method)
+                self.assertIn("repo.merge_method", self.ready(cfg))
+        cfg = self.release_please(integration="direct", merge_method="merge")
+        self.assertEqual(self.ready(cfg), {})
+
+    def test_other_release_modes_keep_any_title(self):
+        for mode in ("tag", "auto", "workflow"):
+            with self.subTest(mode=mode):
+                cfg = self.release_please(squash_title_pattern="[{ID}] {title}", merge_method="merge")
+                cfg["release"]["mode"] = mode
+                self.assertEqual(self.ready(cfg), {})
+
+    def test_pr_title_pattern_warns_with_squash_merge(self):
+        cfg = self.base()
+        cfg["repo"]["pr_title_pattern"] = "[{ID}] {title}"
+        self.assertIn("repo.pr_title_pattern", dict(sdlc_config.warnings(cfg)))
+        self.assertEqual(self.ready(cfg), {})
+        cfg["repo"]["merge_method"] = "merge"
+        self.assertEqual(sdlc_config.warnings(cfg), [])
+
+    def test_example_configs_have_no_warnings(self):
+        examples = os.path.join(SKILLS, "sdlc-config", "examples")
+        for example in sorted(os.listdir(examples)):
+            with self.subTest(example=example):
+                cfg = sdlc_config._parse(os.path.join(examples, example))
+                self.assertEqual(sdlc_config.warnings(cfg), [])
+
     def test_wrong_schema_version(self):
         cfg = self.base()
         cfg["version"] = 2
@@ -207,6 +252,13 @@ class CliTest(RepoTestCase):
         self.assertEqual(code, 1)
         self.assertIn("NOT_READY manual_test:", out)
         self.assertEqual(out.strip().splitlines()[-1], "RESULT NOT_READY")
+
+    def test_ready_prints_warnings_and_stays_ready(self):
+        self.config(MINIMAL.replace("  slug: acme/demo\n", "  slug: acme/demo\n  pr_title_pattern: \"[{ID}] {title}\"\n"))
+        code, out = self.run_script(SCRIPT, "ready")
+        self.assertEqual(code, 0, out)
+        self.assertIn("WARN repo.pr_title_pattern:", out)
+        self.assertEqual(out.strip().splitlines()[-1], "RESULT READY")
 
     def test_ready_rejects_non_mapping(self):
         self.config("- a\n- b\n")

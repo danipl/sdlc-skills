@@ -484,10 +484,11 @@ All landing steps are in
 4. **The user chooses to land, or auto mode passes gate `land`** (the choice is the approval; do not
    ask again, except the ready-or-draft question before a PR): follow the steps of the mode in
    `integration.md`:
-   - `direct`: archive the change, squash-commit to `{{repo.default_branch}}`, push it, close the
-     ticket, show the "Pushed to …" report.
+   - `direct`: archive the change, lint the squash title with `--kind commit --landing`,
+     squash-commit to `{{repo.default_branch}}`, push it, close the ticket, show the "Pushed to …" report.
    - `pr`: ask **ready for review or draft** (`integration.md`, "Ready or draft"), push the branch,
-     write the body (`integration.md`, "PR body") and lint it with `output_lint.py --kind pr`, create
+     write the body (`integration.md`, "PR body") and lint it with `output_lint.py --kind pr`, lint
+     the PR title with `--kind commit --landing` (`integration.md`, "Commit titles"), create
      the PR (draft or ready, as answered), set the ticket to `review`, show the "PR Published" report.
      The archive, merge, and ticket close happen later in `sdlc-pr-review` close-out.
 5. **The user chooses "Stay local":** stop. Say that nothing is pushed and the plan, branch, and
