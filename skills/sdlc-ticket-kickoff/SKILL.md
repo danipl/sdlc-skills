@@ -142,6 +142,10 @@ Show this only when a change was found:
 Tracker `read` and `comments` for `<ID>` (accept `#<n>` for GitHub / GitLab Issues). If the ticket is an epic, say so
 and recommend `sdlc-epic-delivery` (or a kickoff of its first open subtask).
 
+**Confirmed decisions:** each row of the ticket's `## Decisions` table is a `confirmed_decision`
+(critical); [`ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md) says how to check
+the plan against it. No table: `Confirmed decisions: none listed`.
+
 **Research gate** (gate `research`, skipped on a Phase 0 resume): follow
 [`research-gate.md`](../sdlc-config/references/research-gate.md). It reuses a fresh Context Brief, runs
 `sdlc-ticket-research` in embedded mode when signals show missing context, asks, or skips, in one line.
@@ -217,7 +221,8 @@ is clear, skip it and write `Grill: skipped — no open decisions` in the report
 2. Grill only the open branches, one question at a time, until each is Confirmed, Default, Deferred,
    or N/A. Every question uses a Decision Brief: the chat message with the context comes first, then
    the question. Do not skip the grill and ask with only a question dialog.
-3. Feed the Decision Record into Phase 4: confirmed decisions and defaults shape the OpenSpec files,
+3. Feed the Decision Record into Phase 4 (a plan that contradicts a ticket decision row stops, as
+   `ticket-decisions.md` section 2 says): confirmed decisions and defaults shape the OpenSpec files,
    and deferred questions go into `design.md` (Open Questions) and report section 7.
 
 ---
@@ -245,7 +250,7 @@ openspec instructions <artifact-id> --change "<change>" --json
 | :--- | :--- |
 | `proposal.md` | Why (`<ID>` + ADRs), In Scope / Out of Scope, drift reconciliation, capabilities affected. For `skip_specs: true` tickets: `skip_specs: true` and the reason |
 | `specs/<capability>/spec.md` | Delta specs: `ADDED` / `MODIFIED` / `REMOVED Requirements`, RFC 2119 words, `#### Scenario:` WHEN/THEN blocks. None for `skip_specs` |
-| `design.md` | Layer by layer in `{{layers}}` order: what changes in each layer, both sides of each `{{rules.paired_files}}` group touched, how each touched invariant stays true; file changes table; the `## Design Review` (code paths, state machines, interfaces with code previews, SOLID and patterns, reuse, blast radius) as [`design-review.md`](../sdlc-config/references/design-review.md) says; decisions, trade-offs, Open Questions |
+| `design.md` | Layer by layer in `{{layers}}` order: what changes in each layer, both sides of each `{{rules.paired_files}}` group touched, how each touched invariant stays true; file changes table; the ticket decision rows it implements (`Ticket decision <n>`); the `## Design Review` (code paths, state machines, interfaces with code previews, SOLID and patterns, reuse, blast radius) as [`design-review.md`](../sdlc-config/references/design-review.md) says; decisions, trade-offs, Open Questions |
 | `tasks.md` | `- [ ] X.Y` checkboxes grouped by layer in `{{layers}}` order (a task-order rule in `openspec/config.yaml` wins); each task names its verification |
 
 ### 4.3 Validation loop (before approval)

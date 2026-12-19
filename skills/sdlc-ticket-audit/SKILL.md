@@ -263,6 +263,7 @@ with no ADR). Never drop a row — the table always has the same rows.
 | 8 | **Project rules** | The ticket respects `{{rules.invariants}}`, `{{rules.data_model}}`, and `{{rules.ui}}`; it names both sides of any `{{rules.paired_files}}` it touches; copy follows `{{i18n.rule}}` when `{{i18n.enabled}}` |
 | 9 | **OpenSpec alignment** | No conflict with the living specs; if the ticket changes required behavior, it says so (`MODIFIED` / `REMOVED Requirements`) |
 | 10 | **OpenSpec change state** | No archived change already did this work; an active change for the ticket (if any) matches the ticket and passes `openspec validate <name> --strict` |
+| 11 | **Confirmed decisions** | Scope, Out of Scope, and DoD do not contradict a row of the ticket's own `## Decisions` table ([`ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md)); `N/A` when there is no table |
 
 ---
 
@@ -367,6 +368,7 @@ OpenSpec changes this will produce: <N> (one per ticket or subtask).
 | 8 | Project rules | | |
 | 9 | OpenSpec alignment | | |
 | 10 | OpenSpec change state | | |
+| 11 | Confirmed decisions | | |
 
 ## 6. Problems found
 **Blockers** (must fix before work starts):

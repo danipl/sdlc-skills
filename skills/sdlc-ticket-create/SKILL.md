@@ -50,7 +50,8 @@ tracker adapter loaded at Step 0 (`create`, `edit`, `link-child`, …).
 For complex features or epics:
 
 0. **Grill first when undecided:** if the request still has open design decisions, run
-   [`sdlc-grill`](../sdlc-grill/SKILL.md) first and build the ticket from its Decision Record.
+   [`sdlc-grill`](../sdlc-grill/SKILL.md) first and build the ticket from its Decision Record. Its
+   confirmed decisions and accepted defaults become the ticket's `## Decisions` table.
 1. **Explore existing specs:** `openspec list --specs` and `openspec show "<spec>" --type spec` for
    the capabilities the ticket touches, so the requirements match the current architecture.
 2. **Check the project rules** that apply: `{{rules.invariants}}`, `{{rules.paired_files}}`,
@@ -120,6 +121,17 @@ quotes and code blocks stay intact.
 ## Dependencies
 
 - <ticket ids this needs first, or "None">
+
+## Decisions
+
+Confirmed in `sdlc-grill` on <YYYY-MM-DD>. Kickoff treats each row as a confirmed decision.
+
+| # | Topic | Decision |
+|---|-------|----------|
+| 1 | <branch or topic> | <the decision, one testable sentence> |
+
+(optional section: include only when an `sdlc-grill` Decision Record exists; rows are its Confirmed
+Decisions and Accepted Defaults — see [`ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md))
 
 ## Open Questions
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change sk-22-principles-part-lines. Update Purpose after archive.
+The fixed shape of every report an sdlc skill writes, so the user always sees which decisions were theirs, which were the agent's, and which are open; and the Part line that names which part of the vision each skill serves.
 
 ## Requirements
 
