@@ -487,8 +487,8 @@ All landing steps are in
    - `direct`: archive the change, squash-commit to `{{repo.default_branch}}`, push it, close the
      ticket, show the "Pushed to …" report.
    - `pr`: ask **ready for review or draft** (`integration.md`, "Ready or draft"), push the branch,
-     create the PR (draft or ready, as answered), set the ticket to `review`, show the "PR Published"
-     report.
+     write the body (`integration.md`, "PR body") and lint it with `output_lint.py --kind pr`, create
+     the PR (draft or ready, as answered), set the ticket to `review`, show the "PR Published" report.
      The archive, merge, and ticket close happen later in `sdlc-pr-review` close-out.
 5. **The user chooses "Stay local":** stop. Say that nothing is pushed and the plan, branch, and
    tasks are still on disk for a later `Proceed <ID>` or `Continue <ID>`.

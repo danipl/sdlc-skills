@@ -271,12 +271,13 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    - **`direct`:** archive the change, squash-commit onto the up-to-date default branch, push, close
      the ticket.
    - **`pr`, ready for review** (the Phase 3 answer): archive the change on the branch, push the
-     branch, create the PR, wait for its checks (code host `pr-checks`), then merge it
+     branch, write the PR body (`integration.md`, "PR body") and lint it with
+     `output_lint.py --kind pr`, create the PR, wait for its checks (code host `pr-checks`), then merge it
      (`integration.md` "Land"). The Phase 3 acceptance covers this merge. If the merge is blocked by
      required reviews, stop landing, finish the other work that does not depend on it, and list the
      waiting PRs in the report.
    - **`pr`, draft** (the Phase 3 answer): for each subtask of the **first wave**, archive the change
-     on the branch, push the branch, and create a draft PR. Do not merge it and do not close its
+     on the branch, push the branch, and create a draft PR (body linted with `--kind pr`). Do not merge it and do not close its
      ticket (it stays in `review`). Then stop: do not start the next wave, because it builds on code
      that is not merged. Leave the epic open. In the report, list each draft PR and say: mark them
      ready and merge them (or say "close it" for `sdlc-pr-review`), then run this skill again for the

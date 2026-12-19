@@ -196,8 +196,10 @@ Applies to review findings, bug reports, audit problems, manual-test results, an
 1. **Every artifact and report file is linted before it is written or sent**: ticket bodies, PR
    bodies, release notes, ticket comments, report files, commit messages.
    ```bash
-   python3 -I <config>/scripts/output_lint.py --kind report|artifact|commit <file>
+   python3 -I <config>/scripts/output_lint.py --kind report|artifact|commit|pr <file>
    ```
+   A PR body uses `--kind pr`: it also needs the Why, What changes, and Non-functional impact
+   sections ([`integration.md`](integration.md), "PR body").
    Fix every `ERROR`, then lint again. Fix `WARN` lines unless there is a reason to keep them.
 2. **Design Review:** `design.md` and the kickoff report section that summarizes it are also checked
    with `scripts/design_check.py` (see [`design-review.md`](design-review.md) section 5 and 8),

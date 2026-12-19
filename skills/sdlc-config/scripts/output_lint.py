@@ -2,10 +2,13 @@
 """Lint an sdlc output against references/output-standard.md.
 
 Usage:
-  output_lint.py --kind report|artifact|commit|step [FILE]      (FILE omitted or "-" = stdin)
+  output_lint.py --kind report|artifact|commit|step|pr [FILE]   (FILE omitted or "-" = stdin)
 
 Prints one line per problem: "ERROR <line>: <message>" or "WARN <line>: <message>".
 Last line: "RESULT PASS" or "RESULT FAIL" (exit 1 on FAIL). Warnings do not fail.
+
+--kind pr checks a pull request body: it needs non-empty Why, What changes, and Non-functional
+impact sections (headings of level 2 to 4, case ignored), plus the writing checks of artifact.
 
 Lines between "<!-- lint-off -->" and "<!-- lint-on -->" are skipped (for text that quotes banned terms).
 The required attribution line "🤖 Generated with [Claude Code](https://claude.com/claude-code)" is allowed.
@@ -120,9 +123,37 @@ def check_decisions(lines, err):
         err(i + 1, "'## Decisions' needs a table with a 'Made by' column, or 'N/A — <reason>'")
 
 
+PR_SECTIONS = ("Why", "What changes", "Non-functional impact")
+PR_HEADING = re.compile(r"^#{2,4}\s+(.+?)\s*#*\s*$")
+
+
+def check_pr_sections(lines, err):
+    """PR kind only. Error when a required section heading is missing, or when it has no text
+    before the next heading."""
+    fence, outside = None, []  # line indexes outside fenced code blocks
+    for i, l in enumerate(lines):
+        m = re.match(r"^\s*(```+|~~~+)", l)
+        if m:
+            fence = None if fence and l.strip().startswith(fence) else (fence or m.group(1))
+            continue
+        if not fence:
+            outside.append(i)
+    heads = [i for i in outside if re.match(r"^#{1,6}\s", lines[i])]
+    for name in PR_SECTIONS:
+        found = [i for i in heads for m in [PR_HEADING.match(lines[i])]
+                 if m and m.group(1).strip().lower() == name.lower()]
+        if not found:
+            err(1, "missing '%s' section" % name)
+            continue
+        i = found[0]
+        end = min([h for h in heads if h > i] or [len(lines)])
+        if not any(lines[j].strip() for j in range(i + 1, end)):
+            err(i + 1, "'%s' section is empty" % name)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=["report", "artifact", "commit", "step"], required=True)
+    ap.add_argument("--kind", choices=["report", "artifact", "commit", "step", "pr"], required=True)
     ap.add_argument("--template", action="store_true", help="placeholders allowed (checks skill templates)")
     ap.add_argument("file", nargs="?", default="-")
     args = ap.parse_args()
@@ -206,6 +237,8 @@ def main():
             warn(1, "do not write 'this commit'")
         if len(lines) > 1 and lines[1].strip():
             err(2, "leave a blank line after the subject")
+    elif args.kind == "pr":
+        check_pr_sections(lines, err)
     elif args.kind == "step":
         if any(l.startswith("> **TL;DR**") for l in lines):
             warn(1, "step messages do not start with a TL;DR")

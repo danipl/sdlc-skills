@@ -1,6 +1,6 @@
 import os
 
-from helpers import CONFIG_SCRIPTS, RepoTestCase
+from helpers import CONFIG_SCRIPTS, SKILLS, RepoTestCase
 
 SCRIPT = os.path.join(CONFIG_SCRIPTS, "output_lint.py")
 
@@ -19,6 +19,26 @@ The form checks the email and the password.
 
 **Next step:** merge the pull request.
 """
+
+
+PR_BODY = """\
+## Why
+Reviewers cannot see what a change does.
+
+## What changes
+- PR bodies say what behaves differently.
+
+## Non-functional impact
+None
+
+## Risks and how to review
+1. The lint rule in `output_lint.py`.
+
+## How it was tested
+CI on the PR.
+"""
+
+EXAMPLE = os.path.join(SKILLS, "sdlc-config", "references", "pr-body-example.md")
 
 
 class OutputLintTest(RepoTestCase):
@@ -123,4 +143,32 @@ class OutputLintTest(RepoTestCase):
         self.assertPass(text, "report")
 
     def test_artifact_needs_no_decisions(self):
+        self.assertPass("The build ran and 12 tests passed.\n", "artifact")
+
+    def test_pr_body_passes(self):
+        self.assertPass(PR_BODY, "pr")
+
+    def test_pr_body_missing_sections(self):
+        for name in ("Why", "What changes", "Non-functional impact"):
+            text = PR_BODY.replace("## %s\n" % name, "## Other\n")
+            self.assertFail(text, "missing '%s' section" % name, "pr")
+
+    def test_pr_body_empty_section(self):
+        text = PR_BODY.replace("Reviewers cannot see what a change does.\n", "")
+        self.assertFail(text, "'Why' section is empty", "pr")
+
+    def test_pr_body_level_three_headings_and_case(self):
+        text = PR_BODY.replace("## Why", "### why").replace("## What changes", "#### What Changes")
+        self.assertPass(text, "pr")
+
+    def test_pr_body_heading_in_code_block_does_not_count(self):
+        text = PR_BODY.replace("## Non-functional impact\nNone\n", "```text\n## Non-functional impact\n```\n")
+        self.assertFail(text, "missing 'Non-functional impact' section", "pr")
+
+    def test_pr_body_worked_example_passes(self):
+        with open(EXAMPLE, encoding="utf-8") as f:
+            body = f.read().split("\n---\n", 1)[1]
+        self.assertPass(body, "pr")
+
+    def test_artifact_needs_no_pr_sections(self):
         self.assertPass("The build ran and 12 tests passed.\n", "artifact")
