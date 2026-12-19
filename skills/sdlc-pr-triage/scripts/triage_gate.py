@@ -514,6 +514,7 @@ def fallback_report(tri, problems):
         "| Field | Value |", "| :--- | :--- |", "| **Head** | `%s` |" % str(head)[:12], "",
         "## What failed", "",
     ] + ["%d. %s" % (i + 1, p) for i, p in enumerate(problems or ["no triage.json"])] + [
+        ""] + decisions_section([("Verdict HUMAN_REVIEW: the triage result failed its own check", "`triage.md`")]) + [
         "", '<!-- sdlc:triage:v1 {"verdict":"HUMAN_REVIEW","head_sha":"%s","verified":false} -->' % head, "",
         "**Next step:** a reviewer reviews the whole PR; run the triage again after the next push.", ""]
     return "\n".join(lines)
@@ -644,6 +645,17 @@ def cmd_outputs(args, root):
 
 # ------------------------------------------------------------------ render
 
+def decisions_section(rows):
+    """The report's '## Decisions' section (output standard, section 2). rows: (decision, where);
+    the triage runs without the user, so every row is made by the Agent."""
+    cell = lambda s: str(s).replace("|", "\\|").replace("\n", " ")  # noqa: E731
+    out = ["## Decisions", ""]
+    if not rows:
+        return out + ["N/A — no decisions"]
+    out += ["| Decision | Made by | Where |", "| :--- | :--- | :--- |"]
+    return out + ["| %s | Agent | %s |" % (cell(d), cell(w)) for d, w in rows]
+
+
 def render(tri):
     v = tri["verdict"]
     shadow = tri.get("shadow")
@@ -695,6 +707,14 @@ def render(tri):
                   "   - **Check:** %s" % r["check"], "   - **Source:** %s" % src]
     lines += ["", "## Model answers", "", "| Category | Answer |", "| :--- | :--- |"]
     lines += ["| %s | %s |" % (j["category"], j["answer"]) for j in tri.get("judgment") or []] or ["| N/A | N/A |"]
+    rows = [("Verdict %s%s" % (v, " (shadow mode, nothing merges)" if shadow and v == "AUTO_MERGE" else ""),
+             "`triage.json` verdict")]
+    rows += [("%s: model answered %s, so a human checks it" % (j["category"], j["answer"]), "`triage.json` judgment")
+             for j in tri.get("judgment") or [] if j.get("answer") in ("YES", "UNSURE")]
+    rows += [("Override `%s` %s %s: %s" % (o["key"], o["op"], o.get("to"),
+                                           "applied" if o.get("applied") else "refused, " + o.get("refused_because", "")),
+              "`triage.json` overrides") for o in ov]
+    lines += [""] + decisions_section(rows)
     marker = json.dumps({"verdict": v, "head_sha": tri["head_sha"], "shadow": bool(shadow)}, separators=(",", ":"))
     nxt = {"AUTO_MERGE": "nothing; the PR merges when the host's checks pass." if not shadow
            else "a human reviews as usual; compare their result with this triage.",
