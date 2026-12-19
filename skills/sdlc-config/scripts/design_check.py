@@ -399,6 +399,18 @@ def check_report(lines):
         elif value.startswith("Recommended:"):
             if not any(re.match(r"^\d+\.\s+\*\*Blast radius\*\*", l) for l in lines):
                 c.err(n, "a recommended blast radius must be an option at the approval stop ('<n>. **Blast radius** — …')")
+    if "Interfaces" in bullets:
+        n, value = bullets["Interfaces"]
+        if not re.match(r"^None\.?$", value, re.I):
+            has_block = False
+            for i in range(top + 1, end):
+                m = re.match(r"^####\s+`([^`]+)`\s+\((new|changed|new implementation)\)\s*$", lines[i], re.I)
+                if m and not in_fence(lines, i):
+                    if fences(lines, i + 1, block_end(lines, i, 4)):
+                        has_block = True
+                        break
+            if not has_block:
+                c.err(n, "Interfaces: include each interface heading ('#### `Name` (new | changed | new implementation)') and code block from design.md section 3.3")
     if "SOLID" in bullets and re.search(r"\bviolation", bullets["SOLID"][1], re.I) and not re.search(r"\bD\d+\b|[Dd]ecision", bullets["SOLID"][1]):
         c.err(bullets["SOLID"][0], "SOLID: name the decision that justifies each violation")
     return c.finish()
