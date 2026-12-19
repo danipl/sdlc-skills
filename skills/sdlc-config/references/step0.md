@@ -142,7 +142,7 @@ Some rules are checked by the skills in a fixed way:
 | Key | Used for |
 | :--- | :--- |
 | `rules.invariants` | One testable sentence each. Grill asks about them, kickoff reports them, review treats a violation as a BLOCKER |
-| `rules.paired_files` | Groups of files that must change together (for example a protocol and its mirror). One side changed alone = BLOCKER |
+| `rules.paired_files` | Groups of files that must change together (for example a protocol and its mirror). A side is a path, or `{ path, section }` to count only changes inside one Markdown section. One side changed alone = BLOCKER |
 | `rules.commit_groups` | Path groups that must not share one commit (for example backend and frontend). Make one commit per group |
 | `rules.related_skills` | Project skills to load before editing an area |
 

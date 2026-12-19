@@ -69,6 +69,34 @@ class PrReviewChecksTest(BranchTestCase):
         self.assertIn("must change with `web/client.ts`", paired[3])
         self.assertEqual(self.row(out, "Commit groups")[1], "WARN")
 
+    def test_paired_files_scoped_to_a_section(self):
+        self.git("checkout", "-q", "main")
+        self.config("""\
+            rules:
+              paired_files:
+                - name: Skill catalog
+                  files:
+                    - {path: README.md, section: "## Skills"}
+                    - SKILL.md
+            """)
+        self.write("README.md", "# Demo\n\n## Skills\n\n| a |\n\n## Install\n\nnpm i\n")
+        self.write("SKILL.md", "skills\n")
+        self.commit("base with sections")
+        self.git("checkout", "-q", "-B", "feature")
+        self.write("README.md", "# Demo\n\n## Skills\n\n| a |\n\n## Install\n\nnpx i\n")
+        self.commit("install only")
+        code, out = self.run_script(CHECKS, "main")
+        self.assertEqual(code, 0)
+        paired = self.row(out, "Skill catalog")
+        self.assertEqual(paired[1], "PASS")
+        self.assertIn('changed outside "## Skills"', paired[3])
+        self.write("README.md", "# Demo\n\n## Skills\n\n| a |\n| b |\n\n## Install\n\nnpx i\n")
+        self.commit("new skill row")
+        code, out = self.run_script(CHECKS, "main")
+        paired = self.row(out, "Skill catalog")
+        self.assertEqual(paired[1], "FAIL")
+        self.assertIn("must change with `SKILL.md`", paired[3])
+
     def test_project_static_check_and_report_file(self):
         self.config("""\
             review:

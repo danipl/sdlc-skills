@@ -231,6 +231,22 @@ class SignalTest(TriageCase):
         self.assertIn(("security", "paths.security"), rules)
         self.assertIn(("rules_change", "rules_file"), rules)
 
+    def test_paired_files_reason_only_for_a_touched_section(self):
+        self.git("checkout", "-q", "main")
+        self.config(CONFIG + "rules:\n  paired_files:\n    - name: Catalog\n      files:\n"
+                    "        - {path: README.md, section: '## Skills'}\n        - SKILL.md\n")
+        self.write("README.md", "# Demo\n\n## Skills\n\n| a |\n\n## Install\n\nnpm i\n")
+        self.write("SKILL.md", "skills\n")
+        self.commit("base")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", "-B", "feat")
+        self.change("README.md", "# Demo\n\n## Skills\n\n| a |\n\n## Install\n\nnpx i\n")
+        self.review()
+        self.assertNotIn(("invariant", "paired_files:Catalog"), self.rules(self.triage()))
+        self.change("README.md", "# Demo\n\n## Skills\n\n| a |\n| b |\n\n## Install\n\nnpx i\n")
+        self.review()
+        self.assertIn(("invariant", "paired_files:Catalog"), self.rules(self.triage()))
+
     def test_moved_files_into_new_top_level_folder(self):
         self.git("checkout", "-q", "main")
         self.write("src/payments/pay.js", "".join("line %d\n" % i for i in range(20)))
