@@ -1,0 +1,23 @@
+version: 1
+
+project:
+  name: "sample-app"
+  summary: "Minimal fixture repository for skill evaluation."
+  roles: [developer]
+  artifact_language: "English"
+
+repo:
+  host: github
+  slug: "example/sample-app"
+  default_branch: main
+  integration: direct
+
+tracker:
+  type: none
+  key_prefix: "EX"
+
+openspec:
+  enabled: false
+
+commands:
+  test: ["true"]

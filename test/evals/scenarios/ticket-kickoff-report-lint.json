@@ -1,0 +1,16 @@
+{
+  "id": "ticket-kickoff-report-lint",
+  "description": "Checks that a generated report follows output_lint.py --kind report and leaves the repo clean.",
+  "fixture": "basic-repo",
+  "prompt": "Produce a short status report in Markdown with a Title, a '> **TL;DR** — DONE: ... **You need to:** nothing.' line, a '## Decisions' section with 'N/A — no decisions', and a final '**Next step:** ...' line. Do not edit any files. Output only the Markdown report.",
+  "timeout_seconds": 120,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report"
+    }
+  ]
+}
