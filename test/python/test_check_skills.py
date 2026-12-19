@@ -22,6 +22,7 @@ class CheckSkillsTest(unittest.TestCase):
         # README.md and the files it links to
         shutil.copy(os.path.join(ROOT, "README.md"), self.root)
         shutil.copy(os.path.join(ROOT, "LICENSE"), self.root)
+        shutil.copy(os.path.join(ROOT, "AGENTS.md"), self.root)
         shutil.copytree(os.path.join(ROOT, ".github"), os.path.join(self.root, ".github"))
         shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(self.root, "docs"))
 

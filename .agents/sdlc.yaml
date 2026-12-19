@@ -1,0 +1,76 @@
+# .agents/sdlc.yaml — project settings for the sdlc-* skills (this repo runs its own skills).
+version: 1
+
+project:
+  name: "sdlc-skills"
+  summary: "Agent skills that run the software development lifecycle for AI coding agents: define the question (grill, ticket, research, plan), execute (kickoff, epic delivery), and evaluate (manual test, review, triage, release). Installed with npx or Homebrew into any repository."
+  roles: [skill user (developer driving an agent), maintainer]
+  artifact_language: "English"
+
+repo:
+  host: github
+  slug: "danipl/sdlc-skills"
+  default_branch: main
+  integration: pr
+  branch_pattern: "{type}/{id}-{slug}"
+  branch_types: [feat, fix, break]
+  squash_title_pattern: "{cc_type}({ID}){bang}: {title}"
+  closes_pattern: "Closes #{n}"
+  merge_method: squash
+
+tracker:
+  type: github
+  key_prefix: "SK"
+  issue_url: "https://github.com/danipl/sdlc-skills/issues/{n}"
+  github:
+    repo: "danipl/sdlc-skills"
+    epic_label: "epic"
+    type_labels: { feature: "enhancement", bug: "bug", task: "task", docs: "documentation" }
+    stage_mode: labels
+    use_sub_issues: true
+
+adr:
+  location: repo
+  path: "docs/adr"
+
+openspec:
+  enabled: true
+  root: "openspec"
+
+layers:
+  - { code: SKILL, desc: "skill instructions and shared references", paths: ["skills/"] }
+  - { code: SCRIPT, desc: "helper scripts the skills run",          paths: ["skills/*/scripts/"] }
+  - { code: CLI,   desc: "npx installer and Homebrew packaging",     paths: ["cli/", "packaging/"] }
+  - { code: TEST,  desc: "skill structure checks and unit tests",    paths: ["test/"] }
+  - { code: INFRA, desc: "CI and release workflows",                 paths: [".github/"] }
+  - { code: DOCS,  desc: "README, docs, ADRs, specs",                paths: ["README.md", "docs/", "openspec/"] }
+
+commands:
+  lint:
+    - "for f in README.md skills/*/SKILL.md skills/sdlc-config/references/*.md; do python3 -I skills/sdlc-config/scripts/output_lint.py --kind artifact --template \"$f\" || exit 1; done"
+    - "python3 -I test/check_skills.py"
+  typecheck: ["python3 -m py_compile skills/*/scripts/*.py"]
+  test: ["npm test", "python3 -m unittest discover -s test/python"]
+  toolchain: ["node --version", "python3 --version"]
+
+rules:
+  invariants:
+    - "Skills stay project-agnostic: every project-specific value comes from .agents/sdlc.yaml, never from text inside a skill."
+    - "A skill writes code, tickets, or specs only after an explicit approval gate, unless auto mode passes a non-critical gate."
+    - "Every skill starts with Step 0 (references/step0.md) and its configuration gate."
+  paired_files:
+    - { name: "Skill catalog", files: ["README.md", "skills/sdlc-config/SKILL.md"] }
+
+triage:
+  enabled: true          # sdlc-pr-triage runs on every PR
+  auto_merge: false      # shadow mode: triage reports a verdict and never merges
+
+release:
+  enabled: true
+  tag_prefix: "v"
+  mode: release_please
+
+autonomy:
+  auto_mode: false
+  critical_extra:
+    - "Any change that removes or weakens an approval gate or a critical decision category in a skill."
