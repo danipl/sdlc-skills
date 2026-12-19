@@ -152,6 +152,16 @@ Some rules are checked by the skills in a fixed way:
 `{{commands.lint}}`, `{{commands.typecheck}}`, and `{{commands.test}}` (skip empty ones). Any failure
 stops the gate. Report each command with PASS / FAIL.
 
+**Skip a tree that already passed.** The gate checks files, so the same files need no second run:
+
+1. After every command passes, and `git status --porcelain` prints nothing, append
+   `<tree-sha> <YYYY-MM-DD HH:MM>` to `$SCRATCH/gate-passed.txt`, where `<tree-sha>` is
+   `git rev-parse HEAD^{tree}` (it names the file contents, not the commit).
+2. Before you run the gate, skip it only when `git status --porcelain` prints nothing **and** the
+   tree SHA is in that file. Write one line: `Gate: skipped — tree <short-sha> passed at <HH:MM>`.
+3. Any other case runs the gate: a new tree (a rebase, a merge, or an archive commit changes it),
+   uncommitted changes, or no file.
+
 ## 0.8 Autonomy
 
 Load `<config>/references/autonomy.md`. Decide whether auto mode is on (the user's words in this

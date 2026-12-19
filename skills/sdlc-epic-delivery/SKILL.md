@@ -186,8 +186,12 @@ Group the open subtasks into waves from the dependency graph:
 
 - A **wave** holds subtasks that depend only on earlier waves and touch different files.
 - Waves run in order. Subtasks inside a wave may run in parallel.
-- Run a wave in parallel only when it has two or more subtasks that are each real work (not a few
-  edits). Otherwise run it here, one subtask after another: a parallel session costs a cold start.
+- **Every subtask runs in a fresh worker** (a sub-agent or separate session with its own context)
+  when the harness offers workers, also when subtasks run one after another. Reason: a worker pays
+  its starting context once, while one long conversation makes every later subtask re-read all
+  earlier ones (the epic #19 run grew from about 107 k to 380 k tokens of context in 168 calls).
+- Run a wave's workers in parallel when it has two or more subtasks; otherwise one after another.
+- Without workers, run the subtasks here, one after another.
 
 ### 3.3 Show the proposal and ask
 
@@ -245,7 +249,7 @@ the first wave runs, because later waves need the earlier ones merged).
 
 ## Phase 4: Apply each subtask
 
-Run the waves in order. For each subtask (here, or by a parallel worker), apply its accepted change
+Run the waves in order. For each subtask (by a worker, or here without workers), apply its accepted change
 with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these settings:
 
 1. **Ticket stage:** move it as it goes (see "Ticket stages" below). `in_progress` when its apply starts.
@@ -253,16 +257,29 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    just landed). Re-read the code the change touches: if an earlier subtask turned out differently
    from what the proposal assumed, update the change (`openspec-update-change`) and re-validate. Tell
    the user only when this changes behavior, scope, or a project invariant against what they accepted.
-3. **Parallel waves:**
+3. **Workers:**
 
    | Harness offers | Do this |
    | :--- | :--- |
-   | Separate sessions / worktree subagents | One worker per subtask, each in its **own worktree**, brief: "On branch `<ticket-branch>`, apply the accepted OpenSpec change `<change>` with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules; the plan is already approved; implement, run the verification gate (<commands>), commit on the ticket branch; do NOT land it and do NOT push." Keep one subtask for this session. |
-   | Neither | Run the wave here, one subtask after another. |
+   | Separate sessions / worktree subagents | One fresh worker per subtask, each in its **own worktree** (parallel inside a wave, else one after another), brief: "On branch `<ticket-branch>`, apply the accepted OpenSpec change `<change>` with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules; the plan is already approved; implement, run the verification gate (<commands>), commit on the ticket branch; do NOT land it and do NOT push. End with the worker report." |
+   | Neither | Run the subtasks here, one after another. |
 
+   The **worker report** is the only thing the worker returns, and the only thing this session keeps
+   from it:
+
+   ```text
+   Worker report: <ID>
+   Branch: <ticket-branch>
+   Commits: <short-sha> <subject> (one line each)
+   Gate: PASS on tree <tree-sha> | FAIL: <command and last error line>
+   Deviations from design.md: <one line each, or None>
+   Open points: <one line each, or None>
+   ```
+
+   Add the reported tree SHA to this session's `$SCRATCH/gate-passed.txt` (Step 0, section 0.7).
    **Landing is always done by this session**, one subtask at a time, in wave order (step 5).
-   Parallel workers never push. This keeps the default branch linear and lets this session re-test
-   each landing on top of the previous one.
+   Workers never push. This keeps the default branch linear and lets this session re-test each
+   landing on top of the previous one.
 4. **Implement and verify** (kickoff Phase 5.5 steps 3 to 5): tick every task in `tasks.md`; run the
    verification gate. Commit on the ticket branch (`{{repo.commit_pattern}}`; one commit per
    `{{rules.commit_groups}}` group). Set the ticket stage to `review`.
@@ -284,8 +301,9 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
      epic to continue with the next wave (the resume table finds the merged PRs).
    - **Draft refused by the code host:** follow `integration.md` (ask: create ready for review, or
      stop). An answer of "ready" switches the rest of the run to the ready-for-review flow.
-   - For a parallel worker's branch: check out its branch here, review the diff against `design.md`
-     and the DoD, run the verification gate on top of the current `<BASE>`, then land it.
+   - For a worker's branch: check out its branch here, review the diff against `design.md` and the
+     DoD, run the verification gate on top of the current `<BASE>` (skipped when the tree did not
+     change, Step 0 section 0.7), then land it.
    - If landing conflicts with what an earlier subtask landed, resolve it, run the gate again, commit.
    - After it lands, verify the ticket is closed. When the last open subtask is closed, close the
      epic too (tracker `close-done`).
@@ -315,11 +333,17 @@ left behind in the report.
 
 > **TL;DR** — DONE: <n> subtasks landed on `{{repo.default_branch}}` (draft mode: <n> draft PRs opened, the run stopped after wave 1). **You need to:** <one action, or "nothing">.
 
+| Field | Value |
+| :--- | :--- |
+| **Epic** | [<EPIC-ID>](<url>) — <n> subtasks |
+| **Workers** | <n> fresh workers / 0 — the harness offers none |
+| **Gate runs** | <n> run, <n> skipped (same tree already passed) |
+
 ## Subtasks
 
 | Subtask | Landed as | Ran | Gate | Ticket |
 | :--- | :--- | :--- | :--- | :--- |
-| [<ID>](<url>) — <title> | `<sha>` `<squash title>` / PR [#<pr>](<url>) | Here / Parallel | PASS | Closed |
+| [<ID>](<url>) — <title> | `<sha>` `<squash title>` / PR [#<pr>](<url>) | Worker / Here | PASS | Closed |
 | [<ID>](<url>) — <title> | already landed before this run | — | — | Closed |
 | [<EPIC-ID>](<url>) (epic) | — | — | — | Closed |
 
