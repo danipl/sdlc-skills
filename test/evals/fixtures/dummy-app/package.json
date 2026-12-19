@@ -1,0 +1,12 @@
+{
+  "name": "tiny-todo-cli",
+  "version": "0.1.0",
+  "description": "Tiny zero-dependency CLI TODO app for trying sdlc-skills locally.",
+  "type": "module",
+  "bin": {
+    "todo": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

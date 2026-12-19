@@ -15,6 +15,7 @@ if EVALS_DIR not in sys.path:
     sys.path.insert(0, EVALS_DIR)
 
 import run_evals  # noqa: E402
+import setup_sandbox  # noqa: E402
 
 
 VALID_REPORT = """# Status Report: EX-1
@@ -238,6 +239,38 @@ class EvalHarnessTest(unittest.TestCase):
             summary = json.load(fh)
         self.assertEqual(summary["passed"], 1)
         self.assertEqual(summary["failed"], 0)
+
+    def test_create_sandbox_installs_local_skills_and_passes_tests(self):
+        dest = os.path.join(self.tmp, "sandbox")
+        created = setup_sandbox.create_sandbox(
+            agent="claude",
+            fixture="dummy-app",
+            dest=dest,
+            install_skills=True,
+            repo_root=helpers.ROOT,
+            fixtures_root=os.path.join(EVALS_DIR, "fixtures"),
+        )
+        self.assertEqual(created, os.path.abspath(dest))
+        self.assertTrue(os.path.isdir(os.path.join(dest, ".claude", "skills", "sdlc-config")))
+        self.assertTrue(os.path.isfile(os.path.join(dest, ".agents", "sdlc.yaml")))
+        # Working tree is clean because .claude/skills/ is gitignored in the fixture
+        git_status = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=dest,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(git_status.stdout.strip(), "")
+        # Dummy app's own tests pass
+        node_test = subprocess.run(
+            ["npm", "test"],
+            cwd=dest,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(node_test.returncode, 0, node_test.stdout + node_test.stderr)
 
 
 if __name__ == "__main__":

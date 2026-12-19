@@ -56,6 +56,22 @@ Each JSON file under `test/evals/scenarios/` defines:
   - `{"type": "regex", "pattern": "...", "case_sensitive": false}`: checks regex match in stdout
   - `{"type": "output_lint", "kind": "report|artifact|commit|pr", "file": "optional/rel/path"}`: runs `skills/sdlc-config/scripts/output_lint.py`
 
+## Try Skills Interactively (Dummy Sandbox)
+
+To feel how this branch's real skills behave before publishing a release, spin up the `dummy-app` fixture (`test/evals/fixtures/dummy-app/`, a zero-dependency Node.js TODO CLI) with this checkout's `skills/` installed locally:
+
+```bash
+python3 -I test/evals/setup_sandbox.py --agent claude
+```
+
+This creates a fresh git repo under `test/evals/output/sandbox-dummy-app-<timestamp>/` (gitignored), commits the baseline, and runs `node cli/sdlc-skills.js install --agent claude --project`. Open your agent inside that folder and run skills normally (for example `/sdlc-grill add a search command` or `/sdlc-ticket-kickoff`).
+
+A repo-only skill (`test/evals/skill/SKILL.md`, not published to npm) wraps this workflow. To enable it locally in this repo:
+
+```bash
+ln -s "$(pwd)/test/evals/skill" .agents/skills/try-sdlc-skills
+```
+
 ## Tests
 
 Deterministic unit tests run in CI with a stub command (no live agent CLI required):
