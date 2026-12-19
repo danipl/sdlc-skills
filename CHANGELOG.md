@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/danipl/sdlc-skills/compare/v0.4.0...v0.5.0) (2026-12-19)
+
+
+### Features
+
+* **SK-22:** Principles reference, Part lines, Decisions block in reports ([#28](https://github.com/danipl/sdlc-skills/issues/28)) ([bbcbb22](https://github.com/danipl/sdlc-skills/commit/bbcbb2224fc6e9132f188a6bbe2af202c6dc0b4a))
+* **SK-23:** Keep confirmed decisions in the ticket and enforce them in kickoff ([#29](https://github.com/danipl/sdlc-skills/issues/29)) ([b95cac2](https://github.com/danipl/sdlc-skills/commit/b95cac217859c29fe55e52ee770ab5d18eda5ee6))
+* **SK-24:** Guard the vision in CI and review ([#30](https://github.com/danipl/sdlc-skills/issues/30)) ([2e00027](https://github.com/danipl/sdlc-skills/commit/2e00027b9934e82df55d50e28cb497f0aa8c192d))
+
+
+### Documentation
+
+* **SK-21:** Vision doc and README first screen ([#26](https://github.com/danipl/sdlc-skills/issues/26)) ([52090f6](https://github.com/danipl/sdlc-skills/commit/52090f66adf4d8bc4f0d3429c9a9d052cfa181ed))
+
 ## [0.4.0](https://github.com/danipl/sdlc-skills/compare/v0.3.0...v0.4.0) (2026-12-18)
 
 
