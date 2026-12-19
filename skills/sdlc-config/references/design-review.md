@@ -35,6 +35,11 @@ with CodeGraph when `.codegraph/` exists (callers, implementations, call paths),
 reads, with `{{layers}}` as the map. Every fact in the review names its evidence: a `file:line`, a
 symbol, or "not checked". This analysis is read-only, so it is allowed before approval.
 
+**Ticket decisions.** When the ticket has a `## Decisions` table, the `design.md` Decisions list
+names each row the plan implements as `Ticket decision <n>`. A design choice that would contradict a
+row is a critical decision (`confirmed_decision`), never a design default
+([`ticket-decisions.md`](ticket-decisions.md)).
+
 ## 3. The sections (fixed headings in `design.md`)
 
 Write them in this order, under one `## Design Review` heading.

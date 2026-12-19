@@ -241,9 +241,11 @@ Sections with nothing to report contain `N/A`.
 End the question with `**Recommendation:** <hand-off target> — <reason>` (for example:
 "`sdlc-ticket-create` — every branch is resolved and no ticket exists yet").
 
-- **No ticket yet:** offer `sdlc-ticket-create`. The Decision Record maps onto the ticket: Summary and
-  Confirmed Decisions → Problem / Goal / Scope; Out of Scope → Out of Scope; draft DoD → Definition of
-  Done; Deferred Questions → the ticket's `## Open Questions` section.
+- **No ticket yet:** offer `sdlc-ticket-create`. The Decision Record maps onto the ticket: Confirmed
+  Decisions and Accepted Defaults → the ticket's `## Decisions` table
+  ([`ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md)), and Problem / Goal / Scope
+  as needed; Summary → Problem / Goal; Out of Scope → Out of Scope; draft DoD → Definition of Done;
+  Deferred Questions → the ticket's `## Open Questions` section.
 - **Invoked from `sdlc-ticket-kickoff`:** return to kickoff Phase 4. Confirmed decisions and defaults
   shape the OpenSpec change files; deferred questions go into `design.md` Open Questions and report
   section 7.
