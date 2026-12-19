@@ -75,7 +75,7 @@ differently and what to check, not how the work was done.
 ## How it was tested
 <One line and a link to CI. Detail only checks that CI does not run: manual test, dry runs.>
 
-Ticket: [<ID>](<ID-URL>) · OpenSpec: `openspec/changes/archive/<date>-<change>/`
+Ticket: [<ID>](<ID-URL>) · OpenSpec: `openspec/changes/<change>/` (the archive path once it is archived)
 ```
 
 **With `{{repo.pr_template}}`**, fill every section of the template with honest checkboxes, and still
