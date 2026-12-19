@@ -121,6 +121,7 @@ It stays compatible: a ticket PR is found as before.
 ## Risks / Trade-offs
 
 - [The default branch moves during the run] The epic branch falls behind. → Before the epic PR, merge
-  or rebase the default branch into the epic branch locally and run the gate; never force-push, so a
-  rebase of a pushed epic branch is replaced by a merge of the default branch into it.
+  the default branch into a local copy and run the gate there; push a merge only on a conflict, and
+  then merge the PR with `{{repo.merge_method}}`, because a branch with a merge commit cannot be
+  rebase-merged (changed after review).
 - [Host forbids rebase merges] One squash commit for the epic. → D1 fallback, named in the report.

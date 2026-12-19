@@ -66,8 +66,8 @@ through gate `triage.merge`, and the user SHALL decide when the verdict is `HUMA
 ### Requirement: Epic PR body and merge
 
 The epic PR body SHALL use the default PR body sections, with one short part per subtask, and SHALL
-pass `output_lint.py --kind pr`. The epic PR SHALL be merged with `rebase` when the host allows it,
-otherwise with `{{repo.merge_method}}`. Every subtask ticket and the epic SHALL close when the epic
+pass `output_lint.py --kind pr`. The epic PR SHALL be merged with `rebase` when the host allows it
+and the epic branch has no merge commit, otherwise with `{{repo.merge_method}}`. Every subtask ticket and the epic SHALL close when the epic
 PR merges.
 
 #### Scenario: Merge keeps one commit per subtask
