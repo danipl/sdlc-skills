@@ -61,6 +61,10 @@ rules:
   paired_files:
     - { name: "Skill catalog", files: ["README.md", "skills/sdlc-config/SKILL.md"] }
 
+review:
+  blockers:
+    - "A change that removes or weakens a gate, a critical decision category, or a SKILL.md Part line is a BLOCKER."
+
 triage:
   enabled: true          # sdlc-pr-triage runs on every PR
   auto_merge: false      # shadow mode: triage reports a verdict and never merges
