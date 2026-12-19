@@ -9,7 +9,8 @@ others) only point here.
 - **Execute** — the AI does the work: code, tests, specs, reports.
 - **Evaluate** — the human checks the result: manual test, review, release.
 
-Gates and critical decisions are the points where the human keeps control.
+Gates and critical decisions are the points where the human keeps control. The full reasoning is
+in [`docs/VISION.md`](docs/VISION.md).
 
 ## Rules for contributors
 
