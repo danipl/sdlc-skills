@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change sk-23-confirmed-decisions. Update Purpose after archive.
+How a decision the user confirmed in Define stays marked in the ticket, and how kickoff and audit keep the plan from changing it without asking.
 
 ## Requirements
 
