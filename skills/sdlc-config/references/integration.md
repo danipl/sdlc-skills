@@ -18,12 +18,26 @@ Rules for both modes:
 | Where | Pattern | Example |
 | :--- | :--- | :--- |
 | Commits on the ticket branch | `{{repo.commit_pattern}}` | `[CD-12] Add short-game toggle to lobby` |
-| The commit that lands on the default branch (squash or PR title on squash merge) | `{{repo.squash_title_pattern}}` | `feat(CD-12): Short-game toggle` |
+| The commit that lands on the default branch: the squash commit, and with `merge_method: squash` both the PR title and the squash subject | `{{repo.squash_title_pattern}}` | `feat(CD-12): Short-game toggle` |
+| PR title with `merge_method` `merge` or `rebase` | `{{repo.pr_title_pattern}}` | `[CD-12] Short-game toggle` |
 | Its body | `{{repo.closes_pattern}}` (skip when empty) | `Closes #12` |
 
 `{cc_type}` is the Conventional Commit type: a bug → `fix`; new behavior → `feat`; docs → `docs`;
 CI → `ci`; tooling or maintenance → `chore`; refactor with no behavior change → `refactor`.
 `{bang}` is `!` for a breaking change (branch type `break`), otherwise empty.
+
+With squash merge, GitHub and GitLab use the PR title as the squash subject, so the PR title and the
+squash subject come from one pattern, `{{repo.squash_title_pattern}}`; `{{repo.pr_title_pattern}}`
+is ignored. When `{{release.mode}}` is `release_please`, Release Please reads only Conventional
+subjects (`feat(CD-12): ...`). Lint the landing title before `pr-create`, before `pr-merge`, and
+before the direct squash commit; fix every `ERROR`:
+
+```bash
+printf '%s\n' "<landing title>" | python3 -I <config>/scripts/output_lint.py --kind commit --landing
+```
+
+Commits on the ticket branch keep `{{repo.commit_pattern}}`: lint them with `--kind commit`, without
+`--landing`.
 
 When `{{rules.commit_groups}}` is set, make one commit per group on the ticket branch (for example
 backend and client apart). The squash commit on the default branch is always one commit.
@@ -93,7 +107,8 @@ changes, or Non-functional impact section. A worked example is in
 1. Ask **Ready or draft** (above), unless already answered.
 2. `git push -u {{repo.remote}} <branch>`.
 3. Create the PR against `{{repo.default_branch}}`, as a draft when the user chose **Draft**:
-   - title from `{{repo.pr_title_pattern}}`;
+   - title from `{{repo.squash_title_pattern}}` when `{{repo.merge_method}}` is `squash`, else
+     from `{{repo.pr_title_pattern}}`; lint it with `--kind commit --landing` ("Commit titles");
    - body in `$SCRATCH/pr-body.md`, written for a human reviewer (see "PR body" below);
    - add `{{repo.closes_pattern}}` when set (with `{ID}` / `{n}` filled in).
    Lint the body: `output_lint.py --kind pr $SCRATCH/pr-body.md`; fix every `ERROR` and lint again.
@@ -139,7 +154,8 @@ human: it merges only an `AUTO_MERGE` verdict, pinned to the head commit, and on
    Commit (`{{repo.commit_pattern}}` with summary `Archive OpenSpec change and sync specs`) and push
    the branch.
 2. **Merge:** code host `pr-ready` if it is a draft, then `pr-merge` with `{{repo.merge_method}}`,
-   the squash title for a squash merge, and branch deletion when `{{repo.delete_branch_on_merge}}`.
+   and branch deletion when `{{repo.delete_branch_on_merge}}`. For a squash merge, always pass the
+   squash title (the PR title, linted again with `--kind commit --landing`) as the subject.
    Verify with `pr-view` that it is merged.
 3. **Close the ticket** (tracker `close-done`) and verify it.
 
@@ -164,6 +180,7 @@ commit per ticket.
    git merge --squash <ticket-branch>
    git commit -m "<squash title>" -m "<closes line>"
    ```
+   Lint the squash title with `--kind commit --landing` ("Commit titles") before the commit.
    If the squash conflicts, resolve it, run the verification gate, then commit.
 3. **Run the verification gate** on the squash commit when the default branch moved since the ticket
    branch was last verified.

@@ -172,3 +172,18 @@ class OutputLintTest(RepoTestCase):
 
     def test_artifact_needs_no_pr_sections(self):
         self.assertPass("The build ran and 12 tests passed.\n", "artifact")
+
+    def test_landing_title_under_release_please(self):
+        self.config("version: 1\nrelease: { mode: release_please }\n")
+        self.assertFail("[SK-1] Add x\n", "not a Conventional Commit subject", "commit", "--landing")
+        for subject in ("feat(SK-1): Add x", "fix(SK-1)!: Drop y", "chore: Bump z"):
+            with self.subTest(subject=subject):
+                self.assertPass(subject + "\n", "commit", "--landing")
+
+    def test_branch_commit_keeps_its_pattern(self):
+        self.config("version: 1\nrelease: { mode: release_please }\n")
+        self.assertPass("[SK-1] Add x\n", "commit")
+
+    def test_landing_title_free_without_release_please(self):
+        self.config("version: 1\nrelease: { mode: tag }\n")
+        self.assertPass("[SK-1] Add x\n", "commit", "--landing")

@@ -31,14 +31,18 @@ repo:
   branch_types: [feature, bugfix, break]  # break = breaking change (major bump in sdlc-release)
   # Commit subject on the ticket branch. Placeholders: {ID} {summary}.
   commit_pattern: "[{ID}] {summary}"
-  # Title of the single commit that lands on the default branch (direct mode, and PR squash title).
+  # Title of the single commit that lands on the default branch: the squash commit in direct mode,
+  # and with merge_method squash both the PR title and the squash subject (pr-merge passes it).
   # {cc_type} = Conventional Commit type (feat, fix, docs, chore, ci, refactor, ...), {bang} = "!" for breaking.
+  # release.mode release_please reads only Conventional subjects: keep it starting with {cc_type}
+  # (sdlc_config.py ready fails otherwise).
   squash_title_pattern: "{cc_type}({ID}){bang}: {title}"
   # Line in the squash commit / PR body that closes the ticket. {n} = number. Empty = none.
   closes_pattern: "Closes #{n}"           # github / gitlab trackers; "Fixes {ID}" for Linear; "" for Jira, YouTrack, custom
-  pr_title_pattern: "[{ID}] {title}"
+  # PR title for merge_method merge or rebase only. Ignored with squash (ready prints a WARN line).
+  # pr_title_pattern: "[{ID}] {title}"
   pr_template: ".github/PULL_REQUEST_TEMPLATE.md"   # filled in when present
-  merge_method: squash                    # squash | merge | rebase
+  merge_method: squash                    # squash | merge | rebase  (release_please with integration pr needs squash)
   delete_branch_on_merge: true
 
 tracker:

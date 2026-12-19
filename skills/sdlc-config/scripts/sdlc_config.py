@@ -6,6 +6,7 @@ Usage:
   sdlc_config.py check                parse the file, print "OK <path>" (exit 1 on error)
   sdlc_config.py get [dotted.key]     print the value (or the whole file) as JSON; null when missing
   sdlc_config.py ready [--skill NAME] is the config complete enough for this skill? (exit 1 when not)
+                                      WARN lines name keys that do not block (for example an ignored key)
 
 Other scripts import it:
   sys.path.insert(0, "<config>/scripts"); import sdlc_config; cfg = sdlc_config.load()
@@ -152,6 +153,37 @@ def triage_problems(cfg):
     return out
 
 
+DEFAULT_SQUASH_TITLE = "{cc_type}({ID}){bang}: {title}"
+
+
+def release_problems(cfg):
+    """Release Please reads only Conventional subjects on the default branch, so under
+    release.mode release_please the landing commit must be Conventional."""
+    if get(cfg, "release.mode") != "release_please":
+        return []
+    out = []
+    pattern = get(cfg, "repo.squash_title_pattern", DEFAULT_SQUASH_TITLE)
+    if not str(pattern or "").startswith("{cc_type}"):
+        out.append(("repo.squash_title_pattern",
+                    "%r must start with '{cc_type}' for release.mode release_please, e.g. %r"
+                    % (pattern, DEFAULT_SQUASH_TITLE)))
+    method = get(cfg, "repo.merge_method", "squash")
+    if get(cfg, "repo.integration", "pr") == "pr" and method != "squash":
+        out.append(("repo.merge_method",
+                    "%r lands branch commits unchanged; release.mode release_please with integration pr needs 'squash'"
+                    % method))
+    return out
+
+
+def warnings(cfg):
+    """Return a list of (key, problem) that do not block the skills."""
+    out = []
+    if get(cfg, "repo.pr_title_pattern") and get(cfg, "repo.merge_method", "squash") == "squash":
+        out.append(("repo.pr_title_pattern",
+                    "ignored with merge_method squash; the PR title comes from squash_title_pattern"))
+    return out
+
+
 def readiness(cfg, path, skill=None):
     """Return a list of (key, problem) that block the sdlc skills; [] means ready."""
     if not path:
@@ -183,6 +215,7 @@ def readiness(cfg, path, skill=None):
     if "research" in cfg and not isinstance(cfg["research"], dict):
         out.append(("research", "must be a mapping, e.g. 'research: { mode: never }'"))
     out += triage_problems(cfg)
+    out += release_problems(cfg)
     auto = get(cfg, "autonomy.auto_mode")
     if auto is not None and not isinstance(auto, bool):
         out.append(("autonomy.auto_mode", "must be true or false"))
@@ -241,6 +274,8 @@ def main(argv):
         problems = readiness(cfg, path, skill)
         for key, problem in problems:
             print("NOT_READY %s: %s" % (key, problem))
+        for key, problem in warnings(cfg):
+            print("WARN %s: %s" % (key, problem))
         if not problems:
             print("OK %s%s" % (path, " (for %s)" % skill if skill else ""))
         print("RESULT " + ("NOT_READY" if problems else "READY"))

@@ -268,11 +268,12 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    `{{rules.commit_groups}}` group). Set the ticket stage to `review`.
 5. **Land it (this session only), one subtask at a time**, with the steps of `{{repo.integration}}` in
    `integration.md`:
-   - **`direct`:** archive the change, squash-commit onto the up-to-date default branch, push, close
-     the ticket.
+   - **`direct`:** archive the change, lint the squash title with `output_lint.py --kind commit
+     --landing`, squash-commit onto the up-to-date default branch, push, close the ticket.
    - **`pr`, ready for review** (the Phase 3 answer): archive the change on the branch, push the
      branch, write the PR body (`integration.md`, "PR body") and lint it with
-     `output_lint.py --kind pr`, create the PR, wait for its checks (code host `pr-checks`), then merge it
+     `output_lint.py --kind pr`, lint the PR title with `--kind commit --landing` (`integration.md`,
+     "Commit titles"), create the PR, wait for its checks (code host `pr-checks`), then merge it
      (`integration.md` "Land"). The Phase 3 acceptance covers this merge. If the merge is blocked by
      required reviews, stop landing, finish the other work that does not depend on it, and list the
      waiting PRs in the report.

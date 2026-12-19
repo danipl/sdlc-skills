@@ -184,8 +184,11 @@ Applies to review findings, bug reports, audit problems, manual-test results, an
 ## 8. Commit messages
 
 - Subject: `{{repo.commit_pattern}}` on ticket branches, `{{repo.squash_title_pattern}}` on the
-  default branch. Imperative mood ("Add", "Fix", not "Added", "Fixes"), at most 72 characters, no
-  final period.
+  default branch. With squash merge the PR title is that landing subject, so it uses
+  `{{repo.squash_title_pattern}}` too. Lint a landing subject with `--kind commit --landing`: under
+  `release.mode: release_please` it must be Conventional (`feat(CD-12): Add x`), or Release Please
+  leaves it out of the changelog.
+- Imperative mood ("Add", "Fix", not "Added", "Fixes"), at most 72 characters, no final period.
 - Body (optional): what and why, wrapped at 72, one bullet per area when there are several.
 - No banned words, no emoji, no "This commit …".
 
@@ -198,6 +201,7 @@ Applies to review findings, bug reports, audit problems, manual-test results, an
    ```bash
    python3 -I <config>/scripts/output_lint.py --kind report|artifact|commit|pr <file>
    ```
+   A landing title (PR title or squash subject) adds `--landing` to `--kind commit` (section 8).
    A PR body uses `--kind pr`: it also needs the Why, What changes, and Non-functional impact
    sections ([`integration.md`](integration.md), "PR body").
    Fix every `ERROR`, then lint again. Fix `WARN` lines unless there is a reason to keep them.
