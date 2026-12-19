@@ -4,7 +4,7 @@ import os
 import shutil
 import tempfile
 
-from helpers import TRIAGE_SCRIPTS, RepoTestCase
+from helpers import CONFIG_SCRIPTS, TRIAGE_SCRIPTS, RepoTestCase
 
 import triage_gate
 import triage_hosts
@@ -12,6 +12,7 @@ import triage_signals
 
 GATE = os.path.join(TRIAGE_SCRIPTS, "triage_gate.py")
 SIGNALS = os.path.join(TRIAGE_SCRIPTS, "triage_signals.py")
+LINT = os.path.join(CONFIG_SCRIPTS, "output_lint.py")
 CATEGORIES = triage_signals.JUDGMENT_CATEGORIES
 
 CONFIG = """\
@@ -428,6 +429,57 @@ class VerifyAndPlanTest(TriageCase):
             triage_hosts.comment_bodies, triage_hosts.whoami = orig
         self.assertEqual(rec["head_sha"], self.head)
         self.assertIn("bot", rec["found_in"])
+
+
+class ReportLintTest(TriageCase):
+    """The rendered reports follow the output standard: output_lint.py --kind report passes."""
+
+    def report(self, path=None):
+        path = path or os.path.join(self.out, "triage.md")
+        code, out = self.run_script(LINT, "--kind", "report", path)
+        self.assertEqual(code, 0, out)
+        self.assertIn("RESULT PASS", out)
+        with open(path, encoding="utf-8") as fh:
+            md = fh.read()
+        self.assertLess(md.index("## Decisions"), md.index("**Next step:**"))
+        return md
+
+    def test_auto_merge_report_passes_the_lint(self):
+        self.change()
+        self.review()
+        self.assertEqual(self.triage()["verdict"], "AUTO_MERGE")
+        self.assertIn("| Verdict AUTO_MERGE | Agent | `triage.json` verdict |", self.report())
+
+    def test_human_review_report_lists_answers_and_overrides(self):
+        self.change()
+        self.review()
+        cat = CATEGORIES[0]
+        tri = self.triage("max_lines=5000", answers={cat: {"answer": "YES", "what": "Looks risky.",
+                                                           "check": "Read it."}})
+        self.assertEqual(tri["verdict"], "HUMAN_REVIEW")
+        md = self.report()
+        self.assertIn("| Verdict HUMAN_REVIEW | Agent |", md)
+        self.assertIn("| %s: model answered YES, so a human checks it | Agent |" % cat, md)
+        self.assertIn("Override `max_lines` = 5000: refused, ", md)
+
+    def test_blocked_report_passes_the_lint(self):
+        self.change()
+        self.assertEqual(self.triage()["verdict"], "BLOCKED")
+        self.report()
+
+    def test_fallback_report_passes_the_lint(self):
+        self.change()
+        ctx = self.context()
+        code, out = self.gate("plan", "--pr", "7", "--in", self.out, "--context", ctx, "--mode", "ci")
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(self.out, "actions.json"), encoding="utf-8") as fh:
+            plan = json.load(fh)
+        self.assertEqual(plan["verdict"], "HUMAN_REVIEW")
+        self.report(plan["comment_file"])
+
+    def test_no_rows_writes_not_applicable(self):
+        self.assertEqual(triage_gate.decisions_section([]), ["## Decisions", "", "N/A — no decisions"])
+        self.assertIn("a \\| b", triage_gate.decisions_section([("a | b", "x")])[-1])
 
 
 class HostCommandTest(TriageCase):
