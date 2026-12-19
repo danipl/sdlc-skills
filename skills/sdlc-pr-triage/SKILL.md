@@ -61,6 +61,8 @@ The full design: four layers, host support, CI pattern, and threats are explaine
 
 1. **PR:** the PR the user named, or code host `pr-list <ID>`. No PR → stop: triage needs a pull
    request (in `direct` integration, say that triage gives a verdict only and continue).
+   For an epic delivered by `sdlc-epic-delivery` in `pr` mode, the target is the **epic PR**
+   (`integration.md`, "Epic PR"); its subtasks have no PR of their own, so `pr-list <EPIC-ID>`.
 2. **Mode:** `ci` when the pipeline says `--mode ci` or the `CI` environment variable is true;
    otherwise `local`. Say it in the first line: `Mode: local · Auto mode: off (from sdlc.yaml)`.
 3. **Facts source:** `repo.host` `github` or `gitlab` → the built-in adapter reads them. `other` →

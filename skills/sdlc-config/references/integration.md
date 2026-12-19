@@ -50,7 +50,7 @@ Rules:
   was skipped for a visible change, the user said the work is not finished, or CI on an earlier push
   of this branch failed; otherwise recommend **Ready for review**. (The local verification gate
   always passes before a push, so it never points to Draft.)
-- One answer covers all PRs of the same run (for example every subtask PR in `sdlc-epic-delivery`).
+- One answer covers all PRs of the same run (for example the epic PR of `sdlc-epic-delivery`).
 
 ### PR body
 
@@ -142,6 +142,24 @@ human: it merges only an `AUTO_MERGE` verdict, pinned to the head commit, and on
    the squash title for a squash merge, and branch deletion when `{{repo.delete_branch_on_merge}}`.
    Verify with `pr-view` that it is merged.
 3. **Close the ticket** (tracker `close-done`) and verify it.
+
+### Epic PR (`sdlc-epic-delivery`)
+
+An epic is one unit of work, so it gets one PR and one triage. The subtasks land as one squash
+commit each on an epic branch (`{{repo.branch_pattern}}` with type `epic`), after an automatic
+`sdlc-pr-review` of the ticket branch and the verification gate. They get no PR and no triage of
+their own.
+
+1. After the last subtask, push the epic branch and create one PR to `{{repo.default_branch}}`
+   ("Publish" steps 1 to 3). The body follows "PR body" for the whole epic, with one short part per
+   subtask, and one `{{repo.closes_pattern}}` line per subtask and one for the epic.
+2. **Triage target:** `sdlc-pr-triage` runs once, on the epic PR. A `HUMAN_REVIEW` verdict is one stop
+   for the user. Gate `triage.merge` and the human decision apply to the epic PR as to any PR.
+3. **Merge:** with `rebase` when the host allows rebase merges and the epic branch has no merge
+   commit, so the default branch keeps one commit per subtask (one changelog line each); otherwise
+   with `{{repo.merge_method}}`, and say so in the report. The OpenSpec
+   changes were archived on the ticket branches, so "Land" step 1 has nothing left to archive.
+4. Close every subtask ticket and the epic (tracker `close-done`), and verify.
 
 ---
 
