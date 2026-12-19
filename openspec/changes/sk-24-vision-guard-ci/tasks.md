@@ -1,0 +1,19 @@
+# Tasks
+
+## 1. TEST
+
+- [ ] 1.1 Add `check_part_lines`, `check_vision_files`, and `check_diagram` to `test/check_skills.py` and call them from `main`. Verify: `python3 -I test/check_skills.py` prints `RESULT PASS` on this branch.
+- [ ] 1.2 Add 5 tests to `test/python/test_check_skills.py` (no Part line, bad part name, missing VISION link, missing `principles.md`, skill missing from the diagram). Verify: each test removes one piece and the checker prints `RESULT FAIL`; `python3 -m unittest discover -s test/python` passes.
+
+## 2. DOCS
+
+- [ ] 2.1 Add the `review.blockers` rule to `.agents/sdlc.yaml`. Verify: `python3 -I skills/sdlc-config/scripts/sdlc_config.py get review.blockers` prints the rule.
+
+## 3. Verification gate
+
+- [ ] 3.1 Run the verification gate (`lint`, `typecheck`, `test` from `.agents/sdlc.yaml`). Verify: every command passes.
+- [ ] 3.2 Review check: run `sdlc-pr-review` on a test diff that drops a gate line from a SKILL.md. Verify: the review reports a BLOCKER. The test diff is not committed.
+
+## Workflow follow-up
+
+- After this change lands, run `sdlc-release` for 0.5.0.
