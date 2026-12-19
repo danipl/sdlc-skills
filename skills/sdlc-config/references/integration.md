@@ -50,7 +50,7 @@ Rules:
   was skipped for a visible change, the user said the work is not finished, or CI on an earlier push
   of this branch failed; otherwise recommend **Ready for review**. (The local verification gate
   always passes before a push, so it never points to Draft.)
-- One answer covers all PRs of the same run (for example every subtask PR in `sdlc-epic-delivery`).
+- One answer covers all PRs of the same run (for example the epic PR of `sdlc-epic-delivery`).
 
 ### PR body
 
@@ -155,8 +155,9 @@ their own.
    subtask, and one `{{repo.closes_pattern}}` line per subtask and one for the epic.
 2. **Triage target:** `sdlc-pr-triage` runs once, on the epic PR. A `HUMAN_REVIEW` verdict is one stop
    for the user. Gate `triage.merge` and the human decision apply to the epic PR as to any PR.
-3. **Merge:** with `rebase` when the host allows rebase merges, so the default branch keeps one
-   commit per subtask (one changelog line each); otherwise with `{{repo.merge_method}}`. The OpenSpec
+3. **Merge:** with `rebase` when the host allows rebase merges and the epic branch has no merge
+   commit, so the default branch keeps one commit per subtask (one changelog line each); otherwise
+   with `{{repo.merge_method}}`, and say so in the report. The OpenSpec
    changes were archived on the ticket branches, so "Land" step 1 has nothing left to archive.
 4. Close every subtask ticket and the epic (tracker `close-done`), and verify.
 

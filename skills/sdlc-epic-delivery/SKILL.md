@@ -300,8 +300,8 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    - **`direct`:** archive the change, squash-commit onto the up-to-date default branch, push, close
      the ticket.
    - **`pr`** (no PR per subtask): archive the change on the ticket branch; run `sdlc-pr-review` on
-     the branch in embedded mode (no PR, no human stop; a BLOCKER goes back to the worker, up to 3
-     rounds); run the gate; squash the ticket branch onto the epic branch as one commit
+     the ticket branch (no PR: the review stays in the chat; no human stop; a BLOCKER goes back to the
+     worker, up to 3 rounds); run the gate; squash the ticket branch onto the epic branch as one commit
      (`{{repo.squash_title_pattern}}`, the steps of `integration.md` mode `direct` "Land" step 2 with
      the epic branch in place of the default branch); push the epic branch; set the ticket to
      `review`. Never push the ticket branch. No triage per subtask.
@@ -314,8 +314,11 @@ with `openspec-apply-change` and the `sdlc-ticket-kickoff` rules, with these set
    - The manual test (`sdlc-manual-test`) is not run in this flow. List the visible changes in the
      epic report so the user can test them later.
 6. **Epic PR (`pr` mode, after the last subtask):** follow `integration.md` "Epic PR":
-   - Bring the epic branch up to date: when `<BASE>` moved, merge `<BASE>` into it (never rebase a
-     pushed branch), run the gate, push.
+   - Check the epic branch against the latest `<BASE>`: when `<BASE>` moved, merge it into a local
+     copy of the epic branch and run the gate there (do not push that merge; the rebase merge of the
+     PR replays the subtask commits on the latest `<BASE>`). Only on a conflict, push a merge of
+     `<BASE>` into the epic branch (never rebase a pushed branch); the PR then merges with
+     `{{repo.merge_method}}`, because a branch with a merge commit cannot be rebase-merged.
    - Write the body with the "PR body" sections for the whole epic, one short part per subtask under
      What changes, one `{{repo.closes_pattern}}` line per subtask and one for the epic. Lint it with
      `output_lint.py --kind pr`. Create the PR, ready or draft as answered in Phase 3.
