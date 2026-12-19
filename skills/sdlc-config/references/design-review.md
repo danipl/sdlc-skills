@@ -293,17 +293,24 @@ Report ──> Proceed ───────────────────
 
 ## 8. In the chat report
 
-The chat report shows a short summary and links to `design.md`. It does not copy the whole review.
-The section has this fixed shape; check it before sending, together with `output_lint.py --kind
-report` (output standard, section 9):
+The chat report shows the key design highlights directly and links to `design.md` for the full tables
+and trade-offs. Copy the diagrams and interface code blocks into the chat so the user can decide
+**Proceed**, **Refine**, or **Blast radius** without opening the file first. When a change touches
+any critical decision category from [`autonomy.md`](autonomy.md) section 3 (or
+`{{autonomy.critical_extra}}`), these diagrams and code blocks are **always** required in the chat
+before approval — never replace them with prose or a file link alone.
+
+The SOLID table, Reuse table, and full prose stay in `design.md`. The section has this fixed shape;
+check it before sending, together with `output_lint.py --kind report` (output standard, section 9):
 
 ```bash
 python3 -I <config>/scripts/design_check.py report $SCRATCH/sdlc-ticket-kickoff-report.md
 ```
 
-It fails when a bullet is missing or out of order, when the blast radius value is not one of the three
-forms below, when a SOLID violation names no decision, or when the blast radius is `Recommended` and
-the approval stop has no numbered `**Blast radius**` option.
+It fails when a bullet is missing or out of order, when `Interfaces` is not `None` and the section
+has no interface code block (`#### \`Name\` (new | changed | new implementation)`), when the blast
+radius value is not one of the three forms below, when a SOLID violation names no decision, or when
+the blast radius is `Recommended` and the approval stop has no numbered `**Blast radius**` option.
 
 ```markdown
 ## 4. Design Review
@@ -311,12 +318,16 @@ Full detail: [design.md](<path>#design-review). <or: N/A — <reason>.>
 
 <the code-path diagram from 3.1, rendered as `{{communication.diagram}}` says (kickoff [`report-diagrams.md`](../../sdlc-ticket-kickoff/references/report-diagrams.md))>
 
+<any `stateDiagram-v2` block from 3.2 when a state machine changes>
+
 - **State machines:** <name — change, one line each> / None.
 - **Interfaces:** <`Name` (New/Changed, compatible or breaking) — one line each> / None.
 - **SOLID:** <all hold | violations: rule — one line each, with the decision>.
 - **Patterns:** <pattern — where> / None.
 - **Reuse:** <n> reused, <n> extended, <n> new.
 - **Blast radius:** <Not run — no trigger | Recommended: <trigger> | Done: <n> High, <n> Medium risk areas>.
+
+<each interface heading and code block from 3.3 when Interfaces is not None>
 ```
 
 ## 9. In the review (`sdlc-pr-review`)

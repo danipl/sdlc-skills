@@ -330,8 +330,8 @@ Short summary. Full detail: `design.md`.
 ---
 
 ## 4. Design Review
-<The fixed summary of [`design-review.md`](../sdlc-config/references/design-review.md) section 8: link, code-path diagram, then the State machines, Interfaces,
-SOLID, Patterns, Reuse, and Blast radius bullets. Or: N/A — reason.>
+<The [`design-review.md`](../sdlc-config/references/design-review.md) section 8 highlights: link, code-path and state-machine diagrams,
+the 6 summary bullets, and interface code blocks (always shown for critical changes). Or: N/A — reason.>
 
 ---
 

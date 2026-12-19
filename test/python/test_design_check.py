@@ -109,6 +109,14 @@ Full detail: [design.md](openspec/changes/proj-1-pay/design.md#design-review)
 - **Reuse:** 1 reused, 0 extended, 1 new.
 - **Blast radius:** Recommended: `OrderRepo.save` has callers outside this change.
 
+#### `PaymentPort` (new)
+```ts
+export interface PaymentPort {
+  /** Charges the order total. */
+  charge(orderId: OrderId, amount: Money): Promise<ChargeResult>;
+}
+```
+
 ## Awaiting Your Approval
 
 1. **Proceed** — implement the plan.
@@ -226,6 +234,20 @@ class DesignCheckTest(RepoTestCase):
     def test_report_blast_radius_value(self):
         self.assertFail("report", REPORT.replace("- **Blast radius:** Recommended:", "- **Blast radius:** Maybe:"),
                         "Blast radius must be")
+
+    def test_report_interfaces_require_code_block(self):
+        start = REPORT.index("#### `PaymentPort` (new)")
+        end = REPORT.index("## Awaiting Your Approval")
+        self.assertFail("report", REPORT[:start] + REPORT[end:], "include each interface heading")
+
+    def test_report_interfaces_none_needs_no_code_block(self):
+        start = REPORT.index("#### `PaymentPort` (new)")
+        end = REPORT.index("## Awaiting Your Approval")
+        text = (REPORT[:start] + REPORT[end:]).replace(
+            "- **Interfaces:** `PaymentPort` (New), `OrderRepo.save` (Changed, compatible).",
+            "- **Interfaces:** None.",
+        )
+        self.assertPass("report", text)
 
     def test_escaped_pipe_stays_in_cell(self):
         text = DESIGN.replace("| `OrderService.place` |\n| `OrderRepo.save`", "| `Foo \\| Bar` |\n| `OrderRepo.save`")
