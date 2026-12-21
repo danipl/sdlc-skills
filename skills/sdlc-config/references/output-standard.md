@@ -202,8 +202,10 @@ Applies to review findings, bug reports, audit problems, manual-test results, an
    python3 -I <config>/scripts/output_lint.py --kind report|artifact|commit|pr <file>
    ```
    A landing title (PR title or squash subject) adds `--landing` to `--kind commit` (section 8).
-   A PR body uses `--kind pr`: it also needs the Why, What changes, and Non-functional impact
-   sections ([`integration.md`](integration.md), "PR body").
+   A PR body uses `--kind pr`: it requires non-empty `Summary`, `Why`, `How`, `Design analysis`,
+   and `Non-functional impact` sections ([`integration.md`](integration.md), "PR body"), and warns
+   when prose outside code blocks mentions `sdlc-*` skill names or `OpenSpec` (respecting
+   `communication.allow`).
    Fix every `ERROR`, then lint again. Fix `WARN` lines unless there is a reason to keep them.
 2. **Design Review:** `design.md` and the kickoff report section that summarizes it are also checked
    with `scripts/design_check.py` (see [`design-review.md`](design-review.md) section 5 and 8),

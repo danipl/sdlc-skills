@@ -7,8 +7,10 @@ Usage:
 Prints one line per problem: "ERROR <line>: <message>" or "WARN <line>: <message>".
 Last line: "RESULT PASS" or "RESULT FAIL" (exit 1 on FAIL). Warnings do not fail.
 
---kind pr checks a pull request body: it needs non-empty Why, What changes, and Non-functional
-impact sections (headings of level 2 to 4, case ignored), plus the writing checks of artifact.
+--kind pr checks a pull request body: it needs non-empty Summary, Why, How, Design analysis, and
+Non-functional impact sections (headings of level 2 to 4, case ignored), warns on sdlc-* or
+OpenSpec mentions in prose outside code blocks (respecting communication.allow), and runs the
+writing checks of artifact.
 
 --kind commit --landing checks the title that lands on the default branch (a PR title or a squash
 subject). When .agents/sdlc.yaml has release.mode: release_please, the subject must be a
@@ -145,8 +147,21 @@ def check_decisions(lines, err):
         err(i + 1, "'## Decisions' needs a table with a 'Made by' column, or 'N/A — <reason>'")
 
 
-PR_SECTIONS = ("Why", "What changes", "Non-functional impact")
+PR_SECTIONS = ("Summary", "Why", "How", "Design analysis", "Non-functional impact")
 PR_HEADING = re.compile(r"^#{2,4}\s+(.+?)\s*#*\s*$")
+PR_NOISE_RE = re.compile(r"\b(sdlc-[a-z0-9-]+|openspec)\b", re.I)
+
+
+def check_pr_noise(body, allow, warn):
+    """PR kind only. Warn when prose outside code blocks mentions sdlc-* or OpenSpec,
+    unless allowed in communication.allow."""
+    for n, t in body:
+        for m in PR_NOISE_RE.finditer(t):
+            term = m.group(1)
+            low = term.lower()
+            if low in allow or (low.startswith("sdlc-") and "sdlc-*" in allow):
+                continue
+            warn(n, "process noise '%s': keep SDLC workflow terms out of PR descriptions" % term)
 
 
 def check_pr_sections(lines, err):
@@ -266,6 +281,7 @@ def main():
                    "Release Please skips it (release.mode release_please)")
     elif args.kind == "pr":
         check_pr_sections(lines, err)
+        check_pr_noise(body, allow, warn)
     elif args.kind == "step":
         if any(l.startswith("> **TL;DR**") for l in lines):
             warn(1, "step messages do not start with a TL;DR")
