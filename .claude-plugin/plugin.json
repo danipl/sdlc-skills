@@ -1,6 +1,6 @@
 {
   "name": "sdlc-skills",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Agent skills that run the software development lifecycle: idea, ticket, plan, code, test, review, release.",
   "author": {
     "name": "Daniel Pardo"
