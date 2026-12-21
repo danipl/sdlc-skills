@@ -1,6 +1,6 @@
 ---
 name: "sdlc-ticket-create"
-description: "Use this skill whenever a user wants to create, log, or track a task, bug, epic, or subtask in the project tracker (GitHub Issues, GitLab Issues, Jira, Linear, YouTrack, or another board) — e.g. 'Create ticket', 'Create task', 'Create epic', 'Log bug', 'Crear ticket/tarea/épica', 'vamos a crear un ticket', '/sdlc-ticket-create'. Writes Problem / Goal / Scope / Out of Scope / Definition of Done + a single-fenced AI Agent Prompt, sets type, epic and stage fields from .agents/sdlc.yaml, keeps tickets unassigned, runs an automatic quality gate, and supports epic + subtask hierarchies. Also the authoritative procedure for closing a ticket as done. Not for auditing existing tickets (sdlc-ticket-audit)."
+description: "Use this skill whenever a user wants to create, log, or track a task, bug, epic, or subtask in the project tracker (GitHub Issues, GitLab Issues, Jira, Linear, YouTrack, or another board) — e.g. 'Create ticket', 'Create task', 'Create epic', 'Log bug', 'Crear ticket/tarea/épica', 'vamos a crear un ticket', '/sdlc-ticket-create'. Writes Problem / Goal / Scope / Out of Scope / Definition of Done, sets type, epic and stage fields from .agents/sdlc.yaml, keeps tickets unassigned, runs an automatic quality gate, and supports epic + subtask hierarchies. Also the authoritative procedure for closing a ticket as done. Not for auditing existing tickets (sdlc-ticket-audit)."
 user-invocable: true
 triggers:
   - "create ticket"
@@ -61,7 +61,7 @@ For complex features or epics:
    updating it instead.
 4. **Confirm with the requester** in one proposal with your suggested value for each field:
    - **Title:** short, names the problem and scope.
-   - **Body:** Problem, Goal, Scope, Out of Scope, Definition of Done, AI Agent Prompt.
+   - **Body:** Problem, Goal, Scope, Out of Scope, Definition of Done.
    - **Type:** feature (default), bug, task, or docs (mapped by the adapter).
    - **Stage:** `backlog` unless the requester asks otherwise.
    - **Priority:** only when the tracker has a priority field (Jira, Linear, YouTrack) or `priority_labels` is set.
@@ -142,20 +142,11 @@ Decisions and Accepted Defaults — see [`ticket-decisions.md`](../sdlc-config/r
 
 - <criterion 1 — testable>
 - <criterion 2 — testable>
-
----
-
-## AI Agent Prompt
-
-<single fenced block — see the format rules>
 ```
 
 - For a subtask, add `Part of <EPIC-ID>` (`Part of #<n>` for GitHub / GitLab Issues) near the top of the body.
 - For a docs-only or tooling-only ticket with no behavior change, add `skip_specs: true` and the
   reason in Scope, so kickoff writes an OpenSpec change without delta specs.
-- **AI Agent Prompt:** follow
-  [`../sdlc-config/references/ai-agent-prompt.md`](../sdlc-config/references/ai-agent-prompt.md)
-  ("Ticket version"). One fenced block, 4-space indentation inside, always last.
 
 ### Fields
 
@@ -176,8 +167,7 @@ Read the ticket back (tracker `read`) and check:
 1. A valid id (`<ID>`) and URL came back.
 2. Type, epic marker (for epics), and stage are as expected.
 3. Assignee is empty (when `keep_unassigned`).
-4. The body has `Problem`, `Goal`, `Scope`, `Out of Scope`, `Definition of Done`, and the
-   `AI Agent Prompt` in one fenced block at the end.
+4. The body has `Problem`, `Goal`, `Scope`, `Out of Scope`, and `Definition of Done`.
 
 If any check fails, fix it with tracker `edit` / `unassign` and read it back again.
 
@@ -223,7 +213,7 @@ that gives the reason and the evidence.
 | **Type** | Feature / Bug / Task / Docs |
 | **Stage** | `<backlog stage>` |
 | **Assignee** | Unassigned (verified) |
-| **Quality Gate** | `PASS` (all sections + single-fenced AI Agent Prompt + fields verified) |
+| **Quality Gate** | `PASS` (all sections + fields verified) |
 
 ## Scope & Objective
 - **Problem & Goal:** <1–2 sentences.>
@@ -252,7 +242,7 @@ that gives the reason and the evidence.
 | **Stage** | `<backlog stage>` |
 | **Subtasks Created** | `<N>` |
 | **Links** | `<N>` subtasks linked and verified |
-| **Quality Gate** | `PASS` (all unassigned, fields set, AI Agent Prompts formatted) |
+| **Quality Gate** | `PASS` (all unassigned, fields set) |
 
 ## Linked Subtasks
 | Code | Ticket | Layer | Summary | Link |

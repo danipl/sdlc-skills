@@ -222,7 +222,7 @@ Run steps 1–5 without asking, then ask once (step 6).
 2. **One umbrella ticket** via `sdlc-ticket-create`: title `Visual review polish: <screens>`, stage
    `review`, unassigned. Problem / Goal / Scope (grouped by screen, from the log) / Out of Scope
    (tickets created in the session + known gaps) / DoD (checks that passed, "each changed screen
-   checked in the browser at <widths>") / AI Agent Prompt.
+   checked in the browser at <widths>").
 3. **Rename to the ticket:**
    ```bash
    git branch -m feature/visual-review <branch from {{repo.branch_pattern}}, slug visual-review-<slug>>

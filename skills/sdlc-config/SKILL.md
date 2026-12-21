@@ -1,6 +1,6 @@
 ---
 name: sdlc-config
-description: "Set up or update the per-project settings file (.agents/sdlc.yaml) that every sdlc-* skill reads: tracker (GitHub, GitLab, Jira, Linear, YouTrack, or any board), code host (GitHub or GitLab), ticket key, repo, branch and commit rules, integration mode (pull requests or direct squash to the default branch), OpenSpec, layers, commands, project rules, UI, i18n, review checks, PR triage, manual-test stack, release mode. Also runs the doctor: checks that the tools this project needs (git, Python, OpenSpec, gh / glab, the tracker's CLI or MCP server, the build toolchain, Docker) are installed and logged in, and gives the exact install and login commands. Use when the user says 'set up sdlc for this project', 'configure sdlc', 'init sdlc config', 'check my sdlc setup', 'sdlc doctor', '/sdlc-config', or when another sdlc-* skill finds no sdlc.yaml or a missing tool. Also holds the shared references (Step 0, tracker contract and adapters, code host, integration, Decision Brief, AI Agent Prompt, OpenSpec guide, output standard) the other sdlc skills load."
+description: "Set up or update the per-project settings file (.agents/sdlc.yaml) that every sdlc-* skill reads: tracker (GitHub, GitLab, Jira, Linear, YouTrack, or any board), code host (GitHub or GitLab), ticket key, repo, branch and commit rules, integration mode (pull requests or direct squash to the default branch), OpenSpec, layers, commands, project rules, UI, i18n, review checks, PR triage, manual-test stack, release mode. Also runs the doctor: checks that the tools this project needs (git, Python, OpenSpec, gh / glab, the tracker's CLI or MCP server, the build toolchain, Docker) are installed and logged in, and gives the exact install and login commands. Use when the user says 'set up sdlc for this project', 'configure sdlc', 'init sdlc config', 'check my sdlc setup', 'sdlc doctor', '/sdlc-config', or when another sdlc-* skill finds no sdlc.yaml or a missing tool. Also holds the shared references (Step 0, tracker contract and adapters, code host, integration, Decision Brief, OpenSpec guide, output standard) the other sdlc skills load."
 user-invocable: true
 ---
 
@@ -54,7 +54,6 @@ All paths are relative to this skill's folder (`../sdlc-config/` from any other 
 | `references/autonomy.md` | Auto mode, gates, and critical decisions |
 | `../sdlc-pr-triage/references/triage-ci.md` | How to connect PR triage to any CI system and code host |
 | `references/research-gate.md` | When kickoff, audit, and epic delivery reuse, run, ask for, or skip `sdlc-ticket-research` |
-| `references/ai-agent-prompt.md` | AI Agent Prompt format for tickets and reviews |
 | `references/openspec.md` | OpenSpec commands and ownership rules |
 | `references/output-standard.md` | Output standard for every report, artifact, and commit: skeleton, style, no AI slop, feedback rules |
 | `examples/*.yaml` | Filled examples |

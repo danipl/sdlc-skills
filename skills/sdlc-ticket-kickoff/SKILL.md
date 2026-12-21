@@ -183,8 +183,9 @@ the plan against it. No table: `Confirmed decisions: none listed`.
 Never assume the code matches the day the ticket was written. Inspect code and living specs. With a
 Context Brief, start from its sections and check only what changed since its `Base commit`:
 
-1. **Extract prompt & acceptance criteria:** Problem, Goal, Scope, Definition of Done, and
-   `## AI Agent Prompt`. Read every linked ADR (tracker `read-adr` or `{{adr.path}}`).
+1. **Extract acceptance criteria:** Problem, Goal, Scope, Out of Scope, and Definition of Done
+   (silently ignore extra trailing sections on older tickets). Read every linked ADR (tracker
+   `read-adr` or `{{adr.path}}`).
 2. **Living specs:** `openspec list --specs`; read every spec the ticket touches
    (`openspec show "<spec-id>" --type spec`), plus `{{openspec.key_specs}}` for the areas involved.
 3. **Implementation drift:** inspect the code with CodeGraph when `.codegraph/` exists, else grep and
@@ -204,7 +205,7 @@ Context Brief, start from its sections and check only what changed since its `Ba
 | :--- | :--- | :--- |
 | Prior implementation | None / Partial / Done | `file:line` or N/A |
 | Drift / divergence | None / Found | old assumption → current reality |
-| Ticket prompt usable as-is | Yes / Needs adjustment | one-line reason |
+| Ticket usable as-is | Yes / Needs adjustment | one-line reason |
 | Specs loaded | `<spec-id>`, ... | paths |
 ```
 
