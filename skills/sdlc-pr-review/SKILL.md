@@ -1,6 +1,6 @@
 ---
 name: "sdlc-pr-review"
-description: "Strict review of a ticket branch or a GitHub pull request — e.g. 'review PR', 'review the PR for <ID>', 'revisa la PR', 'review branch', 'revisa la rama', '/sdlc-pr-review' — and the close-out after approval ('close it', 'merge it', 'cierrala', 'mergeala', 'squash to main'). Binding severity rules, static checks from .agents/sdlc.yaml, i18n audit, project invariants and paired files, DoD and OpenSpec plan reconciliation in both directions, CI gate for PRs, structured report with an AI Agent Prompt when findings exist, re-review of fix commits, then landing (PR merge or direct squash) with OpenSpec archive and ticket close."
+description: "Strict review of a ticket branch or a GitHub pull request — e.g. 'review PR', 'review the PR for <ID>', 'revisa la PR', 'review branch', 'revisa la rama', '/sdlc-pr-review' — and the close-out after approval ('close it', 'merge it', 'cierrala', 'mergeala', 'squash to main'). Binding severity rules, static checks from .agents/sdlc.yaml, i18n audit, project invariants and paired files, DoD and OpenSpec plan reconciliation in both directions, CI gate for PRs, structured report, re-review of fix commits, then landing (PR merge or direct squash) with OpenSpec archive and ticket close."
 user-invocable: true
 triggers:
   - "review PR"
@@ -16,7 +16,7 @@ triggers:
   - "mergeala"
   - "squash a main"
 metadata:
-  workflow: "Branch/PR review -> findings + AI Agent Prompt -> re-review -> close-out via integration.md"
+  workflow: "Branch/PR review -> findings -> re-review -> close-out via integration.md"
 ---
 
 # SDLC PR Review — strict review with fixed output
@@ -211,9 +211,7 @@ _(re-reviews only: previous-round status, one line per finding: FIXED / STILL OP
 **Next step:** <one step, e.g. "fix BLOCKER-1, commit, then say 'review again'" or "say 'close it' to archive and land">.
 ```
 
-When findings exist (Blockers > 0 or Suggestions > 0), also write the full review with the
-`## AI Agent Prompt` block (review version of
-[`ai-agent-prompt.md`](../sdlc-config/references/ai-agent-prompt.md)):
+When findings exist (Blockers > 0 or Suggestions > 0), also write the full review:
 - `direct` mode: to `$SCRATCH/review-<id>.md`, and give its path.
 - `pr` mode (gate `review.post`): post it on the PR with code host `pr-review` (request changes for REQUEST CHANGES,
   comment for APPROVED WITH SUGGESTIONS, approve for APPROVED). If the host refuses (you cannot

@@ -158,7 +158,7 @@ Make this decision first. If the answer is CLOSE, skip Decision 2.
 | Verdict | Choose it when | Typical evidence |
 | :--- | :--- | :--- |
 | **CLOSE** | Any one of these is true: (a) all Scope items are `Done` (for example an archived OpenSpec change already covers them); (b) another open ticket covers the same work; (c) a later ADR, spec, or product decision removed the need; (d) the benefit is too small for the cost — no user, security, or developer-time gain you can name; (e) it is based on a wrong assumption about the code. | Commit or file that already does it; duplicate ticket id; ADR that replaced it |
-| **UPDATE** | The goal is still worth it, but the ticket text is wrong or weak: some items are `Done` or `Conflicts`; paths or names are out of date; the Definition of Done cannot be tested; required sections are missing (Problem, Goal, Scope, Out of Scope, Definition of Done, AI Agent Prompt); dependencies point to closed or wrong tickets. | Old text → correct text, with the file or spec that proves it |
+| **UPDATE** | The goal is still worth it, but the ticket text is wrong or weak: some items are `Done` or `Conflicts`; paths or names are out of date; the Definition of Done cannot be tested; required sections are missing (Problem, Goal, Scope, Out of Scope, Definition of Done); dependencies point to closed or wrong tickets. | Old text → correct text, with the file or spec that proves it |
 | **KEEP** | The goal is still worth it, the Scope matches the code today, and every Definition of Done item can be tested. | Section 2 shows only `Not started` items with clear text |
 
 Rules:
@@ -254,16 +254,15 @@ with no ADR). Never drop a row — the table always has the same rows.
 | # | Check | What passes |
 | :--- | :--- | :--- |
 | 1 | **Required sections** | Problem, Goal, Scope, Out of Scope, Definition of Done present; DoD items can be tested |
-| 2 | **AI Agent Prompt** | One `## AI Agent Prompt` at the end, in one fenced block, paths match the code today |
-| 3 | **Subtask links** | Each subtask is linked to the epic (tracker `children`) and the epic's task list names it |
-| 4 | **ADR ticket list** | The ADR's ticket table lists every subtask (subtasks added later are often missing) |
-| 5 | **Decision coverage** | Each ADR decision (`D1`…`Dn`) is covered by a ticket; each ticket traces back to a decision |
-| 6 | **Dependencies** | The epic's order matches each ticket's `Dependencies` section (the ticket's own section wins) |
-| 7 | **Contradictions** | Follow the main flow end to end; no step needs something another step forbids |
-| 8 | **Project rules** | The ticket respects `{{rules.invariants}}`, `{{rules.data_model}}`, and `{{rules.ui}}`; it names both sides of any `{{rules.paired_files}}` it touches; copy follows `{{i18n.rule}}` when `{{i18n.enabled}}` |
-| 9 | **OpenSpec alignment** | No conflict with the living specs; if the ticket changes required behavior, it says so (`MODIFIED` / `REMOVED Requirements`) |
-| 10 | **OpenSpec change state** | No archived change already did this work; an active change for the ticket (if any) matches the ticket and passes `openspec validate <name> --strict` |
-| 11 | **Confirmed decisions** | Scope, Out of Scope, and DoD do not contradict a row of the ticket's own `## Decisions` table ([`ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md)); `N/A` when there is no table |
+| 2 | **Subtask links** | Each subtask is linked to the epic (tracker `children`) and the epic's task list names it |
+| 3 | **ADR ticket list** | The ADR's ticket table lists every subtask (subtasks added later are often missing) |
+| 4 | **Decision coverage** | Each ADR decision (`D1`…`Dn`) is covered by a ticket; each ticket traces back to a decision |
+| 5 | **Dependencies** | The epic's order matches each ticket's `Dependencies` section (the ticket's own section wins) |
+| 6 | **Contradictions** | Follow the main flow end to end; no step needs something another step forbids |
+| 7 | **Project rules** | The ticket respects `{{rules.invariants}}`, `{{rules.data_model}}`, and `{{rules.ui}}`; it names both sides of any `{{rules.paired_files}}` it touches; copy follows `{{i18n.rule}}` when `{{i18n.enabled}}` |
+| 8 | **OpenSpec alignment** | No conflict with the living specs; if the ticket changes required behavior, it says so (`MODIFIED` / `REMOVED Requirements`) |
+| 9 | **OpenSpec change state** | No archived change already did this work; an active change for the ticket (if any) matches the ticket and passes `openspec validate <name> --strict` |
+| 10 | **Confirmed decisions** | Scope, Out of Scope, and DoD do not contradict a row of the ticket's own `## Decisions` table ([`ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md)); `N/A` when there is no table |
 
 ---
 
@@ -359,16 +358,15 @@ OpenSpec changes this will produce: <N> (one per ticket or subtask).
 | # | Check | Result | Evidence |
 | :--- | :--- | :--- | :--- |
 | 1 | Required sections | `PASS` / `FAIL` / `N/A` | |
-| 2 | AI Agent Prompt | | |
-| 3 | Subtask links | | |
-| 4 | ADR ticket list | | |
-| 5 | Decision coverage | | |
-| 6 | Dependencies | | |
-| 7 | Contradictions | | |
-| 8 | Project rules | | |
-| 9 | OpenSpec alignment | | |
-| 10 | OpenSpec change state | | |
-| 11 | Confirmed decisions | | |
+| 2 | Subtask links | | |
+| 3 | ADR ticket list | | |
+| 4 | Decision coverage | | |
+| 5 | Dependencies | | |
+| 6 | Contradictions | | |
+| 7 | Project rules | | |
+| 8 | OpenSpec alignment | | |
+| 9 | OpenSpec change state | | |
+| 10 | Confirmed decisions | | |
 
 ## 6. Problems found
 **Blockers** (must fix before work starts):
@@ -424,8 +422,8 @@ approved. A CLOSE without the work, or dropping a subtask, always asks (critical
 
 1. **Snapshot first:** save every ticket body you will edit to `$SCRATCH/audit-snapshot-<id>.json`,
    so you can restore it.
-2. **UPDATE:** tracker `edit` with the new body. Keep the `sdlc-ticket-create` description structure
-   and AI Agent Prompt rules. If an active OpenSpec change exists for the ticket, run
+2. **UPDATE:** tracker `edit` with the new body. Keep the `sdlc-ticket-create` description
+   structure. If an active OpenSpec change exists for the ticket, run
    `openspec-update-change` (`/opsx:update <change>`) so the change matches the new ticket text, and
    finish with `openspec validate <change> --strict`.
 3. **CLOSE:**
