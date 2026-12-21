@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/danipl/sdlc-skills/compare/v0.7.0...v0.8.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **SK-50:** Improve PR descriptions for reviewers ([#53](https://github.com/danipl/sdlc-skills/issues/53))
+
+### Features
+
+* **SK-50:** Improve PR descriptions for reviewers ([#53](https://github.com/danipl/sdlc-skills/issues/53)) ([621a8eb](https://github.com/danipl/sdlc-skills/commit/621a8eba024a2a6e45a9248991772cc85faf88e4))
+
 ## [0.7.0](https://github.com/danipl/sdlc-skills/compare/v0.6.0...v0.7.0) (2026-12-19)
 
 
