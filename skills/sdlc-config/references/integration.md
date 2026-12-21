@@ -68,38 +68,54 @@ Rules:
 
 ### PR body
 
-The PR body is for a human reviewer who reads only the description. It says what behaves
-differently and what to check, not how the work was done.
+The PR body is for human and AI reviewers who read only the description. It gives a compact summary
+of what was delivered, why and how it works, and the key design highlights, with no SDLC workflow
+noise.
 
-**Without `{{repo.pr_template}}`**, use these parts, in this order:
+**Without `{{repo.pr_template}}`**, use these 6 sections, in this order:
 
 ```markdown
-## Why
-<The problem in user terms, 1–2 sentences.>
+## Summary
+<2–3 sentences describing what was delivered.>
 
-## What changes
-- <Behavior before → after, for the people who use it. One line each.>
+## Why
+<1–2 sentences on the problem or goal, in user terms.>
+
+## How
+<Readable explanation of the approach and key behavior changes before → after.>
+
+## Design analysis
+<Summarized Design Review from `design.md`: Mermaid code-path flow, changed `stateDiagram-v2` (if
+any), main interface code or `diff` blocks, and a 1–2 line summary of SOLID, patterns, and reuse.
+Include the Blast radius table when it was run. Wrap large tables or more than 3 interface blocks in
+`<details>`. For trivial changes, write one line: `N/A — <reason>`.>
 
 ## Non-functional impact
 - <Performance and token cost, compatibility and breaking changes, security, CI time. Or "None".>
 
-## Risks and how to review
-1. <The 1–3 places to look first, and why.>
+## How to review & test
+1. <The 1–3 key places to inspect first, and why.>
+- <Checks run outside CI (manual test, dry runs), or "CI on the PR.">
 
-## How it was tested
-<One line and a link to CI. Detail only checks that CI does not run: manual test, dry runs.>
-
-Ticket: [<ID>](<ID-URL>) · OpenSpec: `openspec/changes/<change>/` (the archive path once it is archived)
+Ticket: [<ID>](<ID-URL>)
+{{repo.closes_pattern}}
 ```
 
+Include `{{repo.closes_pattern}}` in the footer only when configured (with `{ID}` / `{n}` filled in).
+Keep only `Ticket: [<ID>](<ID-URL>)` and `{{repo.closes_pattern}}` in the footer; omit `OpenSpec`
+links.
+
 **With `{{repo.pr_template}}`**, fill every section of the template with honest checkboxes, and still
-cover the first three parts under headings named `Why`, `What changes`, and `Non-functional impact`
+include non-empty `Summary`, `Why`, `How`, `Design analysis`, and `Non-functional impact` headings
 (level 2 to 4, inside the template's own sections when needed).
 
-**Writing rule:** describe behavior, not files. No gate result tables (CI shows the checks). No
-workflow narration ("Part of the epic run", "Last code subtask"). A file name appears only when the
-reviewer must look at it. `output_lint.py --kind pr` fails a body without a non-empty Why, What
-changes, or Non-functional impact section. A worked example is in
+**Writing rule:** describe behavior and design, not a list of edited files. No gate result tables
+(CI shows the checks). No workflow narration ("Part of the epic run", "Last code subtask"). Exclude
+`sdlc-*` skill names, internal script names, and `OpenSpec` links or mentions. A file name appears
+only when the reviewer must look at it. `output_lint.py --kind pr` fails a body without non-empty
+`Summary`, `Why`, `How`, `Design analysis`, and `Non-functional impact` sections, and emits a
+non-blocking `WARN` when prose outside code blocks mentions `sdlc-*` skill names or `OpenSpec`
+(respecting `communication.allow`). A worked example is in
 [`pr-body-example.md`](pr-body-example.md).
 
 ### Publish (after the user chooses "Push + create PR")
