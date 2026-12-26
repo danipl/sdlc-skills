@@ -25,6 +25,12 @@ class CheckSkillsTest(unittest.TestCase):
         shutil.copy(os.path.join(ROOT, "AGENTS.md"), self.root)
         shutil.copytree(os.path.join(ROOT, ".github"), os.path.join(self.root, ".github"))
         shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(self.root, "docs"))
+        evals_src = os.path.join(ROOT, "test", "evals")
+        if os.path.isdir(evals_src):
+            for sub in ("fixtures", "scenarios"):
+                src = os.path.join(evals_src, sub)
+                if os.path.isdir(src):
+                    shutil.copytree(src, os.path.join(self.root, "test", "evals", sub))
 
     def path(self, rel):
         return os.path.join(self.root, rel)
@@ -141,6 +147,58 @@ class CheckSkillsTest(unittest.TestCase):
     def test_folder_without_skill_md(self):
         os.makedirs(self.path("skills/sdlc-empty"))
         self.assertError("skill folder has no SKILL.md")
+
+    def test_step0_link_missing(self):
+        self.edit("skills/sdlc-release/SKILL.md", "step0.md", "setup.md", count=-1)
+        self.assertError("does not link step0.md")
+
+    def test_step0_ready_command_missing(self):
+        self.edit("skills/sdlc-release/SKILL.md", "sdlc_config.py ready --skill sdlc-release", "sdlc_config.py check")
+        self.assertError("does not name 'sdlc_config.py ready --skill sdlc-release'")
+
+    def test_output_standard_missing(self):
+        self.edit("skills/sdlc-release/SKILL.md", "output-standard.md", "style.md", count=-1)
+        self.assertError("does not reference output-standard.md")
+
+    def test_decisions_section_missing_in_report_template(self):
+        self.edit("skills/sdlc-release/SKILL.md", "## Decisions", "## Notes", count=-1)
+        self.assertError("without a '## Decisions' section")
+
+    def test_unknown_gate_id_in_part_line(self):
+        self.edit("skills/sdlc-release/SKILL.md", "`release.publish`", "`release.magic`")
+        self.assertError("unknown gate ID 'release.magic'")
+
+    def test_kickoff_missing_pr_lint_guard(self):
+        self.edit("skills/sdlc-ticket-kickoff/SKILL.md", "output_lint.py --kind pr", "output_lint.py --kind report", count=-1)
+        self.assertError("sdlc-ticket-kickoff does not reference 'output_lint.py --kind pr'")
+
+    def test_epic_delivery_missing_pr_lint_guard(self):
+        self.edit("skills/sdlc-epic-delivery/SKILL.md", "output_lint.py --kind pr", "output_lint.py --kind report", count=-1)
+        self.assertError("sdlc-epic-delivery does not reference 'output_lint.py --kind pr'")
+
+    def test_audit_missing_ticket_decisions_guard(self):
+        self.edit("skills/sdlc-ticket-audit/SKILL.md", "ticket-decisions.md", "decisions.md", count=-1)
+        self.assertError("sdlc-ticket-audit does not reference ticket-decisions.md")
+
+    def test_eval_scenario_invalid_json(self):
+        with open(self.path("test/evals/scenarios/broken.json"), "w", encoding="utf-8") as fh:
+            fh.write("{not valid json")
+        self.assertError("invalid scenario JSON")
+
+    def test_eval_scenario_missing_fixture(self):
+        with open(self.path("test/evals/scenarios/bad-fixture.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"id": "bad", "fixture": "does-not-exist", "assertions": [{"type": "git_clean"}]}')
+        self.assertError("scenario fixture 'does-not-exist' does not exist")
+
+    def test_eval_scenario_empty_assertions(self):
+        with open(self.path("test/evals/scenarios/no-asserts.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"id": "bad", "fixture": "no-config", "assertions": []}')
+        self.assertError("non-empty 'assertions' list")
+
+    def test_eval_scenario_unknown_skill(self):
+        with open(self.path("test/evals/scenarios/bad-skill.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"id": "bad", "fixture": "no-config", "skill": "sdlc-ghost", "assertions": [{"type": "git_clean"}]}')
+        self.assertError("scenario 'skill' 'sdlc-ghost' is not a skill")
 
 
 if __name__ == "__main__":

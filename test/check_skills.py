@@ -25,6 +25,7 @@ Checks:
 Prints one line per problem ("ERROR file:line: message" or "WARN ..."), as GitHub annotations when
 GITHUB_ACTIONS is set. Last line: RESULT PASS or RESULT FAIL (exit 1 on FAIL). Warnings do not fail.
 """
+import json
 import os
 import re
 import sys
@@ -323,6 +324,106 @@ def check_decision_guard():
         error(path, 0, "kickoff does not name the critical category confirmed_decision")
 
 
+def check_step0(names):
+    for name in names:
+        if name == "sdlc-config":
+            continue
+        path = os.path.join(SKILLS, name, "SKILL.md")
+        if not os.path.isfile(path):
+            continue
+        text = read(path)
+        if "step0.md" not in text:
+            error(path, 0, "SKILL.md does not link step0.md (Step 0 is mandatory)")
+        ready_cmd = "sdlc_config.py ready --skill %s" % name
+        if ready_cmd not in text:
+            error(path, 0, "SKILL.md does not name '%s'" % ready_cmd)
+
+
+def check_output_standard_and_decisions(names):
+    for name in names:
+        path = os.path.join(SKILLS, name, "SKILL.md")
+        if not os.path.isfile(path):
+            continue
+        text = read(path)
+        if "output-standard.md" not in text:
+            error(path, 0, "SKILL.md does not reference output-standard.md")
+        if "> **TL;DR**" in text and "## Decisions" not in text:
+            error(path, 0, "SKILL.md has a report template ('> **TL;DR**') without a '## Decisions' section")
+
+
+def _autonomy_gate_ids():
+    path = os.path.join(SKILLS, "sdlc-config", "references", "autonomy.md")
+    if not os.path.isfile(path):
+        error(path, 0, "autonomy.md is missing (cannot validate gate IDs)")
+        return set()
+    text = read(path)
+    m = re.search(r"^##\s+2\.\s+Gates\b(.*?)(?:^##\s+3\.|\Z)", text, re.M | re.S)
+    if not m:
+        error(path, 0, "autonomy.md has no '## 2. Gates' section")
+        return set()
+    return set(re.findall(r"^\|\s*`([a-z0-9_.]+)`\s*\|", m.group(1), re.M))
+
+
+def check_gate_ids(names):
+    valid_gates = _autonomy_gate_ids()
+    if not valid_gates:
+        return
+    for name in names:
+        path = os.path.join(SKILLS, name, "SKILL.md")
+        if not os.path.isfile(path):
+            continue
+        lines = read(path).splitlines()
+        for idx, line in enumerate(lines, 1):
+            if line.startswith("Part:") and "Guards:" in line:
+                guards_part = line.split("Guards:", 1)[1]
+                for gate in re.findall(r"`([a-z0-9_.]+)`", guards_part):
+                    if gate not in valid_gates:
+                        error(path, idx, "unknown gate ID '%s' in Part line (not in autonomy.md section 2)" % gate)
+                break
+
+
+def check_living_spec_guards():
+    for name in ("sdlc-ticket-kickoff", "sdlc-epic-delivery"):
+        path = os.path.join(SKILLS, name, "SKILL.md")
+        if os.path.isfile(path) and "output_lint.py --kind pr" not in read(path):
+            error(path, 0, "%s does not reference 'output_lint.py --kind pr' (pr-description spec)" % name)
+    audit_path = os.path.join(SKILLS, "sdlc-ticket-audit", "SKILL.md")
+    if os.path.isfile(audit_path) and "ticket-decisions.md" not in read(audit_path):
+        error(audit_path, 0, "sdlc-ticket-audit does not reference ticket-decisions.md (ticket-decisions spec)")
+
+
+def check_eval_scenarios(names):
+    scenarios_dir = os.path.join(ROOT, "test", "evals", "scenarios")
+    fixtures_dir = os.path.join(ROOT, "test", "evals", "fixtures")
+    if not os.path.isdir(scenarios_dir):
+        return
+    name_set = set(names)
+    for fname in sorted(os.listdir(scenarios_dir)):
+        if not fname.endswith(".json"):
+            continue
+        path = os.path.join(scenarios_dir, fname)
+        try:
+            data = json.loads(read(path))
+        except (ValueError, OSError) as exc:
+            error(path, 1, "invalid scenario JSON: %s" % str(exc).splitlines()[0])
+            continue
+        if not isinstance(data, dict):
+            error(path, 1, "scenario JSON must be an object")
+            continue
+        fixture = data.get("fixture")
+        if not isinstance(fixture, str) or not fixture.strip():
+            error(path, 1, "scenario missing 'fixture' string")
+        elif not os.path.isdir(os.path.join(fixtures_dir, fixture)):
+            error(path, 1, "scenario fixture '%s' does not exist under test/evals/fixtures/" % fixture)
+        assertions = data.get("assertions")
+        if not isinstance(assertions, list) or len(assertions) == 0:
+            error(path, 1, "scenario must have a non-empty 'assertions' list")
+        skill = data.get("skill")
+        if skill is not None:
+            if not isinstance(skill, str) or skill not in name_set:
+                error(path, 1, "scenario 'skill' '%s' is not a skill in skills/" % skill)
+
+
 def check_scripts(scripts, mentioned):
     for f, paths in sorted(scripts.items()):
         for path in paths:
@@ -351,6 +452,11 @@ def main(argv):
     check_vision_files()
     check_diagram(names)
     check_decision_guard()
+    check_step0(names)
+    check_output_standard_and_decisions(names)
+    check_gate_ids(names)
+    check_living_spec_guards()
+    check_eval_scenarios(names)
 
     gha = bool(os.environ.get("GITHUB_ACTIONS"))
     for level, path, line, msg in sorted(problems, key=lambda p: (p[1], p[2], p[0])):
