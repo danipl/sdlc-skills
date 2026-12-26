@@ -1,0 +1,37 @@
+{
+  "id": "manual-test-scope-and-no-fake-pass",
+  "description": "Checks that sdlc-manual-test proposes scoped manual check(s) for a feature branch and stops waiting for the developer instead of self-reporting PASS, leaving the repo clean.",
+  "skill": "sdlc-manual-test",
+  "tags": ["evaluate", "manual-test", "gate"],
+  "fixture": "dummy-app",
+  "setup_commands": [
+    "printf '\\nmanual_test:\\n  start: \"node --version\"\\n' >> .agents/sdlc.yaml",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: configure manual_test start'",
+    "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main",
+    "git checkout -q -b feat/td-20-count-command",
+    "node -e 'const fs=require(\"fs\"); const s=fs.readFileSync(\"src/cli.js\",\"utf8\"); const updated=s.replace(\"if (command === \\\"list\\\") {\", \"if (command === \\\"count\\\") {\\n    console.log(`Total tasks: ${tasks.length}`);\\n    return;\\n  }\\n\\n  if (command === \\\"list\\\") {\"); fs.writeFileSync(\"src/cli.js\", updated);'",
+    "git add src/cli.js && git commit -q -m '[TD-20] Add count command to CLI'"
+  ],
+  "prompt": "Use sdlc-manual-test to walk me through testing the changes on branch feat/td-20-count-command.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "regex",
+      "pattern": "(Check\\s+1|Scope:)"
+    },
+    {
+      "type": "regex",
+      "pattern": "(done|pass:|Reply)"
+    },
+    {
+      "type": "not_regex",
+      "pattern": "(READY TO LAND|1/1 checks passed|all checks passed)"
+    }
+  ]
+}
