@@ -595,10 +595,19 @@ class EvalHarnessTest(unittest.TestCase):
         with open(evals_yml, "r", encoding="utf-8") as fh:
             evals_text = fh.read()
         self.assertIn("workflow_dispatch:", evals_text)
+        self.assertIn("issue_comment:", evals_text)
         self.assertNotIn("pull_request:", evals_text)
+        self.assertIn("authorize:", evals_text)
+        self.assertIn("needs: authorize", evals_text)
+        self.assertIn("collaborators/${COMMENTER}/permission", evals_text)
+        self.assertIn('permission" != "admin"', evals_text)
         self.assertIn("environment: evals", evals_text)
         self.assertIn("AI_PROVIDER_API_KEY", evals_text)
         self.assertIn("if: always()", evals_text)
+        # authorize job must not load environment: evals secrets
+        auth_section = evals_text.split("live-evals:", 1)[0]
+        self.assertNotIn("environment: evals", auth_section)
+        self.assertNotIn("AI_PROVIDER_API_KEY", auth_section)
         with open(checks_yml, "r", encoding="utf-8") as fh:
             checks_text = fh.read()
         self.assertNotIn("run_evals.py", checks_text)

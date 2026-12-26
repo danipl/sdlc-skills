@@ -1,6 +1,7 @@
 name: evals
 
-# Manual-only live LLM eval workflow. Never runs on pull_request or push.
+# Manual-only live LLM eval workflow (Actions dispatch or admin /evals PR comment).
+# Never runs automatically on pull_request or push.
 on:
   workflow_dispatch:
     inputs:
@@ -24,16 +25,122 @@ on:
         required: false
         default: ""
         type: string
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
 
 jobs:
+  # Secret-free gatekeeper job: verifies repo owner/admin permission and parses
+  # /evals arguments before the eval job loads secrets.
+  authorize:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request != null &&
+        startsWith(github.event.comment.body, '/evals') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      )
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+      ref: ${{ steps.check.outputs.ref }}
+      pr_number: ${{ steps.check.outputs.pr_number }}
+      skill: ${{ steps.check.outputs.skill }}
+      tag: ${{ steps.check.outputs.tag }}
+      model: ${{ steps.check.outputs.model }}
+      timeout: ${{ steps.check.outputs.timeout }}
+    steps:
+      - name: Authorize trigger and resolve target ref
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          INPUT_SKILL: ${{ github.event.inputs.skill }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          INPUT_MODEL: ${{ github.event.inputs.model }}
+          INPUT_TIMEOUT: ${{ github.event.inputs.timeout }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            {
+              echo "allowed=true"
+              echo "ref=${GITHUB_SHA}"
+              echo "pr_number="
+              echo "skill=${INPUT_SKILL}"
+              echo "tag=${INPUT_TAG:-smoke}"
+              echo "model=${INPUT_MODEL}"
+              echo "timeout=${INPUT_TIMEOUT}"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Strictly require repository owner or admin permission.
+          permission=$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${COMMENTER}/permission" --jq .permission || echo "none")
+          if [ "$permission" != "admin" ]; then
+            echo "Denied: @${COMMENTER} has '${permission}' permission (admin required)."
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Parse first line: /evals [smoke|define|execute|evaluate|all|skill:<name>]
+          first_line=$(printf '%s\n' "$COMMENT_BODY" | head -n 1 | tr -d '\r')
+          arg=$(printf '%s' "$first_line" | awk '{print $2}')
+          skill=""
+          tag="smoke"
+          if [ -n "$arg" ]; then
+            case "$arg" in
+              skill:*)
+                skill="${arg#skill:}"
+                tag=""
+                if ! printf '%s' "$skill" | grep -Eq '^[a-z0-9-]+$'; then
+                  echo "::error::Invalid skill name in /evals comment."
+                  echo "allowed=false" >> "$GITHUB_OUTPUT"
+                  exit 1
+                fi
+                ;;
+              *)
+                tag="$arg"
+                if ! printf '%s' "$tag" | grep -Eq '^[a-z0-9-]+$'; then
+                  echo "::error::Invalid tag in /evals comment."
+                  echo "allowed=false" >> "$GITHUB_OUTPUT"
+                  exit 1
+                fi
+                ;;
+            esac
+          fi
+
+          head_sha=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)
+          {
+            echo "allowed=true"
+            echo "ref=${head_sha}"
+            echo "pr_number=${PR_NUMBER}"
+            echo "skill=${skill}"
+            echo "tag=${tag}"
+            echo "model="
+            echo "timeout="
+          } >> "$GITHUB_OUTPUT"
+
   live-evals:
+    needs: authorize
+    if: needs.authorize.outputs.allowed == 'true'
     runs-on: ubuntu-latest
     environment: evals
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.authorize.outputs.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -50,10 +157,10 @@ jobs:
         env:
           AI_PROVIDER_API_KEY: ${{ secrets.AI_PROVIDER_API_KEY }}
           AI_PROVIDER_URL: ${{ vars.AI_PROVIDER_URL || secrets.AI_PROVIDER_URL }}
-          AI_PROVIDER_MODEL: ${{ inputs.model || vars.AI_PROVIDER_MODEL || secrets.AI_PROVIDER_MODEL }}
-          EVAL_SKILL: ${{ inputs.skill }}
-          EVAL_TAG: ${{ inputs.tag }}
-          EVAL_TIMEOUT: ${{ inputs.timeout }}
+          AI_PROVIDER_MODEL: ${{ needs.authorize.outputs.model || vars.AI_PROVIDER_MODEL || secrets.AI_PROVIDER_MODEL }}
+          EVAL_SKILL: ${{ needs.authorize.outputs.skill }}
+          EVAL_TAG: ${{ needs.authorize.outputs.tag }}
+          EVAL_TIMEOUT: ${{ needs.authorize.outputs.timeout }}
         run: |
           args=(--backend provider)
           if [ -n "$EVAL_SKILL" ]; then
@@ -74,3 +181,34 @@ jobs:
           name: eval-outputs-${{ github.run_id }}
           path: test/evals/output/
           if-no-files-found: warn
+
+      - name: Post summary comment on PR
+        if: always() && needs.authorize.outputs.pr_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.authorize.outputs.pr_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY' > /tmp/eval-pr-comment.md
+          import glob, json, os
+
+          run_url = os.environ["RUN_URL"]
+          summaries = sorted(glob.glob("test/evals/output/*/summary.json"))
+          if not summaries:
+              print("## Live Evals Summary\n")
+              print(f"No `summary.json` was generated. Check the [workflow run]({run_url}).")
+          else:
+              with open(summaries[-1], "r", encoding="utf-8") as fh:
+                  data = json.load(fh)
+              passed = data.get("passed", 0)
+              total = data.get("total", 0)
+              failed = data.get("failed", 0)
+              status = "PASS" if failed == 0 and total > 0 else "FAIL"
+              print(f"## Live Evals Summary — {status} ({passed}/{total} passed)\n")
+              print("| Scenario | Status | Duration |")
+              print("| :--- | :--- | :--- |")
+              for row in data.get("results", []):
+                  print(f"| `{row['scenario_id']}` | {row['status']} | {row['duration_seconds']}s |")
+              print(f"\nFull transcripts and `result.json` artifacts: [workflow run]({run_url}).")
+          PY
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/eval-pr-comment.md
