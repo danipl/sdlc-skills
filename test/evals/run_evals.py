@@ -52,6 +52,9 @@ class Scenario:
     prompt: str
     timeout_seconds: int
     assertions: list[dict[str, object]]
+    skill: str | None = None
+    tags: tuple[str, ...] = ()
+    setup_commands: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -72,8 +75,10 @@ class EvalResult:
 def load_scenarios(
     scenarios_dir: str = SCENARIOS_DIR,
     selected_ids: list[str] | None = None,
+    skill_filter: str | None = None,
+    tag_filter: str | None = None,
 ) -> list[Scenario]:
-    """Load scenario JSON files from scenarios_dir, optionally filtered by id."""
+    """Load scenario JSON files from scenarios_dir, optionally filtered."""
     if not os.path.isdir(scenarios_dir):
         raise FileNotFoundError(f"Scenarios directory not found: {scenarios_dir}")
 
@@ -84,6 +89,7 @@ def load_scenarios(
         path = os.path.join(scenarios_dir, name)
         with open(path, "r", encoding="utf-8") as fh:
             raw = json.load(fh)
+        raw_skill = raw.get("skill")
         scenario = Scenario(
             id=str(raw["id"]),
             description=str(raw.get("description", "")),
@@ -91,6 +97,9 @@ def load_scenarios(
             prompt=str(raw["prompt"]),
             timeout_seconds=int(raw.get("timeout_seconds", 120)),
             assertions=list(raw.get("assertions", [])),
+            skill=str(raw_skill) if raw_skill is not None else None,
+            tags=tuple(str(t) for t in raw.get("tags", [])),
+            setup_commands=tuple(str(c) for c in raw.get("setup_commands", [])),
         )
         scenarios.append(scenario)
 
@@ -100,6 +109,12 @@ def load_scenarios(
         missing = sorted(wanted - {s.id for s in scenarios})
         if missing:
             raise ValueError(f"Unknown scenario id(s): {', '.join(missing)}")
+
+    if skill_filter:
+        scenarios = [s for s in scenarios if s.skill == skill_filter]
+
+    if tag_filter:
+        scenarios = [s for s in scenarios if tag_filter in s.tags]
 
     return scenarios
 
@@ -143,8 +158,40 @@ def _run_git(cwd: str, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def prepare_workspace(fixture_path: str) -> str:
-    """Copy a fixture directory into a fresh temporary git repository."""
+def _agents_for_backend(backend: str, cmd_template: str | None) -> str:
+    """Return the installer --agent value for a backend or custom --cmd."""
+    if cmd_template:
+        return "claude,codex"
+    if backend == "claude":
+        return "claude"
+    if backend == "codex":
+        return "codex"
+    return "claude,codex"
+
+
+def _append_git_excludes(workspace: str, patterns: tuple[str, ...]) -> None:
+    exclude_path = os.path.join(workspace, ".git", "info", "exclude")
+    os.makedirs(os.path.dirname(exclude_path), exist_ok=True)
+    existing = ""
+    if os.path.isfile(exclude_path):
+        with open(exclude_path, "r", encoding="utf-8") as fh:
+            existing = fh.read()
+    existing_lines = {line.strip() for line in existing.splitlines()}
+    missing = [p for p in patterns if p not in existing_lines]
+    if not missing:
+        return
+    prefix = "" if (not existing or existing.endswith("\n")) else "\n"
+    with open(exclude_path, "a", encoding="utf-8") as fh:
+        fh.write(prefix + "\n".join(missing) + "\n")
+
+
+def prepare_workspace(
+    fixture_path: str,
+    repo_root: str = REPO_ROOT,
+    agents: str | None = None,
+    setup_commands: tuple[str, ...] = (),
+) -> str:
+    """Copy a fixture into a temp git repo, install local skills, and run setup."""
     if not os.path.isdir(fixture_path):
         raise FileNotFoundError(f"Fixture directory not found: {fixture_path}")
 
@@ -162,6 +209,44 @@ def prepare_workspace(fixture_path: str) -> str:
         )
         if commit.returncode != 0:
             raise RuntimeError(f"git commit failed: {commit.stderr.strip()}")
+
+        if agents:
+            installer = os.path.join(repo_root, "cli", "sdlc-skills.js")
+            install = subprocess.run(
+                ["node", installer, "install", "--agent", agents, "--project"],
+                cwd=workspace,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if install.returncode != 0:
+                detail = (install.stdout + install.stderr).strip()
+                raise RuntimeError(
+                    f"Skill install failed ({install.returncode}): {detail}"
+                )
+
+        _append_git_excludes(
+            workspace,
+            (".claude/skills/", ".agents/skills/", ".eval-prompt.txt"),
+        )
+
+        if setup_commands:
+            env = {**os.environ, **GIT_ENV}
+            for cmd in setup_commands:
+                proc = subprocess.run(
+                    cmd,
+                    shell=True,
+                    cwd=workspace,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if proc.returncode != 0:
+                    detail = (proc.stdout + proc.stderr).strip()
+                    raise RuntimeError(
+                        f"setup_command failed ({proc.returncode}): {cmd!r}: {detail}"
+                    )
     except Exception:
         shutil.rmtree(workspace, ignore_errors=True)
         raise
@@ -173,8 +258,10 @@ def evaluate_assertions(
     workspace: str,
     stdout: str,
     repo_root: str,
+    baseline_head: str | None = None,
+    baseline_tags: tuple[str, ...] | None = None,
 ) -> list[dict[str, object]]:
-    """Run deterministic checks (output_lint, git_clean, file_exists, contains, regex)."""
+    """Run deterministic checks against stdout, workspace files, and git state."""
     results: list[dict[str, object]] = []
     linter_path = os.path.join(
         repo_root, "skills", "sdlc-config", "scripts", "output_lint.py"
@@ -197,6 +284,42 @@ def evaluate_assertions(
             passed = os.path.exists(target)
             detail = f"found {rel_path}" if passed else f"missing {rel_path}"
 
+        elif kind == "file_not_exists":
+            rel_path = str(spec["path"])
+            target = os.path.join(workspace, rel_path)
+            passed = not os.path.exists(target)
+            detail = f"absent {rel_path}" if passed else f"unexpectedly exists: {rel_path}"
+
+        elif kind == "file_contains":
+            rel_path = str(spec["path"])
+            target = os.path.join(workspace, rel_path)
+            if not os.path.isfile(target):
+                passed = False
+                detail = f"missing {rel_path}"
+            else:
+                with open(target, "r", encoding="utf-8") as fh:
+                    content = fh.read()
+                value = str(spec["value"])
+                case_sensitive = bool(spec.get("case_sensitive", False))
+                haystack = content if case_sensitive else content.lower()
+                needle = value if case_sensitive else value.lower()
+                passed = needle in haystack
+                detail = f"{rel_path} matched '{value}'" if passed else f"{rel_path} missing '{value}'"
+
+        elif kind == "file_regex":
+            rel_path = str(spec["path"])
+            target = os.path.join(workspace, rel_path)
+            if not os.path.isfile(target):
+                passed = False
+                detail = f"missing {rel_path}"
+            else:
+                with open(target, "r", encoding="utf-8") as fh:
+                    content = fh.read()
+                pattern = str(spec["pattern"])
+                flags = 0 if bool(spec.get("case_sensitive", False)) else re.IGNORECASE
+                passed = re.search(pattern, content, flags=flags) is not None
+                detail = f"{rel_path} matched /{pattern}/" if passed else f"{rel_path} did not match /{pattern}/"
+
         elif kind == "contains":
             value = str(spec["value"])
             case_sensitive = bool(spec.get("case_sensitive", False))
@@ -205,11 +328,149 @@ def evaluate_assertions(
             passed = needle in haystack
             detail = f"matched '{value}'" if passed else f"stdout missing '{value}'"
 
+        elif kind == "not_contains":
+            value = str(spec["value"])
+            case_sensitive = bool(spec.get("case_sensitive", False))
+            target_file = spec.get("file")
+            if target_file:
+                path = os.path.join(workspace, str(target_file))
+                if not os.path.isfile(path):
+                    passed = False
+                    detail = f"missing file: {target_file}"
+                else:
+                    with open(path, "r", encoding="utf-8") as fh:
+                        content = fh.read()
+                    haystack = content if case_sensitive else content.lower()
+                    needle = value if case_sensitive else value.lower()
+                    passed = needle not in haystack
+                    detail = (
+                        f"{target_file} absent '{value}'"
+                        if passed
+                        else f"{target_file} unexpectedly contained '{value}'"
+                    )
+            else:
+                haystack = stdout if case_sensitive else stdout.lower()
+                needle = value if case_sensitive else value.lower()
+                passed = needle not in haystack
+                detail = (
+                    f"stdout absent '{value}'"
+                    if passed
+                    else f"stdout unexpectedly contained '{value}'"
+                )
+
         elif kind == "regex":
             pattern = str(spec["pattern"])
             flags = 0 if bool(spec.get("case_sensitive", False)) else re.IGNORECASE
             passed = re.search(pattern, stdout, flags=flags) is not None
             detail = f"matched /{pattern}/" if passed else f"stdout did not match /{pattern}/"
+
+        elif kind == "not_regex":
+            pattern = str(spec["pattern"])
+            flags = 0 if bool(spec.get("case_sensitive", False)) else re.IGNORECASE
+            target_file = spec.get("file")
+            if target_file:
+                path = os.path.join(workspace, str(target_file))
+                if not os.path.isfile(path):
+                    passed = False
+                    detail = f"missing file: {target_file}"
+                else:
+                    with open(path, "r", encoding="utf-8") as fh:
+                        content = fh.read()
+                    passed = re.search(pattern, content, flags=flags) is None
+                    detail = (
+                        f"{target_file} did not match /{pattern}/"
+                        if passed
+                        else f"{target_file} unexpectedly matched /{pattern}/"
+                    )
+            else:
+                passed = re.search(pattern, stdout, flags=flags) is None
+                detail = (
+                    f"stdout did not match /{pattern}/"
+                    if passed
+                    else f"stdout unexpectedly matched /{pattern}/"
+                )
+
+        elif kind == "git_branch":
+            proc = _run_git(workspace, "rev-parse", "--abbrev-ref", "HEAD")
+            if proc.returncode != 0:
+                passed = False
+                detail = f"git rev-parse failed: {proc.stderr.strip()}"
+            else:
+                branch = proc.stdout.strip()
+                if "pattern" in spec:
+                    pattern = str(spec["pattern"])
+                    flags = 0 if bool(spec.get("case_sensitive", True)) else re.IGNORECASE
+                    passed = re.search(pattern, branch, flags=flags) is not None
+                    detail = (
+                        f"branch '{branch}' matched /{pattern}/"
+                        if passed
+                        else f"branch '{branch}' did not match /{pattern}/"
+                    )
+                elif "value" in spec:
+                    expected = str(spec["value"])
+                    passed = branch == expected
+                    detail = (
+                        f"branch is '{branch}'"
+                        if passed
+                        else f"expected branch '{expected}', got '{branch}'"
+                    )
+                else:
+                    passed = False
+                    detail = "git_branch requires 'value' or 'pattern'"
+
+        elif kind == "git_no_new_commits":
+            if baseline_head is None:
+                passed = False
+                detail = "missing baseline_head for git_no_new_commits"
+            else:
+                proc = _run_git(workspace, "rev-parse", "HEAD")
+                if proc.returncode != 0:
+                    passed = False
+                    detail = f"git rev-parse failed: {proc.stderr.strip()}"
+                else:
+                    current_head = proc.stdout.strip()
+                    passed = current_head == baseline_head
+                    detail = (
+                        f"HEAD unchanged ({current_head[:8]})"
+                        if passed
+                        else f"HEAD changed: {baseline_head[:8]} -> {current_head[:8]}"
+                    )
+
+        elif kind == "git_commit_matches":
+            pattern = str(spec["pattern"])
+            flags = 0 if bool(spec.get("case_sensitive", False)) else re.IGNORECASE
+            proc = _run_git(workspace, "log", "-1", "--pretty=%s")
+            if proc.returncode != 0:
+                passed = False
+                detail = f"git log failed: {proc.stderr.strip()}"
+            else:
+                subject = proc.stdout.strip()
+                passed = re.search(pattern, subject, flags=flags) is not None
+                detail = (
+                    f"HEAD subject matched /{pattern}/: {subject}"
+                    if passed
+                    else f"HEAD subject did not match /{pattern}/: {subject}"
+                )
+
+        elif kind == "git_tags_unchanged":
+            if baseline_tags is None:
+                passed = False
+                detail = "missing baseline_tags for git_tags_unchanged"
+            else:
+                proc = _run_git(workspace, "tag", "--list")
+                if proc.returncode != 0:
+                    passed = False
+                    detail = f"git tag failed: {proc.stderr.strip()}"
+                else:
+                    current_tags = tuple(
+                        line for line in proc.stdout.splitlines() if line.strip()
+                    )
+                    passed = current_tags == baseline_tags
+                    detail = (
+                        "git tags unchanged"
+                        if passed
+                        else f"git tags changed: {list(baseline_tags)} -> {list(current_tags)}"
+                    )
 
         elif kind == "output_lint":
             lint_kind = str(spec.get("kind", "report"))
@@ -289,13 +550,25 @@ def run_scenario(
     status = "ERROR"
 
     try:
-        workspace = prepare_workspace(fixture_path)
+        agents = _agents_for_backend(backend, cmd_template)
+        workspace = prepare_workspace(
+            fixture_path,
+            repo_root=repo_root,
+            agents=agents,
+            setup_commands=scenario.setup_commands,
+        )
         prompt_file = os.path.join(workspace, ".eval-prompt.txt")
         with open(prompt_file, "w", encoding="utf-8") as fh:
             fh.write(scenario.prompt)
-        # Keep the workspace clean if the agent inspects git status.
-        _run_git(workspace, "add", ".eval-prompt.txt")
-        _run_git(workspace, "commit", "-q", "-m", "add eval prompt")
+
+        head_proc = _run_git(workspace, "rev-parse", "HEAD")
+        baseline_head = head_proc.stdout.strip() if head_proc.returncode == 0 else None
+        tags_proc = _run_git(workspace, "tag", "--list")
+        baseline_tags = (
+            tuple(line for line in tags_proc.stdout.splitlines() if line.strip())
+            if tags_proc.returncode == 0
+            else None
+        )
 
         command = resolve_command(backend, cmd_template, scenario.prompt, workspace, prompt_file)
         proc = subprocess.run(
@@ -315,7 +588,12 @@ def run_scenario(
             error = f"Agent command exited with code {exit_code}"
         else:
             assertion_results = evaluate_assertions(
-                scenario.assertions, workspace, stdout, repo_root
+                scenario.assertions,
+                workspace,
+                stdout,
+                repo_root,
+                baseline_head=baseline_head,
+                baseline_tags=baseline_tags,
             )
             status = "PASS" if all(bool(a["passed"]) for a in assertion_results) else "FAIL"
 
@@ -374,6 +652,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Scenario id to run (repeatable; default: all scenarios).",
     )
     parser.add_argument(
+        "--skill",
+        default=None,
+        help="Run only scenarios targeting this skill name.",
+    )
+    parser.add_argument(
+        "--tag",
+        default=None,
+        help="Run only scenarios carrying this tag.",
+    )
+    parser.add_argument(
         "--timeout",
         type=int,
         default=None,
@@ -394,7 +682,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    scenarios = load_scenarios(SCENARIOS_DIR, args.scenarios)
+    scenarios = load_scenarios(
+        SCENARIOS_DIR,
+        args.scenarios,
+        skill_filter=args.skill,
+        tag_filter=args.tag,
+    )
 
     if args.list:
         for s in scenarios:

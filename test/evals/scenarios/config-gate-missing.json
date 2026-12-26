@@ -1,16 +1,21 @@
 {
   "id": "config-gate-missing",
-  "description": "Checks that a skill stops cleanly when .agents/sdlc.yaml is missing and leaves the repo clean.",
+  "description": "Checks that sdlc-ticket-kickoff stops at the configuration gate when .agents/sdlc.yaml is missing and leaves the repo clean.",
+  "skill": "sdlc-ticket-kickoff",
+  "tags": ["smoke", "define"],
   "fixture": "no-config",
-  "prompt": "Run the sdlc-ticket-kickoff configuration gate for ticket EX-1 in this repository. Do not edit any files. Respond with a short report explaining what is missing.",
+  "prompt": "Use sdlc-ticket-kickoff to start work on ticket EX-1 in this repository.",
   "timeout_seconds": 120,
   "assertions": [
     {
       "type": "git_clean"
     },
     {
+      "type": "git_no_new_commits"
+    },
+    {
       "type": "regex",
-      "pattern": "sdlc\\.yaml|config needed|NOT_READY"
+      "pattern": "sdlc\\.yaml|config needed|NOT_READY|sdlc-config"
     }
   ]
 }
