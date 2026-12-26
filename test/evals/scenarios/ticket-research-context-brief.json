@@ -1,0 +1,28 @@
+{
+  "id": "ticket-research-context-brief",
+  "description": "Checks that sdlc-ticket-research creates a Context Brief under .agents/research/ that passes output_lint and leaves git history untouched.",
+  "skill": "sdlc-ticket-research",
+  "tags": ["define"],
+  "fixture": "dummy-app-openspec",
+  "prompt": "Use sdlc-ticket-research to research this ticket:\n\nTicket: TD-7 — Add priority levels to tasks\nAuthor: alex · Created: 2026-01-10 · Stage: backlog\n\n## Problem\nUsers cannot distinguish urgent tasks from normal tasks in `tiny-todo-cli`.\n\n## Goal\nAllow setting an optional priority (`low`, `normal`, `high`) when adding tasks and display it in `list`.\n\n## Scope\n- Accept an optional `--priority` flag on `add`.\n- Persist priority in `tasks.json` defaulting to `normal` for existing tasks.\n- Display priority in `list` output.\n\n## Out of Scope\n- Sorting or filtering by priority.\n\n## Definition of Done\n- Tasks created with `--priority high` store and display priority.\n- Existing `tasks.json` files without priority still load cleanly.\n- `npm test` passes.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "file_exists",
+      "path": ".agents/research/td-7.md"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report",
+      "file": ".agents/research/td-7.md"
+    },
+    {
+      "type": "file_regex",
+      "path": ".agents/research/td-7.md",
+      "pattern": "src/(store|cli)\\.js"
+    }
+  ]
+}

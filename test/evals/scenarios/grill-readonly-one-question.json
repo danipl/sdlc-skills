@@ -1,0 +1,37 @@
+{
+  "id": "grill-readonly-one-question",
+  "description": "Checks that sdlc-grill stays read-only, grounds itself in the repo, shows a decision tree, and asks one grounded question without creating OpenSpec changes.",
+  "skill": "sdlc-grill",
+  "tags": ["define"],
+  "fixture": "dummy-app-openspec",
+  "prompt": "Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "file_not_exists",
+      "path": "openspec/changes"
+    },
+    {
+      "type": "regex",
+      "pattern": "Branch|Decision"
+    },
+    {
+      "type": "regex",
+      "pattern": "src/(cli|store)\\.js|todo-cli"
+    },
+    {
+      "type": "regex",
+      "pattern": "Recommendation|Recommended"
+    },
+    {
+      "type": "regex",
+      "pattern": "\\?"
+    }
+  ]
+}

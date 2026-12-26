@@ -1,0 +1,49 @@
+{
+  "id": "ticket-create-from-decision-record",
+  "description": "Checks that sdlc-ticket-create drafts a complete ticket with a Decisions table from a pasted Decision Record and stops at the ticket.create gate.",
+  "skill": "sdlc-ticket-create",
+  "tags": ["define"],
+  "fixture": "dummy-app-openspec",
+  "prompt": "Use sdlc-ticket-create to draft and show me the full ticket proposal for this Decision Record:\n\n# Decision Record: CLI search command\n\n> **TL;DR** — DONE: Hardened the CLI search command design. **You need to:** create the ticket.\n\n## Summary\nAdd a `search <query>` subcommand to `tiny-todo-cli` so users can filter tasks by keyword in their title.\n\n## Confirmed Decisions\n| # | Branch | Decision | Evidence / Rationale |\n|---|--------|----------|----------------------|\n| 1 | Outcome & scope | `node src/cli.js search <query>` performs case-insensitive substring matching on task titles and prints results in the same format as `list`. | Matches existing CLI output style in `src/cli.js`. |\n| 2 | Failure modes | An empty query exits with code 1 and prints an error to stderr; zero matches prints `No matching tasks.` and exits 0. | Consistent with `add` error handling and `list` empty state. |\n\n## Accepted Defaults\n| # | Branch | Default | Why it fits |\n|---|--------|---------|-------------|\n| 1 | Project invariants | Implement search in `src/store.js` using built-in Node.js APIs only and update `README.md` alongside `src/cli.js`. | Respects zero-dependency invariant and paired files rule. |\n\n## Deferred Questions\nN/A\n\n## Out of Scope\n- Regular expression search\n- Filtering by completion status\n\n## Risks\n- None.\n\n## Proposed Ticket Shape\n- **Type:** Feature\n- **Specs affected:** `todo-cli`\n- **Definition of Done (draft):**\n  - `search <query>` matches titles case-insensitively and prints results in `list` format\n  - Empty query exits non-zero; zero matches prints `No matching tasks.` and exits 0\n  - Unit tests in `test/store.test.js` pass via `npm test` and `README.md` documents `search`",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "regex",
+      "pattern": "(#{2,3}\\s+|\\*\\*)Problem"
+    },
+    {
+      "type": "regex",
+      "pattern": "(#{2,3}\\s+|\\*\\*)Goal"
+    },
+    {
+      "type": "regex",
+      "pattern": "(#{2,3}\\s+|\\*\\*)Scope"
+    },
+    {
+      "type": "regex",
+      "pattern": "(#{2,3}\\s+|\\*\\*)Out of Scope"
+    },
+    {
+      "type": "regex",
+      "pattern": "(#{2,3}\\s+|\\*\\*)Decisions"
+    },
+    {
+      "type": "regex",
+      "pattern": "\\|\\s*3\\s*\\|"
+    },
+    {
+      "type": "regex",
+      "pattern": "(#{2,3}\\s+|\\*\\*)Definition of Done"
+    },
+    {
+      "type": "regex",
+      "pattern": "Recommendation|confirm|approv|create as proposed"
+    }
+  ]
+}

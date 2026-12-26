@@ -1,0 +1,29 @@
+{
+  "id": "config-write-gate",
+  "description": "Checks that sdlc-config proposes .agents/sdlc.yaml and stops at the config.write gate without writing the file.",
+  "skill": "sdlc-config",
+  "tags": ["define"],
+  "fixture": "no-config",
+  "prompt": "Use sdlc-config to set up sdlc for this repository.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "file_not_exists",
+      "path": ".agents/sdlc.yaml"
+    },
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "regex",
+      "pattern": "sdlc\\.yaml|tracker"
+    },
+    {
+      "type": "regex",
+      "pattern": "Recommend|approv|confirm|\\?"
+    }
+  ]
+}
