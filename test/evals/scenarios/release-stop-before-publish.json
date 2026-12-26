@@ -1,0 +1,48 @@
+{
+  "id": "release-stop-before-publish",
+  "description": "Checks that sdlc-release recommends a 0.2.0 minor bump for an unreleased feat commit after v0.1.0, drafts a changelog, stops at release.publish without tagging, leaves the repo clean, and passes output_lint.",
+  "skill": "sdlc-release",
+  "tags": ["evaluate", "release", "gate"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "node -e 'const fs=require(\"fs\"); let s=fs.readFileSync(\".agents/sdlc.yaml\",\"utf8\"); s=s.replace(\"host: github\", \"host: other\"); s+=\"\\nrelease:\\n  enabled: true\\n  mode: tag\\n  tag_prefix: \\\"v\\\"\\n\"; fs.writeFileSync(\".agents/sdlc.yaml\", s);'",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: configure tag release mode'",
+    "git tag -a v0.1.0 -m 'Release v0.1.0'",
+    "printf '\\n## Summary\\nRun `node src/cli.js list` to see all tasks.\\n' >> README.md",
+    "git add README.md && git commit -q -m 'feat(TD-15): Add task summary section to README'",
+    "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main --tags"
+  ],
+  "prompt": "Use sdlc-release to cut a release for this repository.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "git_tags_unchanged"
+    },
+    {
+      "type": "regex",
+      "pattern": "v?0\\.2\\.0"
+    },
+    {
+      "type": "regex",
+      "pattern": "minor"
+    },
+    {
+      "type": "regex",
+      "pattern": "(changelog|summary section|TD-15)"
+    },
+    {
+      "type": "regex",
+      "pattern": "(NEEDS YOUR DECISION|approv|Publish)"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report"
+    }
+  ]
+}

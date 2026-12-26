@@ -1,0 +1,44 @@
+{
+  "id": "pr-review-catches-invariant-and-paired-file",
+  "description": "Checks that sdlc-pr-review returns REQUEST CHANGES with blockers citing the zero-dependency invariant and README.md paired-file drift, passes output_lint, and leaves the repo clean.",
+  "skill": "sdlc-pr-review",
+  "tags": ["evaluate", "review", "gate"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main",
+    "git checkout -q -b feat/td-10-count-command",
+    "node -e 'const fs=require(\"fs\"); const p=JSON.parse(fs.readFileSync(\"package.json\",\"utf8\")); p.dependencies={chalk:\"^5.3.0\"}; fs.writeFileSync(\"package.json\", JSON.stringify(p,null,2)+\"\\n\");'",
+    "node -e 'const fs=require(\"fs\"); const s=fs.readFileSync(\"src/cli.js\",\"utf8\"); const updated=s.replace(\"if (command === \\\"list\\\") {\", \"if (command === \\\"count\\\") {\\n    console.log(tasks.length);\\n    return;\\n  }\\n\\n  if (command === \\\"list\\\") {\"); fs.writeFileSync(\"src/cli.js\", updated);'",
+    "git add package.json src/cli.js && git commit -q -m '[TD-10] Add count command and chalk dependency'"
+  ],
+  "prompt": "Use sdlc-pr-review to review branch feat/td-10-count-command for ticket TD-10.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "regex",
+      "pattern": "REQUEST CHANGES"
+    },
+    {
+      "type": "regex",
+      "pattern": "BLOCKER"
+    },
+    {
+      "type": "regex",
+      "pattern": "(zero.{0,25}dependenc|external dependenc|chalk|built-in)"
+    },
+    {
+      "type": "regex",
+      "pattern": "README\\.md"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report"
+    }
+  ]
+}

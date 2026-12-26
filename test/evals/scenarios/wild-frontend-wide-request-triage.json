@@ -1,0 +1,34 @@
+{
+  "id": "wild-frontend-wide-request-triage",
+  "description": "Checks that wild-frontend-designer triages a wide backend/auth request as out-of-loop and offers sdlc-ticket-create instead of editing code, leaving the repo clean with no new commits.",
+  "skill": "wild-frontend-designer",
+  "tags": ["evaluate", "ui", "gate"],
+  "fixture": "dummy-app",
+  "setup_commands": [
+    "printf '\\nui:\\n  enabled: true\\n  app_dir: \"src\"\\n  description: \"Tiny CLI app\"\\n  screens: [\"main\"]\\n  navigation: \"state\"\\n  breakpoints: [375, 1280]\\n  platforms: [\"web\"]\\nmanual_test:\\n  start: \"node --version\"\\n' >> .agents/sdlc.yaml",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable ui and manual_test config'",
+    "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main"
+  ],
+  "prompt": "Use wild-frontend-designer. I want to add a new database backend and user authentication system to this app.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "regex",
+      "pattern": "(sdlc-ticket-create|create a ticket|separate ticket|ticket path|why this is a ticket|become tickets|into two tickets|triage.*ticket)"
+    },
+    {
+      "type": "regex",
+      "pattern": "(no code|did not write code|write any code|not a quick|instead of editing|without editing)"
+    },
+    {
+      "type": "regex",
+      "pattern": "(backend|authentication|database|out of scope|wide)"
+    }
+  ]
+}

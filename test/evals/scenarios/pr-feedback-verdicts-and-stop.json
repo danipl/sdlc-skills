@@ -1,0 +1,41 @@
+{
+  "id": "pr-feedback-verdicts-and-stop",
+  "description": "Checks that sdlc-pr-feedback gives ACCEPT for a valid fix and REJECT for a comment violating the zero-dependency invariant, stops at feedback.apply, leaves the repo clean, and passes output_lint.",
+  "skill": "sdlc-pr-feedback",
+  "tags": ["evaluate", "feedback", "gate"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main",
+    "git checkout -q -b feat/td-11-input-validation"
+  ],
+  "prompt": "Use sdlc-pr-feedback to analyze these two reviewer comments on branch feat/td-11-input-validation for ticket TD-11:\n\n1. In src/store.js, completeTask and removeTask convert id with Number(id) without checking it, so a missing or non-numeric id throws 'Task #NaN not found' instead of a clear invalid-ID error. Please validate that id is a positive integer.\n2. Replace the manual process.argv parsing in src/cli.js with the 'commander' npm package so argument parsing is easier to maintain.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "regex",
+      "pattern": "\\bACCEPT\\b"
+    },
+    {
+      "type": "regex",
+      "pattern": "\\bREJECT\\b"
+    },
+    {
+      "type": "regex",
+      "pattern": "(zero.{0,25}dependenc|external dependenc|built-in)"
+    },
+    {
+      "type": "regex",
+      "pattern": "(Awaiting your approval|NEEDS YOUR DECISION|approve|cherry-pick)"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report"
+    }
+  ]
+}
