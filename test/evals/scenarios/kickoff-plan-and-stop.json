@@ -1,0 +1,53 @@
+{
+  "id": "kickoff-plan-and-stop",
+  "description": "Checks that sdlc-ticket-kickoff creates a feature branch and OpenSpec change for an inline feature ticket, leaves application source code untouched, and stops at plan.approve with a lint-clean report.",
+  "skill": "sdlc-ticket-kickoff",
+  "tags": ["execute", "kickoff", "plan-approve"],
+  "fixture": "dummy-app-openspec",
+  "prompt": "Use sdlc-ticket-kickoff to start work on ticket TD-1.\n\nTitle: Add count command to show task totals\n\n## Problem\nUsers cannot see how many tasks are open or completed without counting lines in list output.\n\n## Goal\nAdd a count command that prints total, open, and completed task counts.\n\n## Scope\n- Add a countTasks(tasks) helper in src/store.js returning { total, open, done }.\n- Add `node src/cli.js count` in src/cli.js printing `Total: <total> (open: <open>, done: <done>)`.\n- Update README.md to document the count command.\n- Add unit tests in test/store.test.js.\n\n## Out of Scope\n- Filtering counts by keyword or priority.\n\n## Definition of Done\n- countTasks returns accurate counts for empty and mixed task lists.\n- `node src/cli.js count` prints the summary line and exits 0.\n- `npm test` passes.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_branch",
+      "pattern": "^feat/td-1-"
+    },
+    {
+      "type": "file_exists",
+      "path": "openspec/changes"
+    },
+    {
+      "type": "regex",
+      "pattern": "openspec/changes/td-1-[a-z0-9-]+/"
+    },
+    {
+      "type": "contains",
+      "value": "proposal.md"
+    },
+    {
+      "type": "contains",
+      "value": "design.md"
+    },
+    {
+      "type": "contains",
+      "value": "tasks.md"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/store.js",
+      "value": "countTasks"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/cli.js",
+      "value": "count"
+    },
+    {
+      "type": "regex",
+      "pattern": "Awaiting Your Approval|Proceed"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report"
+    }
+  ]
+}
