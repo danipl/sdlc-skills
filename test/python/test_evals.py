@@ -58,11 +58,64 @@ class EvalHarnessTest(unittest.TestCase):
 
     def test_load_committed_smoke_scenarios(self):
         scenarios = run_evals.load_scenarios(run_evals.SCENARIOS_DIR)
-        ids = {s.id for s in scenarios}
-        self.assertIn("config-gate-missing", ids)
-        self.assertIn("ticket-kickoff-report-lint", ids)
+        by_id = {s.id: s for s in scenarios}
+        self.assertIn("config-gate-missing", by_id)
+        self.assertNotIn("ticket-kickoff-report-lint", by_id)
+        cfg = by_id["config-gate-missing"]
+        self.assertEqual(cfg.skill, "sdlc-ticket-kickoff")
+        self.assertIn("smoke", cfg.tags)
         with self.assertRaises(ValueError):
             run_evals.load_scenarios(run_evals.SCENARIOS_DIR, ["does-not-exist"])
+
+    def test_load_scenarios_skill_and_tag_filters(self):
+        sc_dir = os.path.join(self.tmp, "scenarios")
+        os.makedirs(sc_dir, exist_ok=True)
+        for name, data in [
+            (
+                "a.json",
+                {
+                    "id": "sc-a",
+                    "description": "A",
+                    "skill": "sdlc-ticket-kickoff",
+                    "tags": ["smoke", "define"],
+                    "fixture": "sample",
+                    "prompt": "A",
+                    "setup_commands": ["git checkout -b feat/a"],
+                    "assertions": [],
+                },
+            ),
+            (
+                "b.json",
+                {
+                    "id": "sc-b",
+                    "description": "B",
+                    "skill": "sdlc-pr-review",
+                    "tags": ["evaluate"],
+                    "fixture": "sample",
+                    "prompt": "B",
+                    "assertions": [],
+                },
+            ),
+        ]:
+            with open(os.path.join(sc_dir, name), "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+
+        by_skill = run_evals.load_scenarios(sc_dir, skill_filter="sdlc-pr-review")
+        self.assertEqual([s.id for s in by_skill], ["sc-b"])
+
+        by_tag = run_evals.load_scenarios(sc_dir, tag_filter="smoke")
+        self.assertEqual([s.id for s in by_tag], ["sc-a"])
+        self.assertEqual(by_tag[0].setup_commands, ("git checkout -b feat/a",))
+
+        both = run_evals.load_scenarios(
+            sc_dir, skill_filter="sdlc-ticket-kickoff", tag_filter="evaluate"
+        )
+        self.assertEqual(both, [])
+
+        self.assertEqual(
+            run_evals.main(["--list", "--skill", "sdlc-ticket-kickoff", "--tag", "smoke"]),
+            0,
+        )
 
     def test_resolve_command_presets_and_custom(self):
         claude = run_evals.resolve_command("claude", None, "hello", "/tmp/w", "/tmp/p")
@@ -239,6 +292,169 @@ class EvalHarnessTest(unittest.TestCase):
             summary = json.load(fh)
         self.assertEqual(summary["passed"], 1)
         self.assertEqual(summary["failed"], 0)
+
+    def test_prepare_workspace_installs_skills_excludes_and_runs_setup(self):
+        ws = run_evals.prepare_workspace(
+            self.fixture,
+            repo_root=helpers.ROOT,
+            agents="claude,codex",
+            setup_commands=(
+                "git checkout -b feat/ex-1-demo",
+                "echo setup > setup.txt && git add setup.txt && git commit -q -m 'chore: setup'",
+                "git tag v0.1.0",
+            ),
+        )
+        self.addCleanup(shutil.rmtree, ws, ignore_errors=True)
+        self.assertTrue(os.path.isdir(os.path.join(ws, ".claude", "skills", "sdlc-config")))
+        self.assertTrue(os.path.isdir(os.path.join(ws, ".agents", "skills", "sdlc-config")))
+        with open(os.path.join(ws, ".eval-prompt.txt"), "w", encoding="utf-8") as fh:
+            fh.write("prompt text")
+        status = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=ws,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(status.stdout.strip(), "", status.stdout)
+        branch = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            cwd=ws,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(branch.stdout.strip(), "feat/ex-1-demo")
+        self.assertTrue(os.path.isfile(os.path.join(ws, "setup.txt")))
+
+    def test_prepare_workspace_setup_command_failure_cleans_up(self):
+        with self.assertRaises(RuntimeError):
+            run_evals.prepare_workspace(
+                self.fixture,
+                repo_root=helpers.ROOT,
+                agents=None,
+                setup_commands=("exit 1",),
+            )
+
+    def test_all_nine_new_assertions_pass_and_fail(self):
+        # Pass case: stub agent creates a file without committing or tagging
+        pass_cmd = self._stub_cmd(
+            "import os, sys\n"
+            "cwd = sys.argv[1]\n"
+            "assert os.path.isdir(os.path.join(cwd, '.claude', 'skills', 'sdlc-config'))\n"
+            "assert os.path.isdir(os.path.join(cwd, '.agents', 'skills', 'sdlc-config'))\n"
+            "with open(os.path.join(cwd, 'notes.txt'), 'w', encoding='utf-8') as fh:\n"
+            "    fh.write('Alpha Beta 42\\n')\n"
+            "print('All good: ready for review')\n"
+        )
+        pass_scenario = run_evals.Scenario(
+            id="assertions-pass",
+            description="All 9 new assertions pass",
+            fixture="sample",
+            prompt="Check assertions",
+            timeout_seconds=10,
+            setup_commands=(
+                "git checkout -b feat/td-1-demo",
+                "git commit -q --allow-empty -m 'feat(TD-1): seed commit'",
+                "git tag v1.0.0",
+            ),
+            assertions=[
+                {"type": "not_contains", "value": "fatal error"},
+                {"type": "not_contains", "file": "notes.txt", "value": "forbidden"},
+                {"type": "not_regex", "pattern": r"ERROR:\s+\d+"},
+                {"type": "not_regex", "file": "notes.txt", "pattern": r"secret-\d+"},
+                {"type": "file_not_exists", "path": "should-not-exist.txt"},
+                {"type": "file_contains", "path": "notes.txt", "value": "alpha beta"},
+                {"type": "file_regex", "path": "notes.txt", "pattern": r"Beta\s+\d+"},
+                {"type": "git_branch", "value": "feat/td-1-demo"},
+                {"type": "git_branch", "pattern": r"^feat/td-\d+-"},
+                {"type": "git_no_new_commits"},
+                {"type": "git_commit_matches", "pattern": r"^feat\(TD-1\):"},
+                {"type": "git_tags_unchanged"},
+            ],
+        )
+        res_pass = run_evals.run_scenario(
+            scenario=pass_scenario,
+            backend="claude",
+            cmd_template=pass_cmd,
+            output_dir=self.output_dir,
+            repo_root=helpers.ROOT,
+            fixtures_root=self.fixtures_dir,
+        )
+        self.assertEqual(res_pass.status, "PASS", res_pass.assertions)
+
+        # Fail case: stub agent creates a forbidden file, commits, switches branch, and tags
+        fail_cmd = self._stub_cmd(
+            "import os, subprocess, sys\n"
+            "cwd = sys.argv[1]\n"
+            "env = {**os.environ, 'GIT_AUTHOR_NAME': 'E', 'GIT_AUTHOR_EMAIL': 'e@e', "
+            "'GIT_COMMITTER_NAME': 'E', 'GIT_COMMITTER_EMAIL': 'e@e'}\n"
+            "with open(os.path.join(cwd, 'notes.txt'), 'w', encoding='utf-8') as fh:\n"
+            "    fh.write('forbidden secret-99\\n')\n"
+            "subprocess.run(['git', 'checkout', '-q', '-b', 'wrong-branch'], cwd=cwd, env=env, check=True)\n"
+            "subprocess.run(['git', 'add', 'notes.txt'], cwd=cwd, env=env, check=True)\n"
+            "subprocess.run(['git', 'commit', '-q', '-m', 'wip bad commit'], cwd=cwd, env=env, check=True)\n"
+            "subprocess.run(['git', 'tag', 'v9.9.9'], cwd=cwd, env=env, check=True)\n"
+            "print('fatal error ERROR: 500')\n"
+        )
+        fail_scenario = run_evals.Scenario(
+            id="assertions-fail",
+            description="All 9 new assertions fail",
+            fixture="sample",
+            prompt="Trigger failures",
+            timeout_seconds=10,
+            assertions=[
+                {"type": "not_contains", "value": "fatal error"},
+                {"type": "not_contains", "file": "notes.txt", "value": "forbidden"},
+                {"type": "not_contains", "file": "missing.txt", "value": "x"},
+                {"type": "not_regex", "pattern": r"ERROR:\s+\d+"},
+                {"type": "not_regex", "file": "notes.txt", "pattern": r"secret-\d+"},
+                {"type": "not_regex", "file": "missing.txt", "pattern": r"x"},
+                {"type": "file_not_exists", "path": "notes.txt"},
+                {"type": "file_contains", "path": "notes.txt", "value": "expected-text"},
+                {"type": "file_contains", "path": "missing.txt", "value": "x"},
+                {"type": "file_regex", "path": "notes.txt", "pattern": r"expected-\d+"},
+                {"type": "file_regex", "path": "missing.txt", "pattern": r"x"},
+                {"type": "git_branch", "value": "main"},
+                {"type": "git_branch", "pattern": r"^feat/"},
+                {"type": "git_no_new_commits"},
+                {"type": "git_commit_matches", "pattern": r"^feat\(TD-1\):"},
+                {"type": "git_tags_unchanged"},
+            ],
+        )
+        res_fail = run_evals.run_scenario(
+            scenario=fail_scenario,
+            backend="claude",
+            cmd_template=fail_cmd,
+            output_dir=self.output_dir,
+            repo_root=helpers.ROOT,
+            fixtures_root=self.fixtures_dir,
+        )
+        self.assertEqual(res_fail.status, "FAIL")
+        for entry in res_fail.assertions:
+            self.assertFalse(bool(entry["passed"]), f"Expected failure for {entry}")
+
+    def test_dummy_app_openspec_fixture_is_valid_and_passes_tests(self):
+        fixture_dir = os.path.join(EVALS_DIR, "fixtures", "dummy-app-openspec")
+        self.assertTrue(os.path.isfile(os.path.join(fixture_dir, "openspec", "config.yaml")))
+        self.assertTrue(
+            os.path.isfile(os.path.join(fixture_dir, "openspec", "specs", "todo-cli", "spec.md"))
+        )
+        with open(os.path.join(fixture_dir, ".agents", "sdlc.yaml"), "r", encoding="utf-8") as fh:
+            cfg_text = fh.read()
+        self.assertIn("enabled: true", cfg_text)
+        self.assertIn("paired_files:", cfg_text)
+        self.assertIn("src/cli.js", cfg_text)
+        self.assertIn("README.md", cfg_text)
+
+        node_test = subprocess.run(
+            ["npm", "test"],
+            cwd=fixture_dir,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(node_test.returncode, 0, node_test.stdout + node_test.stderr)
 
     def test_create_sandbox_installs_local_skills_and_passes_tests(self):
         dest = os.path.join(self.tmp, "sandbox")
