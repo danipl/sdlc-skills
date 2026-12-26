@@ -14,6 +14,7 @@ EVALS_DIR = os.path.join(helpers.ROOT, "test", "evals")
 if EVALS_DIR not in sys.path:
     sys.path.insert(0, EVALS_DIR)
 
+import provider_agent  # noqa: E402
 import run_evals  # noqa: E402
 import setup_sandbox  # noqa: E402
 
@@ -487,6 +488,121 @@ class EvalHarnessTest(unittest.TestCase):
             check=False,
         )
         self.assertEqual(node_test.returncode, 0, node_test.stdout + node_test.stderr)
+
+    def test_provider_backend_env_validation_and_command_resolution(self):
+        with self.assertRaises(ValueError) as ctx:
+            run_evals.validate_provider_env({})
+        self.assertIn("AI_PROVIDER_API_KEY", str(ctx.exception))
+        self.assertIn("AI_PROVIDER_URL", str(ctx.exception))
+        self.assertIn("AI_PROVIDER_MODEL", str(ctx.exception))
+
+        run_evals.validate_provider_env(
+            {
+                "AI_PROVIDER_API_KEY": "sk-test-secret",
+                "AI_PROVIDER_URL": "https://example.invalid/v1",
+                "AI_PROVIDER_MODEL": "demo/model",
+            }
+        )
+
+        cmd = run_evals.resolve_command("provider", None, "hello", "/tmp/w", "/tmp/p")
+        self.assertEqual(cmd[0], sys.executable)
+        self.assertEqual(cmd[1], "-I")
+        self.assertTrue(cmd[2].endswith("provider_agent.py"))
+        self.assertEqual(cmd[3:], ["--prompt-file", "/tmp/p"])
+
+        # main() fails fast before running any scenario when env vars are missing
+        proc = subprocess.run(
+            [sys.executable, "-I", os.path.join(EVALS_DIR, "run_evals.py"), "--backend", "provider"],
+            env={k: v for k, v in os.environ.items() if not k.startswith("AI_PROVIDER_")},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("AI_PROVIDER_API_KEY", proc.stderr)
+
+    def test_provider_agent_tools_loop_and_secret_redaction(self):
+        # Tool execution: write_file, read_file, run_command, and path escape guard
+        wrote = provider_agent.execute_tool(
+            "write_file", {"path": "notes.txt", "content": "hello world\n"}, self.fixture
+        )
+        self.assertIn("OK: wrote notes.txt", wrote)
+        self.assertEqual(
+            provider_agent.execute_tool("read_file", {"path": "notes.txt"}, self.fixture),
+            "hello world\n",
+        )
+        cmd_out = provider_agent.execute_tool(
+            "run_command", {"command": "echo tool-ok"}, self.fixture
+        )
+        self.assertIn("exit_code=0", cmd_out)
+        self.assertIn("tool-ok", cmd_out)
+        with self.assertRaises(ValueError):
+            provider_agent.execute_tool("read_file", {"path": "../outside.txt"}, self.fixture)
+
+        # Agent loop with mock transport (tool call -> final message) and secret redaction
+        secret = "sk-super-secret-token-999"
+        calls = {"n": 0}
+
+        def fake_transport(payload):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": "call_1",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "read_file",
+                                            "arguments": json.dumps({"path": "README.md"}),
+                                        },
+                                    }
+                                ],
+                            }
+                        }
+                    ]
+                }
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": f"Done reading README.md (echoed {secret})",
+                        }
+                    }
+                ]
+            }
+
+        final = provider_agent.run_agent_loop(
+            prompt="Read README.md",
+            cwd=self.fixture,
+            api_key=secret,
+            base_url="https://example.invalid/v1",
+            model="demo/model",
+            transport=fake_transport,
+        )
+        self.assertIn("Done reading README.md", final)
+        self.assertNotIn(secret, final)
+        self.assertIn("[REDACTED]", final)
+
+    def test_evals_workflow_is_manual_only_and_checks_is_llm_free(self):
+        evals_yml = os.path.join(helpers.ROOT, ".github", "workflows", "evals.yml")
+        checks_yml = os.path.join(helpers.ROOT, ".github", "workflows", "checks.yml")
+        with open(evals_yml, "r", encoding="utf-8") as fh:
+            evals_text = fh.read()
+        self.assertIn("workflow_dispatch:", evals_text)
+        self.assertNotIn("pull_request:", evals_text)
+        self.assertIn("environment: evals", evals_text)
+        self.assertIn("AI_PROVIDER_API_KEY", evals_text)
+        self.assertIn("if: always()", evals_text)
+        with open(checks_yml, "r", encoding="utf-8") as fh:
+            checks_text = fh.read()
+        self.assertNotIn("run_evals.py", checks_text)
+        self.assertNotIn("AI_PROVIDER_API_KEY", checks_text)
 
 
 if __name__ == "__main__":

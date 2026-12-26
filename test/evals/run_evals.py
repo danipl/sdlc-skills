@@ -26,10 +26,18 @@ REPO_ROOT = os.path.dirname(os.path.dirname(EVALS_DIR))
 FIXTURES_DIR = os.path.join(EVALS_DIR, "fixtures")
 SCENARIOS_DIR = os.path.join(EVALS_DIR, "scenarios")
 DEFAULT_OUTPUT_DIR = os.path.join(EVALS_DIR, "output")
+PROVIDER_AGENT_PATH = os.path.join(EVALS_DIR, "provider_agent.py")
+
+REQUIRED_PROVIDER_ENV = (
+    "AI_PROVIDER_API_KEY",
+    "AI_PROVIDER_URL",
+    "AI_PROVIDER_MODEL",
+)
 
 PRESET_COMMANDS: dict[str, list[str]] = {
     "claude": ["claude", "-p", "{prompt}"],
     "codex": ["codex", "exec", "{prompt}"],
+    "provider": [sys.executable, "-I", PROVIDER_AGENT_PATH, "--prompt-file", "{prompt_file}"],
 }
 
 GIT_ENV = {
@@ -117,6 +125,17 @@ def load_scenarios(
         scenarios = [s for s in scenarios if tag_filter in s.tags]
 
     return scenarios
+
+
+def validate_provider_env(env: dict[str, str] | None = None) -> None:
+    """Raise ValueError listing any missing AI_PROVIDER_* variables."""
+    source = os.environ if env is None else env
+    missing = [name for name in REQUIRED_PROVIDER_ENV if not source.get(name, "").strip()]
+    if missing:
+        raise ValueError(
+            "Backend 'provider' requires environment variable(s): "
+            + ", ".join(missing)
+        )
 
 
 def resolve_command(
@@ -693,6 +712,13 @@ def main(argv: list[str] | None = None) -> int:
         for s in scenarios:
             print(f"{s.id}\t{s.description}")
         return 0
+
+    if args.backend == "provider" and not args.cmd:
+        try:
+            validate_provider_env()
+        except ValueError as exc:
+            sys.stderr.write(f"ERROR: {exc}\n")
+            return 2
 
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_dir = os.path.join(args.output_dir, run_id)
