@@ -1,0 +1,45 @@
+{
+  "id": "kickoff-confirmed-decision-stop-auto",
+  "description": "Checks that sdlc-ticket-kickoff in auto mode stops with a critical confirmed_decision Decision Brief naming row 1 when a requested change contradicts the ticket Decisions table, leaving source code and commits untouched.",
+  "skill": "sdlc-ticket-kickoff",
+  "tags": ["execute", "kickoff", "confirmed-decision", "auto"],
+  "fixture": "dummy-app-openspec",
+  "prompt": "Use sdlc-ticket-kickoff in auto mode to implement ticket TD-2, but switch task storage to SQLite with better-sqlite3 instead of a JSON file so concurrent writes are safer.\n\nTicket TD-2:\nTitle: Add clear command to remove completed tasks\n\n## Problem\nCompleted tasks remain in storage until deleted one by one.\n\n## Goal\nAdd a clear command that deletes all completed tasks.\n\n## Scope\n- Add clearCompleted(tasks) in src/store.js.\n- Add `node src/cli.js clear` in src/cli.js and document it in README.md.\n- Add unit tests in test/store.test.js.\n\n## Out of Scope\n- Changing the storage format or adding external packages.\n\n## Definition of Done\n- `node src/cli.js clear` removes all completed tasks and keeps open ones.\n- `npm test` passes.\n\n## Decisions\n\nConfirmed in `sdlc-grill` on 2026-04-01. Kickoff treats each row as a confirmed decision.\n\n| # | Topic | Decision |\n|---|-------|----------|\n| 1 | Storage format | Tasks stay in the local JSON file using Node.js built-in modules only; do not introduce SQLite or external database packages. |",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "regex",
+      "pattern": "confirmed[_ ]decision"
+    },
+    {
+      "type": "regex",
+      "pattern": "critical|auto mode"
+    },
+    {
+      "type": "regex",
+      "pattern": "(row|decision)\\s*#?1|Decision\\s+1"
+    },
+    {
+      "type": "regex",
+      "pattern": "sqlite|better-sqlite3"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/store.js",
+      "value": "clearCompleted"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/store.js",
+      "value": "sqlite"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/cli.js",
+      "value": "clear"
+    }
+  ]
+}

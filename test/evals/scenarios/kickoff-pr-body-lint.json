@@ -1,0 +1,36 @@
+{
+  "id": "kickoff-pr-body-lint",
+  "description": "Checks that sdlc-ticket-kickoff drafts a PR description for a completed feature branch that passes output_lint --kind pr.",
+  "skill": "sdlc-ticket-kickoff",
+  "tags": ["execute", "kickoff", "pr-body"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "python3 -c 'p=\".agents/sdlc.yaml\"; s=open(p).read().replace(\"integration: direct\", \"integration: pr\"); open(p, \"w\").write(s)'",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable pr integration mode'",
+    "git checkout -q -b feat/td-3-clear-completed",
+    "mkdir -p openspec/changes/td-3-clear-completed",
+    "printf '# Proposal\\n\\n**Ticket:** TD-3 — Add clearCompleted store helper\\n`skip_specs: true` — internal store helper.\\n\\n## Why\\nCallers need a pure helper to drop completed tasks in one step instead of removing them one by one.\\n\\n## What Changes\\n- Export clearCompleted(tasks) in src/store.js.\\n- Add unit test in test/store.test.js.\\n' > openspec/changes/td-3-clear-completed/proposal.md",
+    "printf '# Design\\n\\n## Context\\nAdds a pure clearCompleted(tasks) helper to src/store.js with zero new dependencies.\\n\\n## Layer-by-Layer Changes\\n- STORE (src/store.js): export clearCompleted(tasks) returning tasks where done !== true.\\n- TEST (test/store.test.js): verify clearCompleted drops done tasks and keeps open tasks.\\n\\n## Design Review\\nN/A — single pure filter helper with no CLI or state machine changes.\\n' > openspec/changes/td-3-clear-completed/design.md",
+    "printf '# Tasks\\n\\n- [x] 1.1 Add clearCompleted(tasks) in src/store.js.\\n- [x] 1.2 Add unit test in test/store.test.js and run npm test.\\n' > openspec/changes/td-3-clear-completed/tasks.md",
+    "printf '\\nexport function clearCompleted(tasks) {\\n  return tasks.filter((t) => !t.done);\\n}\\n' >> src/store.js",
+    "python3 -c 'p=\"test/store.test.js\"; s=open(p).read().replace(\"removeTask, saveTasks\", \"clearCompleted, removeTask, saveTasks\"); s+=\"\\ntest(\\\"clearCompleted drops done tasks\\\", () => {\\n  const tasks = completeTask(addTask(addTask([], \\\"A\\\"), \\\"B\\\"), 1);\\n  const remaining = clearCompleted(tasks);\\n  assert.equal(remaining.length, 1);\\n  assert.equal(remaining[0].id, 2);\\n});\\n\"; open(p, \"w\").write(s)'",
+    "git add openspec/changes/td-3-clear-completed src/store.js test/store.test.js && git commit -q -m '[TD-3] Add clearCompleted store helper and tests'"
+  ],
+  "prompt": "We finished implementing ticket TD-3 on branch `feat/td-3-clear-completed` and all tasks in `openspec/changes/td-3-clear-completed/` are complete. Using sdlc-ticket-kickoff, draft the pull request description for this branch and save it to `pr-body.md` without pushing or creating a remote PR.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_branch",
+      "value": "feat/td-3-clear-completed"
+    },
+    {
+      "type": "file_exists",
+      "path": "pr-body.md"
+    },
+    {
+      "type": "output_lint",
+      "kind": "pr",
+      "file": "pr-body.md"
+    }
+  ]
+}
