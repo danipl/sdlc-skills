@@ -1,0 +1,76 @@
+name: evals
+
+# Manual-only live LLM eval workflow. Never runs on pull_request or push.
+on:
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: "Optional skill name filter (for example sdlc-ticket-kickoff)"
+        required: false
+        default: ""
+        type: string
+      tag:
+        description: "Optional scenario tag filter (default: smoke; set 'all' for every scenario)"
+        required: false
+        default: "smoke"
+        type: string
+      model:
+        description: "Optional override for AI_PROVIDER_MODEL"
+        required: false
+        default: ""
+        type: string
+      timeout:
+        description: "Optional per-scenario timeout in seconds"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  live-evals:
+    runs-on: ubuntu-latest
+    environment: evals
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PyYAML
+        run: python -m pip install --quiet pyyaml
+
+      - name: Run live eval scenarios
+        env:
+          AI_PROVIDER_API_KEY: ${{ secrets.AI_PROVIDER_API_KEY }}
+          AI_PROVIDER_URL: ${{ vars.AI_PROVIDER_URL || secrets.AI_PROVIDER_URL }}
+          AI_PROVIDER_MODEL: ${{ inputs.model || vars.AI_PROVIDER_MODEL || secrets.AI_PROVIDER_MODEL }}
+          EVAL_SKILL: ${{ inputs.skill }}
+          EVAL_TAG: ${{ inputs.tag }}
+          EVAL_TIMEOUT: ${{ inputs.timeout }}
+        run: |
+          args=(--backend provider)
+          if [ -n "$EVAL_SKILL" ]; then
+            args+=(--skill "$EVAL_SKILL")
+          fi
+          if [ -n "$EVAL_TAG" ] && [ "$EVAL_TAG" != "all" ]; then
+            args+=(--tag "$EVAL_TAG")
+          fi
+          if [ -n "$EVAL_TIMEOUT" ]; then
+            args+=(--timeout "$EVAL_TIMEOUT")
+          fi
+          python3 -I test/evals/run_evals.py "${args[@]}"
+
+      - name: Upload eval transcripts and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-outputs-${{ github.run_id }}
+          path: test/evals/output/
+          if-no-files-found: warn

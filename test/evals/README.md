@@ -10,11 +10,12 @@ List available scenarios:
 python3 -I test/evals/run_evals.py --list
 ```
 
-Run scenarios with a built-in CLI preset (`claude` or `codex`) or `make` targets:
+Run scenarios with a built-in CLI preset (`claude`, `codex`, or `provider`) or `make` targets:
 
 ```bash
 python3 -I test/evals/run_evals.py --backend claude
 python3 -I test/evals/run_evals.py --backend codex
+python3 -I test/evals/run_evals.py --backend provider --tag smoke
 make eval-smoke BACKEND=claude
 make eval-all BACKEND=claude
 ```
@@ -97,6 +98,32 @@ A repo-only skill (`test/evals/skill/SKILL.md`, not published to npm) wraps this
 ```bash
 ln -s "$(pwd)/test/evals/skill" .agents/skills/try-sdlc-skills
 ```
+
+## Generic AI Provider Backend and Manual GitHub Actions Workflow
+
+`--backend provider` runs `test/evals/provider_agent.py` (stdlib-only) against any OpenAI-compatible `/chat/completions` endpoint using three environment variables:
+
+- `AI_PROVIDER_API_KEY` (required; never printed or written to outputs)
+- `AI_PROVIDER_URL` (OpenAI-compatible base URL)
+- `AI_PROVIDER_MODEL` (model identifier)
+
+Example local run with OpenRouter:
+
+```bash
+export AI_PROVIDER_API_KEY="sk-or-..."
+export AI_PROVIDER_URL="https://openrouter.ai/api/v1"
+export AI_PROVIDER_MODEL="deepseek/deepseek-v4.1-flash-1214"
+python3 -I test/evals/run_evals.py --backend provider --tag smoke
+```
+
+### Manual GitHub Actions Workflow
+
+`.github/workflows/evals.yml` runs on `workflow_dispatch` only (never on pull requests or pushes; `.github/workflows/checks.yml` stays LLM-free).
+
+1. Create a GitHub Actions environment named `evals` in repository settings.
+2. Add `AI_PROVIDER_API_KEY` as an environment secret, and `AI_PROVIDER_URL` and `AI_PROVIDER_MODEL` as environment variables (or secrets).
+3. Open **Actions -> evals -> Run workflow** and choose optional `skill`, `tag` (default `smoke`, or `all`), `model`, and `timeout` inputs.
+4. Download the `eval-outputs-<run-id>` artifact to inspect `summary.json`, `stdout.txt`, `stderr.txt`, and `result.json` (uploaded even on failure).
 
 ## Tests
 
