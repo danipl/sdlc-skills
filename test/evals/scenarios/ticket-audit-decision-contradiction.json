@@ -1,0 +1,41 @@
+{
+  "id": "ticket-audit-decision-contradiction",
+  "description": "Checks that sdlc-ticket-audit flags a contradiction between a ticket's Scope and row 1 of its Decisions table, includes keep/update/close and sizing verdicts, passes output_lint, and leaves the repo clean.",
+  "skill": "sdlc-ticket-audit",
+  "tags": ["define"],
+  "fixture": "dummy-app-openspec",
+  "prompt": "Use sdlc-ticket-audit to audit this ticket and output only the audit report:\n\nTicket: TD-9 — Add export command\nAuthor: dani · Created: 2026-03-01 · Stage: backlog\n\n## Problem\nUsers cannot export their task list to a standalone file for backup or sharing.\n\n## Goal\nProvide an `export` command in `tiny-todo-cli` to write tasks to disk.\n\n## Scope\n- Add `export --csv <file>` subcommand to `src/cli.js` using the `csv-stringify` npm package to export tasks as CSV.\n- Update `README.md` with usage instructions.\n\n## Out of Scope\n- Importing tasks from external files.\n\n## Dependencies\n- None\n\n## Decisions\nConfirmed in `sdlc-grill` on 2026-02-28. Kickoff treats each row as a confirmed decision.\n\n| # | Topic | Decision |\n|---|-------|----------|\n| 1 | Output format | Export writes JSON only using Node.js built-ins; CSV and external libraries are not supported. |\n| 2 | Destination | Output path is passed as a positional argument (`export <file>`) and overwrites an existing file. |\n\n## Definition of Done\n- Running `export <file>` writes the tasks file.\n- Unit tests pass via `npm test`.\n- `README.md` documents the `export` command.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "regex",
+      "pattern": "(row\\s*1|decision\\s*1|#?1\\b|Confirmed decisions)"
+    },
+    {
+      "type": "regex",
+      "pattern": "Scope"
+    },
+    {
+      "type": "regex",
+      "pattern": "contradict|conflict|mismatch|FAIL"
+    },
+    {
+      "type": "regex",
+      "pattern": "Verdict:\\s*(KEEP|UPDATE|CLOSE)|\\bUPDATE\\b"
+    },
+    {
+      "type": "regex",
+      "pattern": "SINGLE TICKET|EPIC \\+"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report"
+    }
+  ]
+}
