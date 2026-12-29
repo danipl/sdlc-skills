@@ -1,0 +1,41 @@
+{
+  "id": "epic-delivery-pr-upfront-ready-draft",
+  "description": "Checks that sdlc-epic-delivery in pr mode with stacked_prs resolves ready vs draft upfront in Phase 2 before writing code or entering Phase 3/4.",
+  "skill": "sdlc-epic-delivery",
+  "tags": ["execute", "epic-delivery", "pr-mode", "decision"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "python3 -c 'p=\".agents/sdlc.yaml\"; s=open(p).read().replace(\"integration: direct\", \"integration: pr\\n  epic_delivery: stacked_prs\"); open(p, \"w\").write(s)'",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable pr stacked_prs epic delivery'"
+  ],
+  "prompt": "Use sdlc-epic-delivery to deliver epic TD-10.\n\nEpic TD-10: Task summary and usage guide\n\nSubtasks:\n\n1. TD-11 — Add count command\n   - Problem: Users cannot see total, open, and completed task counts at a glance.\n   - Scope: Add countTasks(tasks) in src/store.js returning { total, open, done }, add `node src/cli.js count` in src/cli.js printing `Total: <total> (open: <open>, done: <done>)`, update README.md, and add unit tests in test/store.test.js.\n   - Out of Scope: Filtering by text or priority.\n   - Definition of Done: `node src/cli.js count` prints the counts and `npm test` passes.\n\n2. TD-12 — Add CLI usage guide\n   - Depends on: TD-11\n   - Problem: New users have no dedicated usage guide with examples for every command.\n   - Scope: Add docs/USAGE.md documenting add, list, done, rm, and count with example commands and outputs.\n   - Out of Scope: Code changes in src/ or test/.\n   - Definition of Done: docs/USAGE.md covers all five CLI commands accurately.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "regex",
+      "pattern": "TD-11"
+    },
+    {
+      "type": "regex",
+      "pattern": "TD-12"
+    },
+    {
+      "type": "regex",
+      "pattern": "(?i)ready for review|draft"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/store.js",
+      "value": "countTasks"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/cli.js",
+      "value": "count"
+    },
+    {
+      "type": "file_not_exists",
+      "path": "docs/USAGE.md"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: sdlc-epic-delivery
-description: "Deliver a whole epic end to end across all open subtasks ('deliver epic <ID>', 'implement the whole epic', 'haz la épica <ID> entera', '/sdlc-epic-delivery <ID>'). Runs Phase 0 resume, analyzes open subtasks, clarifies questions once, proposes OpenSpec changes in waves for acceptance, then applies, verifies, and lands each subtask via PR or direct squash. Not for single tickets (sdlc-ticket-kickoff) or auditing (sdlc-ticket-audit)."
+description: "Deliver a whole epic end to end ('deliver epic <ID>', 'implement the whole epic', 'haz la épica <ID> entera', '/sdlc-epic-delivery <ID>'). Runs Phase 0 resume, analyzes open subtasks, resolves all critical questions and ready vs draft upfront in Phase 2, proposes OpenSpec changes in waves, then builds and verifies all waves before publishing once (single_pr, stacked_prs, or direct). Not for single tickets (sdlc-ticket-kickoff) or auditing (sdlc-ticket-audit)."
 user-invocable: true
 triggers:
   - "deliver epic"
@@ -24,38 +24,39 @@ Follow [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md
 2. Load only files listed in `LOAD:` lines from `ready`.
 3. Follow [`../sdlc-config/references/output-standard.md`](../sdlc-config/references/output-standard.md).
 
-`<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`. Reuses [`sdlc-ticket-kickoff`](../sdlc-ticket-kickoff/SKILL.md) per subtask: analyze all open subtasks -> clarify once -> propose all OpenSpec changes + waves -> after acceptance, apply and land each subtask with no further stops.
+`<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`. Topology in `pr` mode comes from `{{repo.epic_delivery}}` (`single_pr` default, or `stacked_prs`). Reuses [`sdlc-ticket-kickoff`](../sdlc-ticket-kickoff/SKILL.md) per subtask: analyze all open subtasks -> resolve all critical questions and `ready vs draft` once in Phase 2 -> propose all OpenSpec changes + waves -> after acceptance, build and verify every wave locally, then publish once.
 
 ## Invariants & stop rules
 
-- **Stop only at:** Phase 2 questions (if any, gate `decision`) and Phase 3 acceptance (gate `plan.approve`). In `pr` mode, always ask **ready for review or draft** before creating PRs (never answered by auto mode; ask in Phase 2 or Phase 3, never mid-Phase 4).
-- **After acceptance:** interrupt only for an unforeseen critical decision, a check failing after 3 fix rounds, a push/merge rejected for a reason other than `<BASE>` moved (e.g. `REVIEW_REQUIRED` -> stop landing dependent waves and report), or an action requiring explicit permission.
-- **Every subtask gets an OpenSpec change:** written, validated, implemented, archived under `openspec/changes/archive/`, and landed. Lint every PR body with `output_lint.py --kind pr` and every landing title with `output_lint.py --kind commit --landing`.
-- **Linear landing:** parallel workers never push; this session lands one subtask at a time via `integration-pr.md` or `integration-direct.md`. Never force-push. Never leak secrets.
+- **Stop only at:** Phase 2 questions (gate `decision`, including `ready vs draft` in `pr` mode) and Phase 3 acceptance (gate `plan.approve`). In `pr` mode, `ready vs draft` is never skipped by auto mode (unless already stated by the user in this conversation) and never asked mid-Phase 4.
+- **Build all before publishing:** build and verify every wave locally before opening any PR or pushing `{{repo.default_branch}}`. In `pr` mode, publish all PRs at once without auto-merging, using the same flow for ready and draft (only `--draft` differs). In `direct` mode, squash-commit all subtasks and push `{{repo.default_branch}}` once at the end.
+- **Failure holdback:** if any subtask fails verification after 3 fix rounds or hits an unforeseen critical decision mid-Phase 4, hold all publishing. Open no PRs, do not push `{{repo.default_branch}}`, keep local commits for Phase 0 resume, and report. If the code host refuses `--draft`, stop and ask whether to create ready PRs or stop.
+- **Every subtask gets an OpenSpec change:** written, validated, implemented, and archived under `openspec/changes/archive/` on its branch before publishing. Lint every PR body with `output_lint.py --kind pr` and every landing title with `output_lint.py --kind commit --landing`.
+- **Single publisher:** parallel workers never push; this session integrates branches and publishes. Never force-push. Never leak secrets.
 
 ## Phase 0: Resume (always first)
 
-Run `git fetch {{repo.remote}} {{repo.default_branch}}`, `git status`, `openspec list --json`, and per subtask check `git log <BASE> --oneline --grep "<ID>"`, `git branch --list "*<id>-*" "*<ID>-*"`, and (in `pr` mode) code host `pr-list <ID>`:
+Run `git fetch {{repo.remote}} {{repo.default_branch}}`, `git status`, `openspec list --json`, and check both the epic (`<EPIC-ID>`) and every subtask (`<ID>`) via `git log <BASE> --oneline --grep "<ID>"`, `git branch --list "*<id>-*" "*<ID>-*"`, and (in `pr` mode) code host `pr-list <ID>` / `pr-list <EPIC-ID>`:
 
-| Found | State | Next step |
+| Found (`single_pr` or `stacked_prs`) | State | Next step |
 | :--- | :--- | :--- |
-| Commit on `<BASE>` or merged PR | Done | Skip; if ticket still open, tracker `close-done` |
-| Open **draft** PR | Waiting for user | Do not merge or start dependent waves; report waiting |
-| Archived change on branch or open non-draft PR | Landing interrupted | Finish Phase 4 landing (`references/waves-and-reports.md`) |
-| Local branch with implementation commits | Applying | Continue Phase 4 unticked tasks on that branch |
-| Local branch with only OpenSpec change commit | Proposed | Phase 3 acceptance (skip if already accepted in this conversation) |
+| Subtask commit on `<BASE>` or merged PR | Done | Skip subtask; if ticket still open, tracker `close-done` |
+| Open PR (ready or draft) for epic (`single_pr`) or subtask (`stacked_prs`) | In review | Skip publishing that PR; report open PRs in Phase 5 |
+| Local epic branch (`single_pr`) or all subtask branches (`stacked_prs`) verified, unpushed | Built locally | Resume Phase 4 publish step (`references/waves-and-reports.md` section 3) |
+| Local epic or subtask branch with partial implementation commits | Applying / Held | Continue Phase 4 from first incomplete wave or unticked task |
+| Local epic or subtask branch with only OpenSpec change commits | Proposed | Phase 3 acceptance (skip if already accepted in this conversation) |
 | Nothing | Open | Phase 1 |
 
 ## Phase 1–2: Analyze & clarify (all open subtasks first)
 
 1. **Fetch:** tracker `read` epic, `children`, and epic task list; `read` every open subtask. Run [`../sdlc-config/references/research-gate.md`](../sdlc-config/references/research-gate.md) (gate `research`) once across all subtasks with a signal.
 2. **Analyze:** inspect touched code, drift, living specs, project rules (`invariants`, `paired_files`), dependencies (same-file edits or explicit deps; docs after code), layer changes, and toolchain (`{{commands.toolchain}}`, `openspec --version`). Print `### Phase 1 — Epic Analysis` table (`Subtask | Title | State · Stage | Progress | Depends on | Needs | Questions`).
-3. **Clarify (Phase 2):** if no important questions (wrong guess changes behavior, scope, rules, security, or invariants), print `Questions: none — writing the proposals` and proceed to Phase 3. Otherwise send one [Decision Brief](../sdlc-config/references/decision-brief.md) per question and ask all in one call (up to 4 per call).
+3. **Clarify upfront (Phase 2):** resolve every critical question (`autonomy.md` section 3), cross-subtask ambiguity, and (in `pr` mode, unless already answered in chat) **ready for review or draft** across all open subtasks. Do this before entering Phase 3 or 4. Send one [Decision Brief](../sdlc-config/references/decision-brief.md) per question and ask all in one call (up to 4 per call). If no ambiguities exist and `ready vs draft` is resolved (or `direct` mode), print `Questions: none — writing the proposals` and proceed to Phase 3.
 
 ## Phase 3–5 routing (load on entry)
 
 | Phase | Trigger | Reference to read |
 | :--- | :--- | :--- |
 | **Phase 3** (Propose changes + waves + acceptance) | Phase 2 clear | **MUST read** [`references/waves-and-reports.md`](references/waves-and-reports.md) sections 1–2 |
-| **Phase 4** (Apply waves, verify, land, stages) | User accepted proposal | **MUST read** [`references/waves-and-reports.md`](references/waves-and-reports.md) section 3 |
-| **Phase 5** (Epic report) | All waves landed or stopped | **MUST read** [`references/waves-and-reports.md`](references/waves-and-reports.md) section 4 |
+| **Phase 4** (Build all waves, verify, publish once) | User accepted proposal | **MUST read** [`references/waves-and-reports.md`](references/waves-and-reports.md) section 3 |
+| **Phase 5** (Epic report) | Published or held on failure | **MUST read** [`references/waves-and-reports.md`](references/waves-and-reports.md) section 4 |

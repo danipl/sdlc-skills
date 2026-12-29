@@ -20,7 +20,7 @@ Each repository describes itself once in `.agents/sdlc.yaml` so the `sdlc-*` ski
 | `sdlc-ticket-create` | Create tickets / epics / subtasks with a standard structure |
 | `sdlc-ticket-audit` | Check a ticket before work: keep / update / close, right size |
 | `sdlc-ticket-kickoff` | Branch, OpenSpec change, approval, implementation, landing |
-| `sdlc-epic-delivery` | A whole epic: analyze, propose every subtask, apply in waves, land each |
+| `sdlc-epic-delivery` | A whole epic: clarify upfront, propose every subtask, build all waves, publish once |
 | `sdlc-manual-test` | Guided hands-on test of a branch before landing |
 | `sdlc-pr-review` | Strict review of a branch or PR, verdict, close-out |
 | `sdlc-pr-triage` | After review and CI: can the PR merge without a human, or what must a human check |

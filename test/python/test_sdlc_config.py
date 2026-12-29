@@ -162,6 +162,16 @@ class ReadinessTest(RepoTestCase):
         cfg["repo"]["integration"] = "merge"
         self.assertIn("repo.integration", self.ready(cfg))
 
+    def test_epic_delivery_enum(self):
+        cfg = self.base()
+        self.assertEqual(self.ready(cfg), {})
+        for value in ("single_pr", "stacked_prs"):
+            with self.subTest(value=value):
+                cfg["repo"]["epic_delivery"] = value
+                self.assertEqual(self.ready(cfg), {})
+        cfg["repo"]["epic_delivery"] = "branch_per_wave"
+        self.assertIn("repo.epic_delivery", self.ready(cfg))
+
     def test_research_mode_enum(self):
         cfg = self.base()
         cfg["research"] = {"mode": "always"}

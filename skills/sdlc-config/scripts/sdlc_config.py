@@ -103,6 +103,7 @@ SCHEMA_VERSION = 1
 ENUMS = {
     "repo.host": ("github", "gitlab", "other"),
     "repo.integration": ("pr", "direct"),
+    "repo.epic_delivery": ("single_pr", "stacked_prs"),
     "tracker.type": ("github", "gitlab", "jira", "linear", "youtrack", "custom", "none"),
     "adr.location": ("repo", "tracker", "none"),
     "release.mode": ("tag", "release_please", "auto", "workflow"),
