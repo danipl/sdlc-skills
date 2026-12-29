@@ -2,7 +2,7 @@
 
 ## 1. Chat & PR review report
 
-Lint with `output_lint.py --kind report` before sending.
+Lint with `output_lint.py --kind report` and send verbatim starting on line 1 with `# Branch Review:` (never print `Config: ready` or any preamble before `#`).
 
 ```markdown
 # Branch Review: [<ID>] <Title> — <APPROVED | APPROVED WITH SUGGESTIONS | REQUEST CHANGES> (Round <k>)

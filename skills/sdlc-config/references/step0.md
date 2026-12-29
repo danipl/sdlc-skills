@@ -1,6 +1,6 @@
 # Step 0 — Load the Project (Mandatory Before Any Skill Phase)
 
-`<config>` = `../sdlc-config/`. Keep Step 0 output to one line (`Config: ready (.agents/sdlc.yaml)`) unless blocked — and when your reply is a `--kind report`, place `Config: ready` and `Auto mode:` after `> **TL;DR**` (never before `# <Report type>:`).
+`<config>` = `../sdlc-config/`. Never print a preamble line (such as `Config: ready` or `Auto mode:`) before `# <Report type>:` — put config and auto-mode status inside the report after `> **TL;DR**` (or as one line in non-report step messages).
 
 ## 0.1 Configuration gate (always first)
 
@@ -18,7 +18,7 @@ If a command fails due to missing/unauthenticated tool, run `python3 -I <config>
 ## 0.2 Placeholders & OpenSpec
 
 - Ticket placeholders: `<ID>` (`{{tracker.key_prefix}}-<n>`), `<id>` (lowercase), `<n>` (number), `<ID-URL>` (`{{tracker.issue_url}}`).
-- If `openspec.enabled` is true and `openspec context --json` reports no root, treat OpenSpec as off for this run, state it in the report, and never run `openspec init` on your own.
+- If `openspec.enabled` is true and the `openspec` CLI is not installed, read/write the OpenSpec files directly under `openspec/changes/`, skip CLI validation/archive commands, note `openspec CLI not installed` in the report, and do not stop to ask about installing it. If `openspec context --json` reports no root, treat OpenSpec as off for this run, state it in the report, and never run `openspec init` on your own.
 
 ## 0.3 Project rules
 
