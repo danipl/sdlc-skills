@@ -3,7 +3,7 @@
 ## 1. Grill checklist (12 branches)
 
 Keep only branches relevant to the subject; mark others `N/A` with a one-line reason. Order by dependency:
-1. **Outcome & scope:** visible outcome for `{{project.roles}}`, explicit Out of Scope, single ticket vs epic (`sdlc-ticket-audit` sizing).
+1. **Outcome & scope:** visible outcome for `{{project.roles}}`, explicit Out of Scope, single ticket vs epic (use `sdlc-ticket-audit` only when sizing existing tickets).
 2. **Actors & permissions:** which roles act, restrictions, where enforced today (`file:line`) and for this change.
 3. **Data, rules & state:** data/rules/state transitions, `{{rules.data_model}}`, effect on existing records/sessions.
 4. **Project invariants:** every touched rule in `{{rules.invariants}}` and how it stays true.

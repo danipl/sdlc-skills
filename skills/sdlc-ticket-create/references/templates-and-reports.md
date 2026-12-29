@@ -73,7 +73,7 @@ required facts, `## Decisions`, and the final `Next step` line. The ticket body 
 | :--- | :--- | :--- |
 | <one line each; with none, write only `N/A — no decisions`> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
-**Next step:** <e.g. "audit it with `sdlc-ticket-audit`" or "start it with `sdlc-ticket-kickoff <ID>`">.
+**Next step:** leave it in backlog until ready, or start a new session with `sdlc-ticket-kickoff <ID>`.
 ```
 
 ## 3. Epic and subtasks report
@@ -103,5 +103,5 @@ required facts, `## Decisions`, and the final `Next step` line. The ticket body 
 | :--- | :--- | :--- |
 | <one line each; with none, write only `N/A — no decisions`> | <You / Agent / Agent (auto) / Deferred> | <file or section> |
 
-**Next step:** audit decision coverage with `sdlc-ticket-audit`, then start subtask 1 with `sdlc-ticket-kickoff <ID-a>` or the whole epic with `sdlc-epic-delivery`.
+**Next step:** leave in backlog until ready, or start a new session for subtask 1 with `sdlc-ticket-kickoff <ID-a>` or for the whole epic with `sdlc-epic-delivery`.
 ```

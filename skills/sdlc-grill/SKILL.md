@@ -46,6 +46,6 @@ Read-only interrogation of an idea, plan, or ticket until every branch is confir
 3. **Phase 3 — Grill loop:** ask the first `Open` branch with settled dependencies via a short Decision Brief. Update statuses (`Confirmed`, `Default`, `Deferred` with reason + deadline, `N/A`); reopen downstream branches if an upstream decision changes or contradicts a spec.
 4. **Phase 4 — Decision Record:** **MUST read** [`references/checklist-and-record.md`](references/checklist-and-record.md) section 2 and emit the exact Decision Record schema (lint with `output_lint.py --kind report`).
 5. **Phase 5 — Hand-off (ask first, never silently):** end with `**Recommendation:** <target> — <reason>`:
-   - No ticket yet -> offer `sdlc-ticket-create` (Confirmed/Defaults -> `## Decisions` via [`../sdlc-config/references/ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md), Deferred -> `## Open Questions`).
+   - No ticket yet -> offer `sdlc-ticket-create` (Confirmed/Defaults -> `## Decisions` via [`../sdlc-config/references/ticket-decisions.md`](../sdlc-config/references/ticket-decisions.md), Deferred -> `## Open Questions`). After creation, tickets stay in backlog until a new `sdlc-ticket-kickoff` or `sdlc-epic-delivery` session starts.
    - Called from `sdlc-ticket-kickoff` -> return to kickoff Phase 4.
    - Overlapping OpenSpec change exists -> offer `openspec-update-change`.
