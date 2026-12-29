@@ -380,23 +380,25 @@ The design and its reasons: [`docs/design/sdlc-pr-triage.md`](docs/design/sdlc-p
 
 ## Output standard
 
-Every report has the same shape: a title, a one-line summary with a fixed status (`DONE`,
-`NEEDS YOUR DECISION`, `BLOCKED`, `FAILED`, `IN PROGRESS`) and the one action you need to take, the
-facts in a table, fixed sections, and a next step or a recommendation at the end. Review findings
-always say what was found, why it matters, and how to fix it.
+Every chat report has a title, a one-line summary with a fixed status (`DONE`,
+`NEEDS YOUR DECISION`, `BLOCKED`, `FAILED`, `IN PROGRESS`) and the one action you need to take, required
+facts in a table, only applicable analysis sections, `## Decisions`, and a next step or recommendation at
+the end. Omit unused optional analysis sections instead of printing `N/A`; ticket and PR body formats stay
+unchanged. Review findings always say what was found, why it matters, and how to fix it.
 
 [`output_lint.py`](skills/sdlc-config/scripts/output_lint.py) checks reports, tickets, PR bodies,
-and commit messages for filler words, unverified claims, missing sections, and leftover
+and commit messages for filler words, unverified claims, missing required sections, and leftover
 placeholders. The rules: [`output-standard.md`](skills/sdlc-config/references/output-standard.md).
-Every report ends with a Decisions table: what you decided, what the agent decided, and what is
-still open. The agent's rules for the three parts are in
+Every chat report ends with a `## Decisions` section before its final line: what you decided, what the
+agent decided, and what is still open. The agent's rules for the three parts are in
 [`principles.md`](skills/sdlc-config/references/principles.md).
 
-Before you approve a plan, `design.md` has a Design Review: a diagram of the code paths, the state
-machines and interfaces the change adds or changes (with a code preview of each interface), a SOLID
-check, and what existing code it reuses. You can give feedback on any part, or ask for a blast radius
-analysis (what else the change can break). [`design_check.py`](skills/sdlc-config/scripts/design_check.py)
-checks its format, and `sdlc-pr-review` checks the code against it. The rules:
+Before you approve a plan, `design.md` has a Design Review when required: a diagram of the code paths,
+the state machines and interfaces the change adds or changes (with a code preview of each interface), a
+SOLID check, and what existing code it reuses. Chat reports may omit the optional Design Review summary
+when it does not apply. You can give feedback on any part, or ask for a blast radius analysis (what else
+the change can break). [`design_check.py`](skills/sdlc-config/scripts/design_check.py) checks its format,
+and `sdlc-pr-review` checks the code against it. The rules:
 [`design-review.md`](skills/sdlc-config/references/design-review.md).
 
 ## Repository layout

@@ -45,6 +45,9 @@ Confirmed in `sdlc-grill` on <YYYY-MM-DD>. Kickoff treats each row as a confirme
 - <criterion 2 — testable>
 ```
 
+Chat report rule (sections 2–3): omit optional analysis sections that do not apply; keep `TL;DR`,
+required facts, `## Decisions`, and the final `Next step` line. The ticket body template above is unchanged.
+
 ## 2. Single ticket report
 
 ```markdown

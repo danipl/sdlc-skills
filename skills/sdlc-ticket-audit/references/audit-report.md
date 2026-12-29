@@ -1,6 +1,6 @@
 # Ticket Audit — Report Template & Next Steps
 
-Read right before writing the audit report. Write to `$SCRATCH/sdlc-ticket-audit-report.md`, lint with `python3 -I <config>/scripts/output_lint.py --kind report "$SCRATCH/sdlc-ticket-audit-report.md"`, fix every `ERROR`, and send verbatim. Keep all 7 sections in exact order; explain "context window" in plain words the first time.
+Read right before writing the audit report. Write to `$SCRATCH/sdlc-ticket-audit-report.md`, lint with `python3 -I <config>/scripts/output_lint.py --kind report "$SCRATCH/sdlc-ticket-audit-report.md"`, fix every `ERROR`, and send verbatim. Keep required sections in template order; omit optional analysis sections that do not apply instead of writing `N/A`. Keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` or `Recommendation` line; explain "context window" in plain words the first time.
 
 ```markdown
 # Ticket Audit: [<ID>] <Title>
@@ -45,7 +45,7 @@ Why:
 
 ## 4. Decision 2 — One ticket or epic + subtasks
 **Verdict: <SINGLE TICKET | EPIC + N SUBTASKS | KEEP STRUCTURE | SPLIT ... | MERGE ... | COLLAPSE TO SINGLE TICKET>**
-<or: `Skipped — Decision 1 is CLOSE.`>
+<Omit this section when Decision 1 is CLOSE.>
 
 | Signal | Measured | Limit for one ticket | Result |
 | :--- | :--- | :--- | :--- |
@@ -79,11 +79,11 @@ OpenSpec changes this will produce: <N> (one per ticket or subtask).
 ## 6. Problems found
 **Blockers** (must fix before work starts):
 1. <title> — [<ID>](url). What: <found>. Why it matters: <impact>. Fix: <expected state>.
-<or `None.`>
+<Omit this block when there are no blockers.>
 
 **Warnings** (should fix, not blocking):
 1. <title> — [<ID>](url). What: <found>. Why it matters: <risk>. Fix: <change>.
-<or `None.`>
+<Omit this block when there are no warnings.>
 
 ## Decisions
 

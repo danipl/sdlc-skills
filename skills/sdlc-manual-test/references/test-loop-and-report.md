@@ -55,7 +55,7 @@ After each answer: assign outcome (`pass`/`fail`/`bug`/`skip`) and severity (**B
 
 ## 4. Phase 7: Final summary
 
-Lint with `output_lint.py --kind report` before sending. Save full version to the report file.
+Lint with `output_lint.py --kind report` before sending. Save full version to the report file. For the final chat report, omit optional analysis sections that do not apply instead of printing `N/A`; keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` line.
 
 ```markdown
 # Manual Test: [<ID>] <Title or scope>

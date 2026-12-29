@@ -373,7 +373,12 @@ def check_report(lines):
     c = Checker(lines)
     top = find_heading(lines, r"^## \d+\. Design Review\s*$")
     if top is None:
-        c.err(1, "missing '## <n>. Design Review' section")
+        optional = any(
+            re.match(r"^\|\s*Design Review\s*\|\s*Optional\s*\|\s*$", line, re.I)
+            for line in lines
+        )
+        if not optional:
+            c.err(1, "missing '## <n>. Design Review' section (mark Design Review Optional in the facts table to omit it)")
         return c.finish()
     end = block_end(lines, top, 2)
     body = content(lines, top + 1, end)

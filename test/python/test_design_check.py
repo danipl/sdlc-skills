@@ -224,6 +224,31 @@ class DesignCheckTest(RepoTestCase):
     def test_report_na_passes(self):
         self.assertPass("report", "## 4. Design Review\nN/A — copy change.\n")
 
+    def test_report_omitted_design_review_passes_when_optional(self):
+        start = REPORT.index("## 4. Design Review")
+        end = REPORT.index("## Awaiting Your Approval")
+        text = REPORT[:start] + REPORT[end:]
+        text = text.replace("## Awaiting Your Approval", "| Design Review | Optional |\n\n## Awaiting Your Approval")
+        self.assertPass("report", text)
+
+    def test_report_omitted_design_review_without_marker_fails(self):
+        start = REPORT.index("## 4. Design Review")
+        end = REPORT.index("## Awaiting Your Approval")
+        self.assertFail("report", REPORT[:start] + REPORT[end:], "missing '## <n>. Design Review' section")
+
+    def test_report_omitted_design_review_with_required_or_unknown_marker_fails(self):
+        start = REPORT.index("## 4. Design Review")
+        end = REPORT.index("## Awaiting Your Approval")
+        for marker in ("Required", "Required / Optional"):
+            with self.subTest(marker=marker):
+                text = REPORT[:start] + REPORT[end:]
+                text = text.replace("## Awaiting Your Approval", f"| Design Review | {marker} |\n\n## Awaiting Your Approval")
+                self.assertFail("report", text, "missing '## <n>. Design Review' section")
+
+    def test_report_present_design_review_retains_solid_gate(self):
+        text = REPORT.replace("see Decisions D3", "kept")
+        self.assertFail("report", text, "SOLID: name the decision")
+
     def test_report_missing_bullet(self):
         self.assertFail("report", REPORT.replace("- **Reuse:**", "- Reuse:"), "missing bullet '- **Reuse:** …'")
 
