@@ -48,7 +48,6 @@ SKILL_LINES_BASELINE = {
     "sdlc-pr-review": 267,
     "sdlc-ticket-audit": 443,
     "sdlc-ticket-create": 264,
-    "sdlc-ticket-kickoff": 496,
     "sdlc-ticket-research": 320,
     "wild-frontend-designer": 266,
 }
@@ -60,7 +59,6 @@ MAX_DESCRIPTION = 1024  # Agent Skills spec limit; some agents skip a skill whos
 DESCRIPTION_BASELINE = {
     "sdlc-config": 1070,
     "sdlc-manual-test": 1280,
-    "sdlc-ticket-kickoff": 1031,
     "wild-frontend-designer": 1493,
 }
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
