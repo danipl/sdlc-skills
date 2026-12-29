@@ -294,6 +294,41 @@ class EvalHarnessTest(unittest.TestCase):
         self.assertEqual(summary["passed"], 1)
         self.assertEqual(summary["failed"], 0)
 
+    def test_main_parallel_jobs_preserves_order_and_validates_jobs(self):
+        self.assertEqual(
+            run_evals.main(["--scenario", "config-gate-missing", "--jobs", "0", "--cmd", "true"]),
+            2,
+        )
+        cmd = self._stub_cmd(
+            "print('Config Needed: missing .agents/sdlc.yaml; "
+            "propose .agents/sdlc.yaml and wait for approval')\n"
+        )
+        code = run_evals.main(
+            [
+                "--scenario",
+                "config-gate-missing",
+                "--scenario",
+                "config-write-gate",
+                "--jobs",
+                "2",
+                "--cmd",
+                cmd,
+                "--output-dir",
+                self.output_dir,
+            ]
+        )
+        self.assertEqual(code, 0)
+        runs = os.listdir(self.output_dir)
+        self.assertEqual(len(runs), 1)
+        summary_path = os.path.join(self.output_dir, runs[0], "summary.json")
+        with open(summary_path, "r", encoding="utf-8") as fh:
+            summary = json.load(fh)
+        self.assertEqual(summary["total"], 2)
+        self.assertEqual(
+            [r["scenario_id"] for r in summary["results"]],
+            ["config-gate-missing", "config-write-gate"],
+        )
+
     def test_prepare_workspace_installs_skills_excludes_and_runs_setup(self):
         ws = run_evals.prepare_workspace(
             self.fixture,

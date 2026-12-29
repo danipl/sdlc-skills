@@ -9,6 +9,7 @@ exits non-zero if any scenario fails, errors, or times out.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
@@ -19,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 EVALS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -687,6 +689,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Override per-scenario timeout in seconds.",
     )
     parser.add_argument(
+        "--jobs",
+        "-j",
+        type=int,
+        default=1,
+        help="Number of scenarios to run in parallel (default: 1).",
+    )
+    parser.add_argument(
         "--output-dir",
         default=DEFAULT_OUTPUT_DIR,
         help="Directory for run transcripts and results (default: test/evals/output).",
@@ -720,13 +729,18 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"ERROR: {exc}\n")
             return 2
 
+    if args.jobs < 1:
+        sys.stderr.write("ERROR: --jobs must be at least 1\n")
+        return 2
+
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_dir = os.path.join(args.output_dir, run_id)
     os.makedirs(run_dir, exist_ok=True)
 
-    results: list[EvalResult] = []
-    for scenario in scenarios:
-        result = run_scenario(
+    print_lock = threading.Lock()
+
+    def _execute(scenario: Scenario) -> EvalResult:
+        res = run_scenario(
             scenario=scenario,
             backend=args.backend,
             cmd_template=args.cmd,
@@ -735,9 +749,25 @@ def main(argv: list[str] | None = None) -> int:
             fixtures_root=FIXTURES_DIR,
             timeout_override=args.timeout,
         )
-        results.append(result)
-        detail = f" — {result.error}" if result.error else ""
-        print(f"{result.status}\t{scenario.id}\t{result.duration_seconds}s{detail}")
+        detail = f" — {res.error}" if res.error else ""
+        with print_lock:
+            print(f"{res.status}\t{scenario.id}\t{res.duration_seconds}s{detail}", flush=True)
+        return res
+
+    max_workers = min(args.jobs, max(1, len(scenarios)))
+    results_by_id: dict[str, EvalResult] = {}
+    if max_workers == 1:
+        for scenario in scenarios:
+            res = _execute(scenario)
+            results_by_id[scenario.id] = res
+    else:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = {pool.submit(_execute, s): s.id for s in scenarios}
+            for fut in as_completed(futures):
+                res = fut.result()
+                results_by_id[res.scenario_id] = res
+
+    results = [results_by_id[s.id] for s in scenarios]
 
     summary = {
         "run_id": run_id,
