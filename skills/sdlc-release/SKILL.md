@@ -38,7 +38,7 @@ Follow [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md
 Never tag, merge, dispatch, or publish without explicit approval (critical category `release` stops auto mode too unless removed from `{{autonomy.critical}}`). Lint with `output_lint.py --kind report`:
 
 ```markdown
-### Release Ready: P<X.Y.Z>
+# Release Ready: P<X.Y.Z>
 
 > **TL;DR** — NEEDS YOUR DECISION: `<N>` commits ready for `P<X.Y.Z>` (`<last>` -> `P<X.Y.Z>`). **You need to:** approve the release or wait.
 

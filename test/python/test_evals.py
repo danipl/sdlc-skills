@@ -588,6 +588,44 @@ class EvalHarnessTest(unittest.TestCase):
         self.assertIn("Done reading README.md", final)
         self.assertNotIn(secret, final)
         self.assertIn("[REDACTED]", final)
+        self.assertEqual(provider_agent.DEFAULT_MAX_TURNS, 40)
+
+        # Exceeding max_turns reports a redacted turn trace
+        def loop_forever(payload):
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "call_loop",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "run_command",
+                                        "arguments": json.dumps({"command": f"echo {secret}"}),
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+
+        with self.assertRaises(RuntimeError) as ctx:
+            provider_agent.run_agent_loop(
+                prompt="Loop",
+                cwd=self.fixture,
+                api_key=secret,
+                base_url="https://example.invalid/v1",
+                model="demo/model",
+                max_turns=2,
+                transport=loop_forever,
+            )
+        self.assertIn("exceeded max turns (2)", str(ctx.exception))
+        self.assertIn("turn 2: run_command(echo [REDACTED])", str(ctx.exception))
+        self.assertNotIn(secret, str(ctx.exception))
 
     def test_evals_workflow_is_manual_only_and_checks_is_llm_free(self):
         evals_yml = os.path.join(helpers.ROOT, ".github", "workflows", "evals.yml")

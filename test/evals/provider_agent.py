@@ -164,13 +164,35 @@ def _http_post_json(
         ) from None
 
 
+DEFAULT_MAX_TURNS = 40
+
+
+def _format_tool_trace(tool_calls: list[dict[str, Any]]) -> str:
+    parts: list[str] = []
+    for call in tool_calls:
+        func = call.get("function") or {}
+        name = str(func.get("name", "?"))
+        raw_args = func.get("arguments", "{}")
+        detail = ""
+        try:
+            args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
+            if name in ("read_file", "write_file") and "path" in args:
+                detail = str(args["path"])
+            elif name == "run_command" and "command" in args:
+                detail = str(args["command"]).splitlines()[0][:80]
+        except Exception:
+            detail = ""
+        parts.append(f"{name}({detail})" if detail else f"{name}()")
+    return ", ".join(parts)
+
+
 def run_agent_loop(
     prompt: str,
     cwd: str,
     api_key: str,
     base_url: str,
     model: str,
-    max_turns: int = 20,
+    max_turns: int = DEFAULT_MAX_TURNS,
     transport: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> str:
     """Run an OpenAI-compatible tool-calling loop and return final assistant text."""
@@ -187,15 +209,17 @@ def run_agent_loop(
             "role": "system",
             "content": (
                 "You are a coding agent working in a local git repository. "
-                f"{skills_hint}"
+                f"{skills_hint} "
+                "Batch independent read_file or run_command tool calls in parallel when possible."
             ),
         },
         {"role": "user", "content": prompt},
     ]
 
     send = transport or (lambda payload: _http_post_json(base_url, api_key, payload))
+    trace: list[str] = []
 
-    for _ in range(max_turns):
+    for turn in range(1, max_turns + 1):
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
@@ -210,6 +234,7 @@ def run_agent_loop(
         if not tool_calls:
             return _redact(str(message.get("content") or ""), api_key)
 
+        trace.append(f"turn {turn}: {_redact(_format_tool_trace(tool_calls), api_key)}")
         messages.append(message)
         for call in tool_calls:
             func = call.get("function") or {}
@@ -232,7 +257,10 @@ def run_agent_loop(
                 }
             )
 
-    raise RuntimeError(f"Provider agent exceeded max turns ({max_turns})")
+    summary = "\n".join(trace[-10:])
+    raise RuntimeError(
+        f"Provider agent exceeded max turns ({max_turns})\nLast turns:\n{summary}"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -240,7 +268,12 @@ def main(argv: list[str] | None = None) -> int:
         description="Run one OpenAI-compatible agent turn loop in the current directory."
     )
     parser.add_argument("--prompt-file", required=True, help="File containing the prompt.")
-    parser.add_argument("--max-turns", type=int, default=20, help="Maximum tool turns.")
+    parser.add_argument(
+        "--max-turns",
+        type=int,
+        default=DEFAULT_MAX_TURNS,
+        help="Maximum tool turns.",
+    )
     args = parser.parse_args(argv)
 
     missing = [name for name in REQUIRED_ENV_VARS if not os.environ.get(name, "").strip()]
