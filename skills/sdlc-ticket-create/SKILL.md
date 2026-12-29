@@ -50,7 +50,7 @@ Use the Step 0 tracker adapter operations (`create`, `edit`, `read`, `search`, `
 1. Write the body in `{{project.artifact_language}}` to `$SCRATCH/body.md` and lint with `output_lint.py --kind artifact`.
 2. Create via tracker `create` with Type, Epic marker (if epic), Stage (`backlog`), required fields, and **unassigned** when `{{tracker.keep_unassigned}}` (run `unassign` immediately if auto-assigned).
 3. **Quality gate (mandatory):** read back via tracker `read` and verify valid `<ID>`/URL, type/epic/stage fields, unassigned, and all required sections (`Problem`, `Goal`, `Scope`, `Out of Scope`, `Definition of Done`). Fix via `edit`/`unassign` and re-read until PASS.
-4. **Epic with subtasks:** create epic first -> create subtasks (each with quality gate) -> link each via `link-child` and verify via `children` -> keep `- [ ] <child id> <title>` checklist in epic body -> recommend `sdlc-ticket-audit`.
+4. **Epic with subtasks:** create epic first -> create subtasks (each with quality gate) -> link each via `link-child` and verify via `children` -> keep `- [ ] <child id> <title>` checklist in epic body -> keep tickets in `backlog` and propose a new session for first-subtask implementation (`sdlc-ticket-kickoff`) or whole-epic delivery (`sdlc-epic-delivery`).
 5. Emit the Single Ticket or Epic Created report (lint with `output_lint.py --kind report`). For remote channels (`{{communication.channels}}`), send only link + one-line summary.
 
 ## 4. Closing a ticket (authoritative procedure)

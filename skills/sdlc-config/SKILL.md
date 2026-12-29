@@ -18,7 +18,7 @@ Each repository describes itself once in `.agents/sdlc.yaml` so the `sdlc-*` ski
 | :--- | :--- |
 | `sdlc-grill` | Stress-test an idea or plan, one question at a time → Decision Record |
 | `sdlc-ticket-create` | Create tickets / epics / subtasks with a standard structure |
-| `sdlc-ticket-audit` | Check a ticket before work: keep / update / close, right size |
+| `sdlc-ticket-audit` | Check an existing ticket before work: keep / update / close, right size |
 | `sdlc-ticket-kickoff` | Branch, OpenSpec change, approval, implementation, landing |
 | `sdlc-epic-delivery` | A whole epic: clarify upfront, propose every subtask, build all waves, publish once |
 | `sdlc-manual-test` | Guided hands-on test of a branch before landing |

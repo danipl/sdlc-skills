@@ -1,6 +1,6 @@
 ---
 name: "sdlc-ticket-audit"
-description: "Audit a ticket, epic, or subtask BEFORE work starts ('audit <ID>', 'revisa el ticket', 'revisa el ADR', 'is this ticket still needed', 'should this be an epic', '/sdlc-ticket-audit'). Checks real code and OpenSpec state, then decides (1) keep/update/close and (2) single ticket vs epic + subtasks sized for one agent session, plus links, ADR coverage, invariants, and confirmed decisions. Read-only until approved. Not for creating (sdlc-ticket-create) or building (sdlc-ticket-kickoff)."
+description: "Audit an existing ticket, epic, or subtask before work starts ('audit <ID>', 'revisa el ticket', 'revisa el ADR', 'is this ticket still needed', 'should this be an epic', '/sdlc-ticket-audit'). Checks real code and OpenSpec state, then decides (1) keep/update/close and (2) single ticket vs epic + subtasks sized for one agent session, plus links, ADR coverage, invariants, and confirmed decisions. Read-only until approved. Not a post-creation review, nor for creating (sdlc-ticket-create) or building (sdlc-ticket-kickoff)."
 user-invocable: true
 triggers:
   - "audit ticket"
