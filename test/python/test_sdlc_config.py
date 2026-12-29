@@ -276,3 +276,69 @@ class CliTest(RepoTestCase):
         code, out = self.run_script(SCRIPT, "nope")
         self.assertEqual(code, 2)
         self.assertIn("Usage:", out)
+
+    def test_ready_emits_dynamic_manifest(self):
+        cfg = (
+            "version: 1\n"
+            "project:\n  name: demo\n"
+            "repo:\n  host: github\n  slug: acme/demo\n  integration: direct\n"
+            "tracker:\n  type: github\n  key_prefix: DM\n"
+            "openspec:\n  enabled: true\n"
+            "commands:\n  test: ['npm test']\n"
+            "autonomy:\n  auto_mode: false\n"
+        )
+        self.config(cfg)
+        code, out = self.run_script(SCRIPT, "ready", "--skill", "sdlc-ticket-kickoff")
+        self.assertEqual(code, 0, out)
+        self.assertIn("LOAD: <config>/references/tracker-github.md", out)
+        self.assertIn("LOAD: <config>/references/integration-direct.md", out)
+        self.assertIn("LOAD: <config>/references/openspec.md", out)
+        self.assertNotIn("integration-pr.md", out)
+        self.assertNotIn("autonomy.md", out)
+
+        code, out = self.run_script(SCRIPT, "ready", "--skill", "sdlc-grill")
+        self.assertEqual(code, 0, out)
+        self.assertIn("LOAD: <config>/references/principles.md", out)
+        self.assertNotIn("tracker-github.md", out)
+        self.assertNotIn("code-host.md", out)
+        self.assertNotIn("integration-", out)
+        self.assertNotIn("openspec.md", out)
+
+
+class ContextManifestTest(RepoTestCase):
+    def base(self):
+        return {
+            "version": 1,
+            "project": {"name": "demo"},
+            "repo": {"host": "github", "slug": "a/b", "integration": "pr"},
+            "tracker": {"type": "linear", "key_prefix": "ENG"},
+            "openspec": {"enabled": True},
+            "autonomy": {"auto_mode": False},
+        }
+
+    def test_pr_vs_direct_integration(self):
+        cfg = self.base()
+        refs = sdlc_config.context_manifest(cfg, "sdlc-ticket-kickoff")
+        self.assertIn("<config>/references/integration-pr.md", refs)
+        self.assertNotIn("<config>/references/integration-direct.md", refs)
+        cfg["repo"]["integration"] = "direct"
+        refs = sdlc_config.context_manifest(cfg, "sdlc-ticket-kickoff")
+        self.assertIn("<config>/references/integration-direct.md", refs)
+        self.assertNotIn("<config>/references/integration-pr.md", refs)
+
+    def test_tracker_none_and_openspec_disabled(self):
+        cfg = self.base()
+        cfg["tracker"] = {"type": "none"}
+        cfg["openspec"] = {"enabled": False}
+        refs = sdlc_config.context_manifest(cfg, "sdlc-ticket-audit")
+        self.assertFalse(any("tracker-" in r for r in refs))
+        self.assertNotIn("<config>/references/openspec.md", refs)
+        self.assertNotIn("<config>/references/code-host.md", refs)
+
+    def test_autonomy_loaded_when_auto_mode_or_gates_set(self):
+        cfg = self.base()
+        self.assertNotIn("<config>/references/autonomy.md", sdlc_config.context_manifest(cfg, "sdlc-ticket-kickoff"))
+        cfg["autonomy"]["auto_mode"] = True
+        self.assertIn("<config>/references/autonomy.md", sdlc_config.context_manifest(cfg, "sdlc-ticket-kickoff"))
+        cfg["autonomy"] = {"auto_mode": False, "gates": {"land": "ask"}}
+        self.assertIn("<config>/references/autonomy.md", sdlc_config.context_manifest(cfg, "sdlc-ticket-kickoff"))

@@ -123,6 +123,48 @@ SKILL_NEEDS = {
 }
 
 
+# Reference needs per skill: controls which shared references Step 0 loads.
+SKILL_CONTEXT = {
+    "sdlc-config": {"output": True, "tracker": False, "code_host": False, "openspec": False, "integration": False, "autonomy": False},
+    "sdlc-grill": {"output": True, "tracker": False, "code_host": False, "openspec": False, "integration": False, "autonomy": False},
+    "sdlc-ticket-create": {"output": True, "tracker": True, "code_host": False, "openspec": False, "integration": False, "autonomy": True},
+    "sdlc-ticket-research": {"output": True, "tracker": True, "code_host": False, "openspec": True, "integration": False, "autonomy": False},
+    "sdlc-ticket-audit": {"output": True, "tracker": True, "code_host": False, "openspec": True, "integration": False, "autonomy": True},
+    "sdlc-ticket-kickoff": {"output": True, "tracker": True, "code_host": True, "openspec": True, "integration": True, "autonomy": True},
+    "sdlc-epic-delivery": {"output": True, "tracker": True, "code_host": True, "openspec": True, "integration": True, "autonomy": True},
+    "wild-frontend-designer": {"output": True, "tracker": True, "code_host": True, "openspec": True, "integration": True, "autonomy": True},
+    "sdlc-manual-test": {"output": True, "tracker": True, "code_host": False, "openspec": False, "integration": False, "autonomy": True},
+    "sdlc-pr-review": {"output": True, "tracker": True, "code_host": True, "openspec": True, "integration": True, "autonomy": True},
+    "sdlc-pr-feedback": {"output": True, "tracker": True, "code_host": True, "openspec": True, "integration": False, "autonomy": True},
+    "sdlc-pr-triage": {"output": True, "tracker": False, "code_host": True, "openspec": False, "integration": False, "autonomy": True},
+    "sdlc-release": {"output": True, "tracker": True, "code_host": True, "openspec": False, "integration": False, "autonomy": True},
+}
+
+
+def context_manifest(cfg, skill=None):
+    """Return ordered <config>/references/<file> paths required for skill and cfg."""
+    default = {"output": True, "tracker": True, "code_host": True, "openspec": True, "integration": True, "autonomy": True}
+    spec = SKILL_CONTEXT.get(skill or "", default)
+    refs = ["<config>/references/principles.md"]
+    if spec["output"]:
+        refs.append("<config>/references/output-standard.md")
+    if spec["tracker"]:
+        ttype = get(cfg, "tracker.type")
+        if ttype and ttype != "none":
+            refs.append("<config>/references/tracker-%s.md" % ttype)
+    if spec["code_host"] and get(cfg, "repo.host", "github") != "other":
+        refs.append("<config>/references/code-host.md")
+    if spec["integration"]:
+        mode = get(cfg, "repo.integration", "pr")
+        refs.append("<config>/references/integration-%s.md" % ("direct" if mode == "direct" else "pr"))
+    if spec["openspec"] and get(cfg, "openspec.enabled") is True:
+        refs.append("<config>/references/openspec.md")
+    auto_on = get(cfg, "autonomy.auto_mode") is True or bool(get(cfg, "autonomy.gates"))
+    if auto_on and (spec["autonomy"] or get(cfg, "autonomy.auto_mode") is True):
+        refs.append("<config>/references/autonomy.md")
+    return refs
+
+
 def triage_problems(cfg):
     """Shape checks for the optional triage section."""
     if "triage" not in cfg:
@@ -278,6 +320,8 @@ def main(argv):
             print("WARN %s: %s" % (key, problem))
         if not problems:
             print("OK %s%s" % (path, " (for %s)" % skill if skill else ""))
+            for ref in context_manifest(cfg, skill):
+                print("LOAD: %s" % ref)
         print("RESULT " + ("NOT_READY" if problems else "READY"))
         return 1 if problems else 0
     if cmd == "get":

@@ -200,6 +200,28 @@ class CheckSkillsTest(unittest.TestCase):
             fh.write('{"id": "bad", "fixture": "no-config", "skill": "sdlc-ghost", "assertions": [{"type": "git_clean"}]}')
         self.assertError("scenario 'skill' 'sdlc-ghost' is not a skill")
 
+    def test_skill_lines_baseline_cannot_grow(self):
+        with open(self.path("skills/sdlc-grill/SKILL.md"), "a", encoding="utf-8") as fh:
+            fh.write("\nextra line\n")
+        self.assertError("sdlc-grill/SKILL.md:\\d+: SKILL.md has")
+
+    def test_target_description_warns_over_500_chars(self):
+        rel = "skills/sdlc-release/SKILL.md"
+        with open(self.path(rel), encoding="utf-8") as fh:
+            text = fh.read()
+        text = re.sub(r'^description: .*$', 'description: "%s"' % ("word " * 110).strip(), text, count=1, flags=re.M)
+        with open(self.path(rel), "w", encoding="utf-8") as fh:
+            fh.write(text)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("WARN skills/sdlc-release/SKILL.md:1: description has", out)
+        self.assertIn("target <=500", out)
+
+    def test_prints_size_stats(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"Checked \d+ skills \(\d+ lines, \d+ bytes, ~\d+ tokens\)")
+
 
 if __name__ == "__main__":
     unittest.main()
