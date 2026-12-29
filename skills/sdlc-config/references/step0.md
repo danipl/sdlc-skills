@@ -1,6 +1,6 @@
 # Step 0 — Load the Project (Mandatory Before Any Skill Phase)
 
-`<config>` = `../sdlc-config/`. Keep Step 0 output to one line (`Config: ready (.agents/sdlc.yaml)`) unless blocked.
+`<config>` = `../sdlc-config/`. Never print a preamble line (such as `Config: ready` or `Auto mode:`) before `# <Report type>:` — put config and auto-mode status inside the report after `> **TL;DR**` (or as one line in non-report step messages).
 
 ## 0.1 Configuration gate (always first)
 
@@ -10,7 +10,7 @@ python3 -I <config>/scripts/sdlc_config.py ready --skill <skill-name>
 ```
 Scripts read config values via `python3 -I <config>/scripts/sdlc_config.py get <key>`.
 
-- **`RESULT READY`:** print `Config: ready (.agents/sdlc.yaml)`. Load ONLY the files listed in the `LOAD:` lines emitted by `ready` (do not load unlisted references eagerly). Missing optional keys use `<config>/references/sdlc.template.yaml`.
+- **`RESULT READY`:** record `Config: ready (.agents/sdlc.yaml)` (in a step message, or after `> **TL;DR**` when replying with a report). Load ONLY the files listed in the `LOAD:` lines emitted by `ready` (do not load unlisted references eagerly). Missing optional keys use `<config>/references/sdlc.template.yaml`.
 - **`RESULT NOT_READY`:** stop this skill. Send the `Config Needed` report (TL;DR `BLOCKED`, table of missing/invalid keys, `**Next step:**`), then invoke `sdlc-config` (setup if no file, update if file exists). Resume the original request once `ready` passes. If the user declines setup, stop. Never guess config.
 
 If a command fails due to missing/unauthenticated tool, run `python3 -I <config>/scripts/doctor.py` and report the fix; never install tools without user permission.
@@ -18,7 +18,7 @@ If a command fails due to missing/unauthenticated tool, run `python3 -I <config>
 ## 0.2 Placeholders & OpenSpec
 
 - Ticket placeholders: `<ID>` (`{{tracker.key_prefix}}-<n>`), `<id>` (lowercase), `<n>` (number), `<ID-URL>` (`{{tracker.issue_url}}`).
-- If `openspec.enabled` is true and `openspec context --json` reports no root, treat OpenSpec as off for this run, state it in the report, and never run `openspec init` on your own.
+- If `openspec.enabled` is true and the `openspec` CLI is not installed, read/write the OpenSpec files directly under `openspec/changes/`, skip CLI validation/archive commands, note `openspec CLI not installed` in the report, and do not stop to ask about installing it. If `openspec context --json` reports no root, treat OpenSpec as off for this run, state it in the report, and never run `openspec init` on your own.
 
 ## 0.3 Project rules
 
@@ -30,9 +30,9 @@ Read root `AGENTS.md`, any nested `AGENTS.md` in touched folders (closest wins),
 
 ## 0.4 Output lint & verification gate
 
-- Lint every artifact, PR body, report file, and commit message before writing/sending: `python3 -I <config>/scripts/output_lint.py --kind report|artifact|commit|pr <file>` (add `--landing` for squash/PR landing titles). Write final chat reports to `$SCRATCH/<skill>-report.md`, lint, then send.
+- Lint every artifact, PR body, report file, and commit message before writing/sending: `python3 -I <config>/scripts/output_lint.py --kind report|artifact|commit|pr <file>` (add `--landing` for squash/PR landing titles). Write final chat reports to `$SCRATCH/<skill>-report.md`, lint, then send that exact report verbatim (first line `# <Report type>: ...`, second line `> **TL;DR** — ...`, no preamble before `#` and no text after `**Next step:**` / `**Recommendation:**`).
 - **Verification gate:** run in order every non-empty command in `{{commands.format_check}}`, `{{commands.lint}}`, `{{commands.typecheck}}`, `{{commands.test}}`. Stop on first failure; report each as `PASS` / `FAIL`.
 
 ## 0.5 Autonomy
 
-Default auto mode is off unless the user turns it on for this task or `{{autonomy.auto_mode}}` is true. State mode once in the first report line (`Auto mode: on/off (...)`). If the user enables auto mode in chat and `<config>/references/autonomy.md` was not in `LOAD:`, read it before passing any gate.
+Default auto mode is off unless the user turns it on for this task or `{{autonomy.auto_mode}}` is true. State mode once inside the report metadata/table after `> **TL;DR**` (`Auto mode: on/off (...)`), never before `# <Report type>:`. If the user enables auto mode in chat and `<config>/references/autonomy.md` was not in `LOAD:`, read it before passing any gate.
