@@ -1,6 +1,6 @@
 ---
 name: sdlc-epic-delivery
-description: "Deliver a whole epic end to end across all open subtasks ('deliver epic <ID>', 'implement the whole epic', 'complete the remaining tickets of <ID>', 'haz la épica <ID> entera', '/sdlc-epic-delivery <ID>'). Runs Phase 0 resume, analyzes every open subtask, clarifies important questions once, proposes all OpenSpec changes with waves for acceptance, then applies, verifies, and lands each subtask via PR or direct squash and closes tickets. Not for a single ticket (sdlc-ticket-kickoff) or auditing (sdlc-ticket-audit)."
+description: "Deliver a whole epic end to end across all open subtasks ('deliver epic <ID>', 'implement the whole epic', 'haz la épica <ID> entera', '/sdlc-epic-delivery <ID>'). Runs Phase 0 resume, analyzes open subtasks, clarifies questions once, proposes OpenSpec changes in waves for acceptance, then applies, verifies, and lands each subtask via PR or direct squash. Not for single tickets (sdlc-ticket-kickoff) or auditing (sdlc-ticket-audit)."
 user-invocable: true
 triggers:
   - "deliver epic"

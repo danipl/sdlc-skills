@@ -1,6 +1,6 @@
 ---
 name: "wild-frontend-designer"
-description: "Live, screen-by-screen visual UI review and polish session ('wild frontend', 'visual review', 'design session', 'polish the UI', 'revisión visual', '/wild-frontend-designer'). Starts the local stack, triages each request (quick UI edits now vs tickets via sdlc-ticket-create for wide changes), builds with design-system tokens, verifies in browser at every breakpoint, promotes loved patterns, and finishes with one umbrella ticket and one landing. Not for existing tickets (sdlc-ticket-kickoff) or reviews (sdlc-pr-review)."
+description: "Live, screen-by-screen visual UI polish session ('wild frontend', 'visual review', 'polish the UI', 'revisión visual', '/wild-frontend-designer'). Starts the local stack, triages each request (quick UI edits now vs tickets via sdlc-ticket-create), builds with design-system tokens, verifies at every breakpoint, promotes loved patterns, and finishes with one umbrella ticket and landing. Not for existing tickets (sdlc-ticket-kickoff) or reviews (sdlc-pr-review)."
 user-invocable: true
 triggers:
   - "wild frontend"
