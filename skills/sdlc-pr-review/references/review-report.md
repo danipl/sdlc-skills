@@ -50,4 +50,4 @@ _(re-reviews only: previous-round status per finding: FIXED / STILL OPEN)_
 ## 3. Close-out (gate `land`)
 
 Run only when verdict is `APPROVED` (or `APPROVED WITH SUGGESTIONS` accepted by user) and user says "close it" / "merge it" (or auto mode passes `land` on clean `APPROVED`).
-Follow `integration-pr.md` or `integration-direct.md` "Land" steps: archive OpenSpec change, lint landing title (`output_lint.py --kind commit --landing`), merge PR or squash-commit to default branch, close ticket, emit landing report.
+Follow `integration-pr.md` or `integration-direct.md` "Land" steps: archive OpenSpec change, lint landing title (`output_lint.py --kind commit --landing`), merge PR or squash-commit to default branch, close ticket, emit landing report. In auto mode, `land` reuses the `integration-pr.md` ready/draft recommendation unless an explicit `ask` override or `no_clear_recommendation` applies.

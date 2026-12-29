@@ -35,7 +35,7 @@ Follow [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md
 
 - **The developer decides:** never mark a check passed on the developer's behalf. The agent runs `env_ready.py`, seeds data, and runs browser DevTools checks; the developer performs the test steps and replies.
 - **No code changes during Phase 3:** fixes happen only in Phase 6 after Phase 4 sorts every item.
-- **Proactive without overstepping:** pick checks, run `env_ready.py`, assign bug severity, file out-of-scope medium/big tickets (Phase 5), and fix in-scope bugs (Phase 6) without asking. Ask only for off-topic quick wins (`ticket.create`), ticket comments (`ticket.update`), and stopping foreign processes (`foreign_work`). Never push, open a PR, or merge here.
+- **Proactive without overstepping:** pick checks, run `env_ready.py`, assign bug severity, file out-of-scope medium/big tickets (Phase 5), and fix in-scope bugs (Phase 6) without asking. Ask only for off-topic quick wins (`ticket.create`), ticket comments (`ticket.update`, except in auto mode where the final yes/no recommendation applies), and stopping foreign processes (`foreign_work`). Never push, open a PR, or merge here.
 - **Every command returns control:** never run `tail -f`, foreground servers, interactive shells, or `{{manual_test.forbidden_commands}}`.
 - **Plain-text loop, no dialogs:** one check per message, full copy-ready URLs (plain text, not code blocks), save progress to the report file after every answer.
 

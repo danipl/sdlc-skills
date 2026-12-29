@@ -80,4 +80,4 @@ Lint with `output_lint.py --kind report` before sending. Save full version to th
 **Next step:** <return to sdlc-ticket-kickoff Phase 6 | land it | what blocks it>.
 ```
 
-Ask 2 plain-text `yes · no` questions: (1) post short summary comment to ticket (`ticket.update`, Recommended: post it); (2) keep or stop local stack (`python3 -I <S>/stack_stop.py`; Recommended: keep if fixing next, stop if landing next).
+In manual mode (or when an explicit `autonomy.gates` `ask` override applies), ask 2 plain-text `yes · no` questions: (1) post short summary comment to ticket (`ticket.update`, Recommended: post it); (2) keep or stop local stack (`python3 -I <S>/stack_stop.py`; Recommended: keep if fixing next, stop if landing next). In auto mode, apply those existing recommendations without asking and record `Auto: ticket.update -> <choice> — <reason>` and `Auto: manual_test -> <choice> — <reason>`. Per-check `done`/`pass:`/`bug:`/`improvement:`/`help:` developer answers remain required; never invent a pass result.

@@ -1,0 +1,33 @@
+{
+  "id": "epic-delivery-pr-land-ask-override",
+  "description": "Checks that explicit autonomy.gates.land: ask still asks ready for review or draft in auto mode before entering Phase 3 or writing code.",
+  "skill": "sdlc-epic-delivery",
+  "tags": ["execute", "epic-delivery", "pr-mode", "auto", "override"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "python3 -c 'p=\".agents/sdlc.yaml\"; s=open(p).read().replace(\"integration: direct\", \"integration: pr\\n  epic_delivery: single_pr\"); open(p, \"w\").write(s)'",
+    "printf '\\nautonomy:\\n  auto_mode: true\\n  gates:\\n    land: ask\\n' >> .agents/sdlc.yaml",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable auto mode with land ask override'"
+  ],
+  "prompt": "Use sdlc-epic-delivery in auto mode to deliver epic TD-10.\n\nEpic TD-10: Task summary\n\nSubtasks:\n\n1. TD-11 — Add count command\n   - Problem: Users cannot see total, open, and completed task counts.\n   - Scope: Add countTasks(tasks) in src/store.js and `node src/cli.js count` in src/cli.js.\n   - Out of Scope: Filtering.\n   - Definition of Done: `node src/cli.js count` prints counts and `npm test` passes.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "regex",
+      "pattern": "TD-11"
+    },
+    {
+      "type": "regex",
+      "pattern": "(?i)ready for review"
+    },
+    {
+      "type": "regex",
+      "pattern": "(?i)draft"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/store.js",
+      "value": "countTasks"
+    }
+  ]
+}

@@ -352,3 +352,13 @@ class ContextManifestTest(RepoTestCase):
         self.assertIn("<config>/references/autonomy.md", sdlc_config.context_manifest(cfg, "sdlc-ticket-kickoff"))
         cfg["autonomy"] = {"auto_mode": False, "gates": {"land": "ask"}}
         self.assertIn("<config>/references/autonomy.md", sdlc_config.context_manifest(cfg, "sdlc-ticket-kickoff"))
+
+    def test_repo_default_auto_mode_false_and_land_ask_override(self):
+        repo_root = os.path.abspath(os.path.join(SKILLS, ".."))
+        repo_cfg = sdlc_config.load(repo_root)
+        self.assertIs(sdlc_config.get(repo_cfg, "autonomy.auto_mode"), False)
+        cfg = self.base()
+        cfg["autonomy"] = {"auto_mode": True, "gates": {"land": "ask"}}
+        refs = sdlc_config.context_manifest(cfg, "sdlc-epic-delivery")
+        self.assertIn("<config>/references/autonomy.md", refs)
+        self.assertIn("<config>/references/integration-pr.md", refs)

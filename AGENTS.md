@@ -12,6 +12,10 @@ others) only point here.
 Gates and critical decisions are the points where the human keeps control. The full reasoning is
 in [`docs/VISION.md`](docs/VISION.md).
 
+In auto mode, skills may use the existing recommendation for PR ready/draft and the final
+manual-test ticket-comment and local-stack yes/no questions. Per-check developer answers, manual
+mode, explicit `autonomy.gates` `ask` overrides, and every critical decision category still stop.
+
 ## Rules for contributors
 
 1. Open an issue that describes the problem and the project situation where it showed up.

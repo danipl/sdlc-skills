@@ -52,4 +52,4 @@ Lint ticket-branch commits with `--kind commit` (no `--landing`). When `{{rules.
 2. **Push to `{{repo.default_branch}}`** (archive, squash, push, close ticket)
 3. **Stay local**
 
-Recommend Manual test for user-visible changes; recommend Push to default branch for non-visible changes or after manual test passed.
+Recommend Manual test for user-visible changes; recommend Push to default branch for non-visible changes or after manual test passed. In auto mode, follow the `manual_test` and `land` gate rules in `autonomy.md` (final manual-test yes/no questions reuse their recommendations; per-check developer answers remain required).

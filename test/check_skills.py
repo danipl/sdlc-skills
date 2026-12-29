@@ -422,6 +422,28 @@ def check_scripts(scripts, mentioned):
                 warn(path, 0, "no skill, reference or README names this script")
 
 
+def check_autonomy_rules():
+    autonomy_path = os.path.join(SKILLS, "sdlc-config", "references", "autonomy.md")
+    if os.path.isfile(autonomy_path):
+        text = read(autonomy_path)
+        for gate in ("`manual_test`", "`land`", "`plan.approve`", "`decision`"):
+            if gate not in text:
+                error(autonomy_path, 0, "autonomy.md missing gate %s" % gate)
+        for cat in ("`scope_change`", "`confirmed_decision`", "`security`", "`invariant`", "`data_loss`",
+                    "`breaking_change`", "`close_without_work`", "`release`", "`foreign_work`",
+                    "`rules_change`", "`no_clear_recommendation`"):
+            if cat not in text:
+                error(autonomy_path, 0, "autonomy.md missing critical category %s" % cat)
+    for rel in (
+        os.path.join("sdlc-config", "references", "integration-pr.md"),
+        os.path.join("sdlc-ticket-kickoff", "references", "implement-and-close.md"),
+        os.path.join("wild-frontend-designer", "references", "promotion-and-closeout.md"),
+    ):
+        p = os.path.join(SKILLS, rel)
+        if os.path.isfile(p) and "never skipped by auto mode" in read(p).lower():
+            error(p, 0, "obsolete unconditional ready/draft stop ('never skipped by auto mode')")
+
+
 def main(argv):
     global ROOT, SKILLS
     if len(argv) > 1:
@@ -444,6 +466,7 @@ def main(argv):
     check_step0(names)
     check_output_standard_and_decisions(names)
     check_gate_ids(names)
+    check_autonomy_rules()
     check_living_spec_guards()
     check_eval_scenarios(names)
 

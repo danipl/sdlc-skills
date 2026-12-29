@@ -4,7 +4,7 @@ Used when `{{repo.integration}}` is `pr`. `<BASE>` = `{{repo.remote}}/{{repo.def
 
 Rules:
 - User choice ("push", "merge it", "close it") is the approval; do not ask again inside these steps.
-  Exception: always ask **Ready or draft** before creating a PR.
+  In manual mode, ask **Ready or draft** before creating a PR (in auto mode, reuse the existing recommendation).
 - Never force-push. Never push a branch the user did not choose to publish.
 - The verification gate (Step 0) must pass on the exact commit before any push.
 
@@ -28,7 +28,11 @@ Lint ticket-branch commits with `--kind commit` (no `--landing`). When `{{rules.
 
 ## Ready or draft
 
-Always ask as a 2-option question before creating a PR (auto mode and `{{autonomy.gates}}` cannot skip it). Skip only if the user explicitly said "draft PR", "as a draft", "ready for review", or "not a draft" in this conversation. One answer covers all PRs in the same run.
+In manual mode, ask as a 2-option question before creating a PR. Skip the question when the user
+explicitly said "draft PR", "as a draft", "ready for review", or "not a draft" in this conversation.
+In auto mode, reuse the existing recommendation below and record `Auto: land -> <choice> — <reason>`.
+Still stop when `autonomy.gates.land: ask` is set or when no clear recommendation exists
+(`no_clear_recommendation`). One answer covers all PRs in the same run.
 
 1. **Ready for review** — open for review now; can be merged after checks and review.
 2. **Draft** — marked work in progress; cannot merge until marked ready (`pr-ready`).
@@ -67,7 +71,7 @@ With `{{repo.pr_template}}`, fill every section and include headings named `Summ
 
 ## Publish (after user chooses "Push + create PR")
 
-1. Ask **Ready or draft** unless already answered.
+1. Resolve **Ready or draft** (ask in manual mode or on `autonomy.gates.land: ask`; reuse the existing recommendation in auto mode) unless already answered.
 2. `git push -u {{repo.remote}} <branch>`.
 3. Lint landing title (`--kind commit --landing`) and `$SCRATCH/pr-body.md` (`--kind pr`, include `{{repo.closes_pattern}}`). Run code host `pr-create` (with draft flag if Draft).
    If draft is refused by host: stop (do not create ready on your own) and ask: **create ready for review** or **stop** (stops auto mode too).

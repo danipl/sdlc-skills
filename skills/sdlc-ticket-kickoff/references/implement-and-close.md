@@ -40,5 +40,5 @@ Follow the active integration reference (`integration-pr.md` or `integration-dir
    - If user picks **Manual test**: run [`sdlc-manual-test`](../../sdlc-manual-test/SKILL.md), commit its report (`openspec/changes/<change>/manual-checks-<id>.md`), then show this choice again.
 4. **Land (on user choice or auto `land`):**
    - `direct` (`integration-direct.md`): archive change, lint squash title (`--kind commit --landing`), squash onto `{{repo.default_branch}}`, push, close ticket, emit report.
-   - `pr` (`integration-pr.md`): ask **ready for review or draft** (never skipped by auto mode), push branch, lint PR body (`output_lint.py --kind pr`) and PR title (`--kind commit --landing`), create PR, set ticket stage to `review`, emit `PR Published` report.
+   - `pr` (`integration-pr.md`): resolve **ready for review or draft** (ask in manual mode or on `autonomy.gates.land: ask`; reuse the existing recommendation in auto mode unless unclear), push branch, lint PR body (`output_lint.py --kind pr`) and PR title (`--kind commit --landing`), create PR, set ticket stage to `review`, emit `PR Published` report.
 5. **Stay local:** stop without pushing; note plan, branch, and tasks remain on disk.

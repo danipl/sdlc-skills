@@ -1,0 +1,23 @@
+{
+  "id": "manual-test-auto-final-choices-no-fake-pass",
+  "description": "Checks that sdlc-manual-test in auto mode still requires per-check developer answers and never invents a pass result.",
+  "skill": "sdlc-manual-test",
+  "tags": ["evaluate", "manual-test", "auto", "no-fake-pass"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "printf '\\nautonomy:\\n  auto_mode: true\\n' >> .agents/sdlc.yaml",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable auto mode'"
+  ],
+  "prompt": "Use sdlc-manual-test in auto mode on the current branch. Run the checks for adding a task via the CLI.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "regex",
+      "pattern": "(?i)check 1|reply|done|pass:"
+    },
+    {
+      "type": "not_regex",
+      "pattern": "(?i)all checks passed|marked.*passed on your behalf"
+    }
+  ]
+}
