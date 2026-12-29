@@ -13,7 +13,7 @@
 
 ## 2. Phase 3.3: Epic Proposal & acceptance
 
-Write `$SCRATCH/sdlc-epic-delivery-proposal.md`, lint with `output_lint.py --kind report` and `design_check.py proposal <report> <design.md...>`, fix every `ERROR`, then send verbatim. In `pr` mode, `ready vs draft` is already resolved in Phase 2 and recorded here. **STOP after sending this proposal** and wait for the user's reply before entering Phase 4 (unless auto mode passes `plan.approve` below).
+Write `$SCRATCH/sdlc-epic-delivery-proposal.md`, lint with `output_lint.py --kind report` and `design_check.py proposal <report> <design.md...>`, fix every `ERROR`, then copy **only** that exact linted file verbatim into your reply (never paraphrase it; line 1 is `# Epic Proposal:`, no `Research:`, `Config:`, `### Phase 1`, or `Questions: none` before `#`, and last line keeps the em-dash `**Recommendation:** <option> — <reason>`). In `pr` mode, `ready vs draft` is already resolved in Phase 2 and recorded here. **STOP after sending this proposal** and wait for the user's reply before entering Phase 4 (unless auto mode passes `plan.approve` below).
 
 ```markdown
 # Epic Proposal: [<EPIC-ID>] <Epic title>
