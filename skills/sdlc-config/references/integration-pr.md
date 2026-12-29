@@ -1,0 +1,85 @@
+# Integration — Mode `pr` (Pull Request)
+
+Used when `{{repo.integration}}` is `pr`. `<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`.
+
+Rules:
+- User choice ("push", "merge it", "close it") is the approval; do not ask again inside these steps.
+  Exception: always ask **Ready or draft** before creating a PR.
+- Never force-push. Never push a branch the user did not choose to publish.
+- The verification gate (Step 0) must pass on the exact commit before any push.
+
+## Commit titles
+
+| Where | Pattern | Example |
+| :--- | :--- | :--- |
+| Ticket-branch commits | `{{repo.commit_pattern}}` | `[CD-12] Add short-game toggle` |
+| PR title & squash subject (`merge_method: squash`) | `{{repo.squash_title_pattern}}` | `feat(CD-12): Short-game toggle` |
+| PR title (`merge` or `rebase`) | `{{repo.pr_title_pattern}}` | `[CD-12] Short-game toggle` |
+| PR body closes line | `{{repo.closes_pattern}}` (skip if empty) | `Closes #12` |
+
+`{cc_type}`: bug -> `fix`, new behavior -> `feat`, docs -> `docs`, CI -> `ci`, maintenance -> `chore`,
+refactor -> `refactor`. `{bang}`: `!` for breaking change (`break` branch), else empty.
+
+Lint landing titles before `pr-create` and `pr-merge`:
+```bash
+printf '%s\n' "<landing title>" | python3 -I <config>/scripts/output_lint.py --kind commit --landing
+```
+Lint ticket-branch commits with `--kind commit` (no `--landing`). When `{{rules.commit_groups}}` is set, make one commit per group on the branch.
+
+## Ready or draft
+
+Always ask as a 2-option question before creating a PR (auto mode and `{{autonomy.gates}}` cannot skip it). Skip only if the user explicitly said "draft PR", "as a draft", "ready for review", or "not a draft" in this conversation. One answer covers all PRs in the same run.
+
+1. **Ready for review** — open for review now; can be merged after checks and review.
+2. **Draft** — marked work in progress; cannot merge until marked ready (`pr-ready`).
+
+Recommend **Draft** if manual test was skipped for a visible change, work is unfinished, or earlier CI failed; otherwise recommend **Ready for review**.
+
+## PR body
+
+Write for a human reviewer (behavior before -> after, not file lists or gate tables; see [`pr-body-example.md`](pr-body-example.md)). Lint with `output_lint.py --kind pr $SCRATCH/pr-body.md` and fix every `ERROR`.
+
+Without `{{repo.pr_template}}`, use these sections in order:
+```markdown
+## Why
+<Problem in user terms, 1-2 sentences.>
+
+## What changes
+- <Behavior before -> after. One line each.>
+
+## Non-functional impact
+- <Performance/token cost, compatibility, security, CI time. Or "None".>
+
+## Risks and how to review
+1. <1-3 places to look first and why.>
+
+## How it was tested
+<One line and CI link; detail only checks CI does not run.>
+
+Ticket: [<ID>](<ID-URL>) · OpenSpec: `openspec/changes/<change>/`
+```
+With `{{repo.pr_template}}`, fill every section and include headings named `Why`, `What changes`, and `Non-functional impact`.
+
+## Publish (after user chooses "Push + create PR")
+
+1. Ask **Ready or draft** unless already answered.
+2. `git push -u {{repo.remote}} <branch>`.
+3. Lint landing title (`--kind commit --landing`) and `$SCRATCH/pr-body.md` (`--kind pr`, include `{{repo.closes_pattern}}`). Run code host `pr-create` (with draft flag if Draft).
+   If draft is refused by host: stop (do not create ready on your own) and ask: **create ready for review** or **stop** (stops auto mode too).
+4. Set ticket stage to `review` (tracker `set-stage`).
+5. Emit `PR Published` report (`Pull Request`, `Ticket`, `Branch`, `OpenSpec Change`, `## Decisions`, `**Next step:**`).
+
+## Land (after approval, when user says "close it" / "merge it")
+
+1. Archive active OpenSpec change on the PR branch (`openspec-archive-change` or `openspec archive "<change>" --yes`, `--skip-specs` if `skip_specs: true`), run `openspec validate --specs`, commit (`{{repo.commit_pattern}}` `Archive OpenSpec change and sync specs`), and push.
+2. Run `pr-ready` if draft, lint squash title (`--kind commit --landing`), run `pr-merge` with `{{repo.merge_method}}` (always pass `--subject` on squash) and branch deletion if `{{repo.delete_branch_on_merge}}`. Verify merged via `pr-view`.
+3. Close ticket (`close-done`) and verify.
+
+## Choice shown before landing
+
+1. **Manual test** first (`sdlc-manual-test`)
+2. **Push + create PR** (asks ready for review or draft)
+3. **Push only**
+4. **Stay local**
+
+Recommend Manual test for user-visible changes; recommend Push + create PR for non-visible changes or after manual test passed.

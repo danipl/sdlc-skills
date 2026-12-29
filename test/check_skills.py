@@ -36,8 +36,24 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS = os.path.join(ROOT, "skills")
 
-MAX_SKILL_LINES = 500  # Agent Skills guidance: keep SKILL.md under 500 lines
+MAX_SKILL_LINES = 200  # Keep SKILL.md as a compact router; move phase details/templates into references/
+# Skills over MAX_SKILL_LINES before migration. Ratchet: they can only shrink, never grow.
+# Remove each entry as its skill is migrated (deleted completely in SK-75).
+SKILL_LINES_BASELINE = {
+    "sdlc-config": 299,
+    "sdlc-epic-delivery": 356,
+    "sdlc-grill": 253,
+    "sdlc-manual-test": 366,
+    "sdlc-pr-feedback": 231,
+    "sdlc-pr-review": 267,
+    "sdlc-ticket-audit": 443,
+    "sdlc-ticket-create": 264,
+    "sdlc-ticket-kickoff": 496,
+    "sdlc-ticket-research": 320,
+    "wild-frontend-designer": 266,
+}
 MAX_NAME = 64
+TARGET_DESCRIPTION = 500  # Target description length for low always-on prompt overhead
 MAX_DESCRIPTION = 1024  # Agent Skills spec limit; some agents skip a skill whose description is longer
 # Skills whose description was already over the limit when this gate was added. The gate stops them
 # from growing; shorten them and remove the entry. A new skill gets no entry.
@@ -144,8 +160,12 @@ def check_skill(name, triggers_seen):
         return
     text = read(path)
     count = len(text.splitlines())
-    if count > MAX_SKILL_LINES:
-        error(path, MAX_SKILL_LINES, "SKILL.md has %d lines (max %d): move detail into references/" % (count, MAX_SKILL_LINES))
+    line_limit = max(MAX_SKILL_LINES, SKILL_LINES_BASELINE.get(name, 0))
+    if count > line_limit:
+        error(path, line_limit, "SKILL.md has %d lines (max %d): move detail into references/" % (count, line_limit))
+    elif name in SKILL_LINES_BASELINE and count <= MAX_SKILL_LINES:
+        warn(path, 1, "SKILL.md is now within %d lines: remove '%s' from SKILL_LINES_BASELINE in test/check_skills.py"
+             % (MAX_SKILL_LINES, name))
 
     data, _ = frontmatter(path, text)
     if data is None:
@@ -175,6 +195,8 @@ def check_skill(name, triggers_seen):
                  % (MAX_DESCRIPTION, name, "test/check_skills.py"))
         elif name in DESCRIPTION_BASELINE:
             warn(path, 1, "description has %d characters, over the Agent Skills limit of %d" % (len(desc), MAX_DESCRIPTION))
+        elif len(desc) > TARGET_DESCRIPTION:
+            warn(path, 1, "description has %d characters (target <=%d, max %d)" % (len(desc), TARGET_DESCRIPTION, MAX_DESCRIPTION))
 
     for key in ("user-invocable", "disable-model-invocation"):
         if key in data and not isinstance(data[key], bool):
@@ -466,7 +488,15 @@ def main(argv):
         else:
             print("%s %s%s: %s" % (level, path, ":%d" % line if line else "", msg))
     failed = any(p[0] == "ERROR" for p in problems)
-    print("Checked %d skills" % len(names))
+    total_lines = 0
+    total_bytes = 0
+    for name in names:
+        p = os.path.join(SKILLS, name, "SKILL.md")
+        if os.path.isfile(p):
+            raw = read(p)
+            total_lines += len(raw.splitlines())
+            total_bytes += len(raw.encode("utf-8"))
+    print("Checked %d skills (%d lines, %d bytes, ~%d tokens)" % (len(names), total_lines, total_bytes, total_bytes // 4))
     print("RESULT FAIL" if failed else "RESULT PASS")
     return 1 if failed else 0
 

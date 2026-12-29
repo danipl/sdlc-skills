@@ -21,7 +21,8 @@ in [`docs/VISION.md`](docs/VISION.md).
    [`code-host.md`](skills/sdlc-config/references/code-host.md).
 4. Lint what you write:
    `python3 -I skills/sdlc-config/scripts/output_lint.py --kind artifact --template <file>`.
-5. Run the checks that CI runs before you push (they need PyYAML: `python3 -m pip install pyyaml`):
+5. Keep each `SKILL.md` as a terse agent-first router (`<=200` lines, frontmatter description `<=500` chars target / `1,024` hard cap, no Mermaid diagrams in `SKILL.md`). Keep gates, invariants, and `Part:` lines inline; put phase details and report templates in `references/` with explicit `MUST read` triggers.
+6. Run the checks that CI runs before you push (they need PyYAML: `python3 -m pip install pyyaml`):
    `npm test`, `python3 -I test/check_skills.py`, and `python3 -m unittest discover -s test/python`.
 
 ## Working in this repository
