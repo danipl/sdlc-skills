@@ -201,9 +201,9 @@ class CheckSkillsTest(unittest.TestCase):
         self.assertError("scenario 'skill' 'sdlc-ghost' is not a skill")
 
     def test_skill_lines_baseline_cannot_grow(self):
-        with open(self.path("skills/sdlc-grill/SKILL.md"), "a", encoding="utf-8") as fh:
+        with open(self.path("skills/sdlc-manual-test/SKILL.md"), "a", encoding="utf-8") as fh:
             fh.write("\nextra line\n")
-        self.assertError("sdlc-grill/SKILL.md:\\d+: SKILL.md has")
+        self.assertError("sdlc-manual-test/SKILL.md:\\d+: SKILL.md has")
 
     def test_target_description_warns_over_500_chars(self):
         rel = "skills/sdlc-release/SKILL.md"
