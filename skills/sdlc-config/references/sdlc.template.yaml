@@ -26,6 +26,10 @@ repo:
   #   pr:     push the ticket branch, open a pull request, merge after review
   #   direct: no pull requests; squash-commit the ticket branch locally onto the default branch and push it
   integration: pr
+  # How sdlc-epic-delivery publishes pull requests in pr mode (ignored in direct mode):
+  #   single_pr:   one epic branch and one pull request closing all subtasks and the epic (default)
+  #   stacked_prs: one pull request per subtask targeting its parent branch
+  epic_delivery: single_pr                # single_pr | stacked_prs
   # Branch name. Placeholders: {type} {ID} {id} {slug}. {ID} = ticket id as written (CD-12), {id} = lowercase.
   branch_pattern: "{type}/{id}-{slug}"
   branch_types: [feature, bugfix, break]  # break = breaking change (major bump in sdlc-release)

@@ -85,7 +85,7 @@ The full reasoning: [`docs/VISION.md`](docs/VISION.md).
 | `sdlc-ticket-research` | Understand a ticket you did not write: history, current code, functional and non-functional impact, open questions | "research PROJ-12" |
 | `sdlc-ticket-audit` | Check a ticket before work: keep, update, or close; one ticket or an epic | "audit PROJ-12" |
 | `sdlc-ticket-kickoff` | Branch, plan, approval, implementation, and landing of one ticket | "let's do PROJ-12" |
-| `sdlc-epic-delivery` | Deliver a whole epic: plan every subtask, then build them in waves | "deliver epic PROJ-10" |
+| `sdlc-epic-delivery` | Deliver a whole epic: clarify upfront, plan every subtask, build all waves, and publish once | "deliver epic PROJ-10" |
 | `sdlc-manual-test` | Walk through a hands-on test of a branch, one check at a time | "manual test PROJ-12" |
 | `sdlc-pr-review` | Review a branch or pull request against the plan and the rules, then land it | "review the PR for PROJ-12" |
 | `sdlc-pr-triage` | After review and CI, decide if a PR can merge without a human, or list what a human must check; locally or in CI | "triage the PR for PROJ-12" |
