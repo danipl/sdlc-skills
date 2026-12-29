@@ -39,26 +39,31 @@ Recommend **Draft** if manual test was skipped for a visible change, work is unf
 
 Write for a human reviewer (behavior before -> after, not file lists or gate tables; see [`pr-body-example.md`](pr-body-example.md)). Lint with `output_lint.py --kind pr $SCRATCH/pr-body.md` and fix every `ERROR`.
 
-Without `{{repo.pr_template}}`, use these sections in order:
+Without `{{repo.pr_template}}`, use these 6 sections in order:
 ```markdown
+## Summary
+<What changed and why it matters, 1-2 sentences.>
+
 ## Why
 <Problem in user terms, 1-2 sentences.>
 
-## What changes
-- <Behavior before -> after. One line each.>
+## How
+- Before: <behavior before>
+- After: <behavior after>
+
+## Design analysis
+<Code-path diagram, interface diffs, SOLID/reuse note, or "N/A — simple change.">
 
 ## Non-functional impact
 - <Performance/token cost, compatibility, security, CI time. Or "None".>
 
-## Risks and how to review
+## How to review & test
 1. <1-3 places to look first and why.>
+- <Checks run outside CI, or "Covered by CI.">
 
-## How it was tested
-<One line and CI link; detail only checks CI does not run.>
-
-Ticket: [<ID>](<ID-URL>) · OpenSpec: `openspec/changes/<change>/`
+Ticket: [<ID>](<ID-URL>)
 ```
-With `{{repo.pr_template}}`, fill every section and include headings named `Why`, `What changes`, and `Non-functional impact`.
+With `{{repo.pr_template}}`, fill every section and include headings named `Summary`, `Why`, `How`, `Design analysis`, and `Non-functional impact`.
 
 ## Publish (after user chooses "Push + create PR")
 
