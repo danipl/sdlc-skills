@@ -83,7 +83,7 @@ The full reasoning: [`docs/VISION.md`](docs/VISION.md).
 | `sdlc-grill` | Stress-test an idea, one question at a time, until every decision is made | "grill this idea" |
 | `sdlc-ticket-create` | Create a ticket, or an epic with subtasks, in a standard structure | "create a ticket for …" |
 | `sdlc-ticket-research` | Understand a ticket you did not write: history, current code, functional and non-functional impact, open questions | "research PROJ-12" |
-| `sdlc-ticket-audit` | Check a ticket before work: keep, update, or close; one ticket or an epic | "audit PROJ-12" |
+| `sdlc-ticket-audit` | Check an existing ticket before work: keep, update, or close; one ticket or an epic | "audit PROJ-12" |
 | `sdlc-ticket-kickoff` | Branch, plan, approval, implementation, and landing of one ticket | "let's do PROJ-12" |
 | `sdlc-epic-delivery` | Deliver a whole epic: clarify upfront, plan every subtask, build all waves, and publish once | "deliver epic PROJ-10" |
 | `sdlc-manual-test` | Walk through a hands-on test of a branch, one check at a time | "manual test PROJ-12" |

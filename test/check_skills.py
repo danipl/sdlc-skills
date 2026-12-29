@@ -444,6 +444,17 @@ def check_autonomy_rules():
             error(p, 0, "obsolete unconditional ready/draft stop ('never skipped by auto mode')")
 
 
+def check_post_creation_handoff():
+    create_skill = os.path.join(SKILLS, "sdlc-ticket-create", "SKILL.md")
+    if os.path.isfile(create_skill) and "recommend `sdlc-ticket-audit`" in read(create_skill):
+        error(create_skill, 0, "post-creation close-out must not recommend immediate sdlc-ticket-audit")
+    templates = os.path.join(SKILLS, "sdlc-ticket-create", "references", "templates-and-reports.md")
+    if os.path.isfile(templates):
+        text = read(templates)
+        if "audit it with `sdlc-ticket-audit`" in text or "audit decision coverage with `sdlc-ticket-audit`" in text:
+            error(templates, 0, "post-creation template must not recommend immediate sdlc-ticket-audit")
+
+
 def main(argv):
     global ROOT, SKILLS
     if len(argv) > 1:
@@ -467,6 +478,7 @@ def main(argv):
     check_output_standard_and_decisions(names)
     check_gate_ids(names)
     check_autonomy_rules()
+    check_post_creation_handoff()
     check_living_spec_guards()
     check_eval_scenarios(names)
 
