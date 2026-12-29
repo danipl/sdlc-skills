@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.0](https://github.com/danipl/sdlc-skills/compare/v0.9.0...v0.10.0) (2026-12-29)
+
+
+### Features
+
+* **SK-86:** Shorten chat reports ([#89](https://github.com/danipl/sdlc-skills/issues/89)) ([1484c8e](https://github.com/danipl/sdlc-skills/commit/1484c8e7e8f43a8da5a8834aff3f816984591aa8))
+* **SK-87:** Update auto-mode rules for PR and manual-test checkpoints ([#91](https://github.com/danipl/sdlc-skills/issues/91)) ([b2acdcd](https://github.com/danipl/sdlc-skills/commit/b2acdcd773ce001b9e7dc54529733304b47909d4))
+
+
+### Documentation
+
+* **SK-88:** Replace post-creation audit handoff ([#92](https://github.com/danipl/sdlc-skills/issues/92)) ([#93](https://github.com/danipl/sdlc-skills/issues/93)) ([263e52a](https://github.com/danipl/sdlc-skills/commit/263e52addeeb91123b670d711f0fad47b0a1afec))
+
 ## [0.9.0](https://github.com/danipl/sdlc-skills/compare/v0.8.0...v0.9.0) (2026-12-29)
 
 
