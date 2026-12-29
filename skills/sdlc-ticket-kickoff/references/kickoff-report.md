@@ -26,6 +26,7 @@ Keep required sections in template order. Omit optional analysis sections that d
 | Base Ref | `<BASE>` |
 | Tree Status | Clean |
 | Research | [`<id>.md`](<brief path>) / Skipped — <reason> |
+| Design Review | Required / Optional |
 
 ---
 
@@ -48,7 +49,7 @@ Short summary. Full detail: `design.md`.
 ---
 
 ## 4. Design Review
-<[`../../sdlc-config/references/design-review.md`](../../sdlc-config/references/design-review.md) section 8 highlights: link, diagrams, 6 summary bullets, interface code blocks (mandatory for critical changes). Omit the whole section when it does not apply.>
+<[`../../sdlc-config/references/design-review.md`](../../sdlc-config/references/design-review.md) section 8 highlights: link, diagrams, 6 summary bullets, interface code blocks (mandatory for critical changes). Set the facts row to Required or Optional. Omit the whole section only when Optional and it does not apply; a Required or missing marker keeps the section required.>
 
 ---
 

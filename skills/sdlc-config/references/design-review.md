@@ -300,9 +300,10 @@ any critical decision category from [`autonomy.md`](autonomy.md) section 3 (or
 `{{autonomy.critical_extra}}`), these diagrams and code blocks are **always** required in the chat
 before approval — never replace them with prose or a file link alone.
 
-The SOLID table, Reuse table, and full prose stay in `design.md`. Omit the whole chat report section
-when the Design Review is optional and does not apply; do not write an `N/A` placeholder. When the
-section is present, keep this shape and check it before sending, together with
+The SOLID table, Reuse table, and full prose stay in `design.md`. Kickoff reports mark Design Review
+as Required or Optional in the facts table; a missing or unknown marker defaults to Required. Omit the
+whole chat report section only when Optional and it does not apply; do not write an `N/A` placeholder.
+When the section is present, keep this shape and check it before sending, together with
 `output_lint.py --kind report` (output standard, section 9):
 
 ```bash
