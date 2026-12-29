@@ -40,11 +40,9 @@ MAX_SKILL_LINES = 200  # Keep SKILL.md as a compact router; move phase details/t
 # Skills over MAX_SKILL_LINES before migration. Ratchet: they can only shrink, never grow.
 # Remove each entry as its skill is migrated (deleted completely in SK-75).
 SKILL_LINES_BASELINE = {
-    "sdlc-epic-delivery": 356,
     "sdlc-manual-test": 366,
     "sdlc-pr-feedback": 231,
     "sdlc-pr-review": 267,
-    "wild-frontend-designer": 266,
 }
 MAX_NAME = 64
 TARGET_DESCRIPTION = 500  # Target description length for low always-on prompt overhead
@@ -53,7 +51,6 @@ MAX_DESCRIPTION = 1024  # Agent Skills spec limit; some agents skip a skill whos
 # from growing; shorten them and remove the entry. A new skill gets no entry.
 DESCRIPTION_BASELINE = {
     "sdlc-manual-test": 1280,
-    "wild-frontend-designer": 1493,
 }
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 KNOWN_KEYS = {
