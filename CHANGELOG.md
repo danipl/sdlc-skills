@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.9.0](https://github.com/danipl/sdlc-skills/compare/v0.8.0...v0.9.0) (2026-12-29)
+
+
+### Features
+
+* **SK-71:** Add dynamic context manifest and skill size budgets ([#76](https://github.com/danipl/sdlc-skills/issues/76)) ([ab18b67](https://github.com/danipl/sdlc-skills/commit/ab18b67d2945dacdca4b45813a6c468e011dbefd))
+* **SK-72:** Compress and phase-split sdlc-ticket-kickoff ([#78](https://github.com/danipl/sdlc-skills/issues/78)) ([ea3daaf](https://github.com/danipl/sdlc-skills/commit/ea3daaf4f4f076893121db821202cee499144bec))
+* **SK-73:** Compress and route Define skills ([#79](https://github.com/danipl/sdlc-skills/issues/79)) ([33c24d0](https://github.com/danipl/sdlc-skills/commit/33c24d0fb5bd0b7673c7e12deff3e4e8bdb65fbb))
+* **SK-74:** Compress and route Execute skills ([#80](https://github.com/danipl/sdlc-skills/issues/80)) ([451d818](https://github.com/danipl/sdlc-skills/commit/451d81855447ec31a71cd3c5018f51eb2ea7203a))
+* **SK-75:** Compress Evaluate skills and remove size baselines ([#81](https://github.com/danipl/sdlc-skills/issues/81)) ([72ed54c](https://github.com/danipl/sdlc-skills/commit/72ed54cc4bcf68e9fcbb1fa5d54eeac4b390552c))
+* **SK-82:** Deliver whole epic at once in sdlc-epic-delivery ([#83](https://github.com/danipl/sdlc-skills/issues/83)) ([c9b01d4](https://github.com/danipl/sdlc-skills/commit/c9b01d4df979991c544a588016d47afdad68eee3))
+
+
+### Bug Fixes
+
+* resolve PR [#77](https://github.com/danipl/sdlc-skills/issues/77) live eval failures (turn budget and report preamble) ([#84](https://github.com/danipl/sdlc-skills/issues/84)) ([2ab2114](https://github.com/danipl/sdlc-skills/commit/2ab2114b2166b7ee977c9d1db238eed090c7351f))
+
 ## [0.8.0](https://github.com/danipl/sdlc-skills/compare/v0.7.0...v0.8.0) (2026-12-21)
 
 
