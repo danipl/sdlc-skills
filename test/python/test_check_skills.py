@@ -97,10 +97,6 @@ class CheckSkillsTest(unittest.TestCase):
         self.edit("skills/sdlc-release/SKILL.md", 'description: "', 'description: "%s' % ("x " * 600))
         self.assertError("description has \\d+ characters")
 
-    def test_baseline_cannot_grow(self):
-        self.edit("skills/sdlc-manual-test/SKILL.md", 'description: "', 'description: "More words. ')
-        self.assertError("sdlc-manual-test/SKILL.md:1: description has")
-
     def test_unknown_key(self):
         self.edit("skills/sdlc-release/SKILL.md", "user-invocable: true", "user-invocable: true\ntrigers: []")
         self.assertError("unknown frontmatter key 'trigers'")
@@ -200,10 +196,10 @@ class CheckSkillsTest(unittest.TestCase):
             fh.write('{"id": "bad", "fixture": "no-config", "skill": "sdlc-ghost", "assertions": [{"type": "git_clean"}]}')
         self.assertError("scenario 'skill' 'sdlc-ghost' is not a skill")
 
-    def test_skill_lines_baseline_cannot_grow(self):
+    def test_skill_over_200_lines_fails(self):
         with open(self.path("skills/sdlc-manual-test/SKILL.md"), "a", encoding="utf-8") as fh:
-            fh.write("\nextra line\n")
-        self.assertError("sdlc-manual-test/SKILL.md:\\d+: SKILL.md has")
+            fh.write("extra line\n" * 160)
+        self.assertError("sdlc-manual-test/SKILL.md:200: SKILL.md has")
 
     def test_target_description_warns_over_500_chars(self):
         rel = "skills/sdlc-release/SKILL.md"

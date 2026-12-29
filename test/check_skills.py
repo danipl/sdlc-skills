@@ -37,21 +37,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS = os.path.join(ROOT, "skills")
 
 MAX_SKILL_LINES = 200  # Keep SKILL.md as a compact router; move phase details/templates into references/
-# Skills over MAX_SKILL_LINES before migration. Ratchet: they can only shrink, never grow.
-# Remove each entry as its skill is migrated (deleted completely in SK-75).
-SKILL_LINES_BASELINE = {
-    "sdlc-manual-test": 366,
-    "sdlc-pr-feedback": 231,
-    "sdlc-pr-review": 267,
-}
 MAX_NAME = 64
 TARGET_DESCRIPTION = 500  # Target description length for low always-on prompt overhead
 MAX_DESCRIPTION = 1024  # Agent Skills spec limit; some agents skip a skill whose description is longer
-# Skills whose description was already over the limit when this gate was added. The gate stops them
-# from growing; shorten them and remove the entry. A new skill gets no entry.
-DESCRIPTION_BASELINE = {
-    "sdlc-manual-test": 1280,
-}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 KNOWN_KEYS = {
     # Agent Skills spec
@@ -149,12 +137,8 @@ def check_skill(name, triggers_seen):
         return
     text = read(path)
     count = len(text.splitlines())
-    line_limit = max(MAX_SKILL_LINES, SKILL_LINES_BASELINE.get(name, 0))
-    if count > line_limit:
-        error(path, line_limit, "SKILL.md has %d lines (max %d): move detail into references/" % (count, line_limit))
-    elif name in SKILL_LINES_BASELINE and count <= MAX_SKILL_LINES:
-        warn(path, 1, "SKILL.md is now within %d lines: remove '%s' from SKILL_LINES_BASELINE in test/check_skills.py"
-             % (MAX_SKILL_LINES, name))
+    if count > MAX_SKILL_LINES:
+        error(path, MAX_SKILL_LINES, "SKILL.md has %d lines (max %d): move detail into references/" % (count, MAX_SKILL_LINES))
 
     data, _ = frontmatter(path, text)
     if data is None:
@@ -176,14 +160,8 @@ def check_skill(name, triggers_seen):
     if not isinstance(desc, str) or not desc.strip():
         error(path, 1, "frontmatter 'description' is missing")
     else:
-        limit = max(MAX_DESCRIPTION, DESCRIPTION_BASELINE.get(name, 0))
-        if len(desc) > limit:
-            error(path, 1, "description has %d characters (max %d)" % (len(desc), limit))
-        elif name in DESCRIPTION_BASELINE and len(desc) <= MAX_DESCRIPTION:
-            warn(path, 1, "description is now within %d characters: remove '%s' from DESCRIPTION_BASELINE in %s"
-                 % (MAX_DESCRIPTION, name, "test/check_skills.py"))
-        elif name in DESCRIPTION_BASELINE:
-            warn(path, 1, "description has %d characters, over the Agent Skills limit of %d" % (len(desc), MAX_DESCRIPTION))
+        if len(desc) > MAX_DESCRIPTION:
+            error(path, 1, "description has %d characters (max %d)" % (len(desc), MAX_DESCRIPTION))
         elif len(desc) > TARGET_DESCRIPTION:
             warn(path, 1, "description has %d characters (target <=%d, max %d)" % (len(desc), TARGET_DESCRIPTION, MAX_DESCRIPTION))
 
