@@ -318,8 +318,10 @@ that scripts can check.
 ## Auto mode and critical decisions
 
 By default, the skills stop at every approval point: approve a plan, land a branch, create a ticket.
-With auto mode on, they take the recommended option, say what they chose and why, and list every
-automatic choice in the final report.
+With auto mode on, they take the recommended option (including PR ready/draft and the final
+manual-test ticket-comment and local-stack yes/no questions), say what they chose and why, and list
+every automatic choice in the final report. Per-check manual-test answers and explicit
+`autonomy.gates` `ask` overrides still stop.
 
 Critical decisions always stop, even in auto mode: a change of scope, security or permissions, a
 project invariant, data loss, a breaking change, closing a ticket without the work, a release, or

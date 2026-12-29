@@ -41,17 +41,27 @@ The `pr-create` operation in `code-host.md` SHALL accept an optional `<base>` br
 
 ### Requirement: Upfront Phase 2 resolution across all open subtasks
 
-`sdlc-epic-delivery` SHALL resolve all critical questions (`autonomy.md` section 3), cross-subtask ambiguities, and the `ready vs draft` PR choice (in `pr` mode) across every open subtask in Phase 2 before entering Phase 3 or Phase 4. Auto mode SHALL NOT skip the `ready vs draft` question unless the user already stated the choice in the conversation.
+`sdlc-epic-delivery` SHALL resolve critical questions (`autonomy.md` section 3), cross-subtask ambiguities, and the `ready vs draft` PR choice across all open subtasks in Phase 2. Auto mode SHALL use the existing recommendation when clear, honor a prior user answer, and keep explicit `autonomy.gates` `ask` overrides; no clear recommendation SHALL stop.
 
 #### Scenario: Critical questions and ready vs draft asked once in Phase 2
 
-- **WHEN** an epic has open subtasks with critical ambiguities in `pr` mode
+- **WHEN** an epic has open subtasks with critical ambiguities in `pr` mode and ready/draft requires a user answer
 - **THEN** Phase 2 presents Decision Briefs for those questions and asks `Ready for review` vs `Draft` before writing OpenSpec proposals in Phase 3
 
-#### Scenario: No ambiguities still resolves ready vs draft before Phase 3 in pr mode
+#### Scenario: Auto mode uses a clear ready vs draft recommendation
 
-- **WHEN** an epic in `pr` mode has no subtask ambiguities and the user has not stated ready or draft
-- **THEN** Phase 2 resolves `Ready for review` vs `Draft` before entering Phase 3, even when auto mode is enabled
+- **WHEN** an epic in `pr` mode has no subtask ambiguities, auto mode is enabled, and the existing recommendation logic selects ready or draft
+- **THEN** Phase 2 records the recommended choice before entering Phase 3 without asking ready vs draft
+
+#### Scenario: No clear recommendation stops in auto mode
+
+- **WHEN** auto mode has no clear ready/draft recommendation and the user has not stated a choice
+- **THEN** Phase 2 stops with critical category `no_clear_recommendation` before entering Phase 3
+
+#### Scenario: Ask override still asks ready vs draft
+
+- **WHEN** auto mode is enabled with `autonomy.gates.land: ask` and ready/draft is unresolved
+- **THEN** Phase 2 asks `Ready for review` vs `Draft` before entering Phase 3
 
 ### Requirement: Build and verify all waves before publishing in pr mode
 

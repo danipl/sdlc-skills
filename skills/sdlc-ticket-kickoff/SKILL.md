@@ -77,4 +77,4 @@ If a change was found, print a compact `### Phase 0 — Resume` table (`Change`,
 - `decision` (Phase 3.5): run [`sdlc-grill`](../sdlc-grill/SKILL.md) only when open decisions remain.
 - `design.blast_radius` (Phase 5): run blast radius analysis before `plan.approve` when triggered in auto mode, or when user picks option 4.
 - `plan.approve` (Phase 5 STOP): never edit application code before explicit **Proceed** (auto mode passes only if validation passed and no critical question/`confirmed_decision`/`breaking_change` blocks it).
-- `manual_test` & `land` (Phase 6): offer manual test or landing; in `pr` mode always ask **ready for review or draft** before creating a PR.
+- `manual_test` & `land` (Phase 6): offer manual test or landing; in `pr` mode ask **ready for review or draft** in manual mode or on `autonomy.gates.land: ask` (in auto mode, reuse the existing recommendation unless no clear recommendation exists).

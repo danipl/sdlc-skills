@@ -35,4 +35,4 @@ Read root `AGENTS.md`, any nested `AGENTS.md` in touched folders (closest wins),
 
 ## 0.5 Autonomy
 
-Default auto mode is off unless the user turns it on for this task or `{{autonomy.auto_mode}}` is true. State mode once inside the report metadata/table after `> **TL;DR**` (`Auto mode: on/off (...)`), never before `# <Report type>:`. If the user enables auto mode in chat and `<config>/references/autonomy.md` was not in `LOAD:`, read it before passing any gate.
+Default auto mode is off unless the user turns it on for this task or `{{autonomy.auto_mode}}` is true. State mode once inside the report metadata/table after `> **TL;DR**` (`Auto mode: on/off (...)`), never before `# <Report type>:`. If the user enables auto mode in chat and `<config>/references/autonomy.md` was not in `LOAD:`, read it before passing any gate. In auto mode, only PR ready/draft and final manual-test ticket-comment/local-stack yes/no questions may reuse existing recommendations without asking; per-check developer answers, explicit `ask` overrides, and critical decisions still stop.
