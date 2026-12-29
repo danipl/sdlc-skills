@@ -300,21 +300,23 @@ any critical decision category from [`autonomy.md`](autonomy.md) section 3 (or
 `{{autonomy.critical_extra}}`), these diagrams and code blocks are **always** required in the chat
 before approval — never replace them with prose or a file link alone.
 
-The SOLID table, Reuse table, and full prose stay in `design.md`. The section has this fixed shape;
-check it before sending, together with `output_lint.py --kind report` (output standard, section 9):
+The SOLID table, Reuse table, and full prose stay in `design.md`. Omit the whole chat report section
+when the Design Review is optional and does not apply; do not write an `N/A` placeholder. When the
+section is present, keep this shape and check it before sending, together with
+`output_lint.py --kind report` (output standard, section 9):
 
 ```bash
 python3 -I <config>/scripts/design_check.py report $SCRATCH/sdlc-ticket-kickoff-report.md
 ```
 
-It fails when a bullet is missing or out of order, when `Interfaces` is not `None` and the section
-has no interface code block (`#### \`Name\` (new | changed | new implementation)`), when the blast
+When the section is present, it fails when a bullet is missing or out of order, when `Interfaces` is
+not `None` and the section has no interface code block (`#### \`Name\` (new | changed | new implementation)`), when the blast
 radius value is not one of the three forms below, when a SOLID violation names no decision, or when
 the blast radius is `Recommended` and the approval stop has no numbered `**Blast radius**` option.
 
 ```markdown
 ## 4. Design Review
-Full detail: [design.md](<path>#design-review). <or: N/A — <reason>.>
+Full detail: [design.md](<path>#design-review).
 
 <the code-path diagram from 3.1, rendered as `{{communication.diagram}}` says (kickoff [`report-diagrams.md`](../../sdlc-ticket-kickoff/references/report-diagrams.md))>
 

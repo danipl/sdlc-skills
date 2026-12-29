@@ -18,7 +18,7 @@ Keep only branches relevant to the subject; mark others `N/A` with a one-line re
 
 ## 2. Decision Record template (Phase 4)
 
-Write in `{{project.artifact_language}}`. Use `N/A` for empty sections.
+Write in `{{project.artifact_language}}`. For this chat report, omit optional analysis sections that do not apply instead of using `N/A`; keep `TL;DR`, `## Decisions`, and the final `Next step` line.
 
 ````markdown
 # Decision Record: <Subject>

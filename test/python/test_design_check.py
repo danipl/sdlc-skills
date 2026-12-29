@@ -224,6 +224,15 @@ class DesignCheckTest(RepoTestCase):
     def test_report_na_passes(self):
         self.assertPass("report", "## 4. Design Review\nN/A — copy change.\n")
 
+    def test_report_omitted_design_review_passes(self):
+        start = REPORT.index("## 4. Design Review")
+        end = REPORT.index("## Awaiting Your Approval")
+        self.assertPass("report", REPORT[:start] + REPORT[end:])
+
+    def test_report_present_design_review_retains_solid_gate(self):
+        text = REPORT.replace("see Decisions D3", "kept")
+        self.assertFail("report", text, "SOLID: name the decision")
+
     def test_report_missing_bullet(self):
         self.assertFail("report", REPORT.replace("- **Reuse:**", "- Reuse:"), "missing bullet '- **Reuse:** …'")
 

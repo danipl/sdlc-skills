@@ -373,7 +373,6 @@ def check_report(lines):
     c = Checker(lines)
     top = find_heading(lines, r"^## \d+\. Design Review\s*$")
     if top is None:
-        c.err(1, "missing '## <n>. Design Review' section")
         return c.finish()
     end = block_end(lines, top, 2)
     body = content(lines, top + 1, end)

@@ -24,7 +24,7 @@ section of `AGENTS.md`); those add to this file and never remove from it.
 
 ---
 
-## 2. Report skeleton (fixed)
+## 2. Report skeleton
 
 ```markdown
 # <Report type>: [<ID>] <Title>
@@ -74,8 +74,10 @@ Rules:
   `output_lint.py --kind report` fails a report without it.
 - **Last line:** `**Next step:** …` or `**Recommendation:** …`. Nothing after it: no offers, no
   "let me know", no summary of the summary.
-- **Section order** is fixed per report type (the skill's template). Never add, drop, or reorder
-  sections. A section that does not apply says `N/A — <reason in a few words>`.
+- **Section order:** keep required sections in the skill's template order. Omit an optional analysis
+  section when it does not apply; do not print its heading or an `N/A` placeholder. Keep `TL;DR`,
+  required facts, `## Decisions`, and the final `Next step` or `Recommendation` line. This omission
+  rule applies to chat reports only; ticket and PR bodies keep their existing format.
 - **Remote channel** (`{{communication.channels}}`): send only the TL;DR line, the key numbers, and
   the link.
 

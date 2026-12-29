@@ -15,7 +15,7 @@
 4. **Ask remaining unknowns** one question at a time with `**Recommendation:**` (integration mode, epic delivery topology `single_pr` vs `stacked_prs` in `pr` mode, ADR location, release mode, autonomy defaults + `critical_extra`).
 5. **Propose (gate `config.write`):** show full YAML (from `references/sdlc.template.yaml`, omitting defaults) + key/value/evidence table. End with `**Recommendation:** write it — <reason>`.
 6. **Write & verify:** after approval, write `.agents/sdlc.yaml`, run `python3 -I <config>/scripts/sdlc_config.py ready` (add `--skill <calling>` on handoff) until `RESULT READY`, run one read-only tracker `read`, then run Doctor (section 3). Do not commit unless asked.
-7. **Report (`# SDLC Config: <project name>`):** TL;DR `DONE`, facts table (`Tracker`, `Code host`, `Agent rules`, `Repo`, `OpenSpec`, `Commands`, `Manual test`, `Release`, `Tools`), `## Decisions`, `**Next step:**`.
+7. **Report (`# SDLC Config: <project name>`):** TL;DR `DONE`, facts table (`Tracker`, `Code host`, `Agent rules`, `Repo`, `OpenSpec`, `Commands`, `Manual test`, `Release`, `Tools`), `## Decisions`, `**Next step:**`. For chat reports, omit optional analysis sections that do not apply instead of printing `N/A`; keep required facts and the final line.
 
 ## 2. Update workflow
 

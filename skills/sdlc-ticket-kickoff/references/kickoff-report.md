@@ -6,7 +6,7 @@ Read right before writing the Phase 5 report.
 python3 -I <config>/scripts/output_lint.py --kind report "$SCRATCH/sdlc-ticket-kickoff-report.md"
 python3 -I <config>/scripts/design_check.py report "$SCRATCH/sdlc-ticket-kickoff-report.md"
 ```
-Never reorder or drop sections; use `N/A — <reason>` when a section does not apply. For section 1 diagrams, follow [`report-diagrams.md`](report-diagrams.md).
+Keep required sections in template order. Omit optional analysis sections that do not apply; do not use `N/A` placeholders. Keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` or `Recommendation` line. For section 1 diagrams, follow [`report-diagrams.md`](report-diagrams.md).
 
 ````markdown
 # Ticket Analysis: [<ID>] <Ticket Title>
@@ -48,7 +48,7 @@ Short summary. Full detail: `design.md`.
 ---
 
 ## 4. Design Review
-<[`../../sdlc-config/references/design-review.md`](../../sdlc-config/references/design-review.md) section 8 highlights: link, diagrams, 6 summary bullets, interface code blocks (mandatory for critical changes). Or: N/A — reason.>
+<[`../../sdlc-config/references/design-review.md`](../../sdlc-config/references/design-review.md) section 8 highlights: link, diagrams, 6 summary bullets, interface code blocks (mandatory for critical changes). Omit the whole section when it does not apply.>
 
 ---
 
@@ -78,7 +78,7 @@ Short summary, one line each. Full detail: `design.md`.
 ---
 
 ## 7. Open Questions
-<One Decision Brief per question with default in `design.md`, or: N/A — No open architectural questions.>
+<One Decision Brief per question with default in `design.md`. Omit this section when there are no open questions.>
 
 ---
 

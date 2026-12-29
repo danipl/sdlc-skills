@@ -2,7 +2,7 @@
 
 ## 1. Phase 3: Analysis report template
 
-Lint with `output_lint.py --kind report` before sending.
+Lint with `output_lint.py --kind report` before sending. For the chat analysis and resolution reports, omit optional analysis sections that do not apply instead of printing `N/A`; keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` or `Recommendation` line.
 
 ```markdown
 # Review Feedback Analysis: [<ID>] <Title>

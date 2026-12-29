@@ -111,6 +111,27 @@ class OutputLintTest(RepoTestCase):
         self.assertFail(REPORT.replace("**Next step:** merge the pull request.", "**Recommendation:** merge it."),
                         "recommendation needs", "report")
 
+    def test_report_omitted_optional_section_passes(self):
+        text = REPORT.replace(
+            "The form checks the email and the password.",
+            "## Analysis\n\nOptional analysis.\n\nThe form checks the email and the password.",
+        )
+        self.assertPass(text, "report")
+        self.assertPass(text.replace("## Analysis\n\nOptional analysis.\n\n", ""), "report")
+
+    def test_report_required_content_still_fails_after_optional_omission(self):
+        text = REPORT.replace(
+            "The form checks the email and the password.",
+            "## Analysis\n\nOptional analysis.\n\nThe form checks the email and the password.",
+        ).replace("## Analysis\n\nOptional analysis.\n\n", "")
+        for candidate, expected in (
+            (text.replace("> **TL;DR**", "TL;DR"), "missing TL;DR line"),
+            (text.replace("## Decisions", "## Notes"), "missing '## Decisions' section"),
+            (text.replace("**Next step:**", "Next:"), "last line must be"),
+        ):
+            with self.subTest(expected=expected):
+                self.assertFail(candidate, expected, "report")
+
     def test_commit_message(self):
         self.assertPass("Fix the login redirect\n\nThe form now sends the user home.\n", "commit")
         self.assertFail("x" * 73 + "\n", "max 72", "commit")

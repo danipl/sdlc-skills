@@ -2,7 +2,7 @@
 
 ## 1. Chat & PR review report
 
-Lint with `output_lint.py --kind report` and send verbatim starting on line 1 with `# Branch Review:` (never print `Config: ready` or any preamble before `#`).
+Lint with `output_lint.py --kind report` and send verbatim starting on line 1 with `# Branch Review:` (never print `Config: ready` or any preamble before `#`). For the chat report, omit optional analysis sections that do not apply instead of printing `N/A`; keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` line. PR review bodies and machine records keep their existing formats.
 
 ```markdown
 # Branch Review: [<ID>] <Title> — <APPROVED | APPROVED WITH SUGGESTIONS | REQUEST CHANGES> (Round <k>)

@@ -35,7 +35,7 @@ Follow [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md
 
 ## Phase 4: Approval gate (mandatory STOP — gate `release.publish`)
 
-Never tag, merge, dispatch, or publish without explicit approval (critical category `release` stops auto mode too unless removed from `{{autonomy.critical}}`). Lint with `output_lint.py --kind report`:
+Never tag, merge, dispatch, or publish without explicit approval (critical category `release` stops auto mode too unless removed from `{{autonomy.critical}}`). Lint with `output_lint.py --kind report`. For chat reports, omit optional analysis sections that do not apply instead of printing `N/A`; keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` or `Recommendation` line.
 
 ```markdown
 # Release Ready: P<X.Y.Z>
