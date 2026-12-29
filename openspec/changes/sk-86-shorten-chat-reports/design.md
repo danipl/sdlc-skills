@@ -28,6 +28,8 @@ Design Review heading (`skills/sdlc-config/scripts/design_check.py:372-381`). In
 - Update `skills/sdlc-config/references/output-standard.md` and the chat Design Review shape in
   `skills/sdlc-config/references/design-review.md` to distinguish required content from optional
   analysis sections.
+- Add a Required/Optional Design Review facts marker to the kickoff report template; missing or unknown
+  markers default to required.
 - Update chat report templates in kickoff, audit, ticket-create, epic-delivery, manual-test,
   pr-feedback, pr-review, release, grill, config, and wild-frontend-designer. In ticket-create, change
   only the chat report portion; leave the ticket body format unchanged.
@@ -36,9 +38,10 @@ Design Review heading (`skills/sdlc-config/scripts/design_check.py:372-381`). In
 
 ### SCRIPT
 
-- Extend `skills/sdlc-config/scripts/design_check.py` report handling so an omitted optional Design
-  Review section is accepted. Keep its checks for a present Design Review section, including required
-  bullets and blast radius options.
+- Extend `skills/sdlc-config/scripts/design_check.py` report handling so a missing Design Review
+  section is accepted only when the kickoff facts row marks it Optional. A Required or unknown marker
+  keeps the missing-section error. Keep checks for a present section, including required bullets and
+  blast radius options.
 - Keep `skills/sdlc-config/scripts/output_lint.py` required report checks unchanged. Its existing
   `TL;DR`, Decisions, and last-line checks already enforce required content.
 
@@ -46,8 +49,8 @@ Design Review heading (`skills/sdlc-config/scripts/design_check.py:372-381`). In
 
 - Add focused cases to `test/python/test_output_lint.py` for omitted optional sections and missing
   required content.
-- Add focused cases to `test/python/test_design_check.py` for an omitted Design Review section and
-  for existing gate failures when that section is present.
+- Add focused cases to `test/python/test_design_check.py` for Optional omission, Required or unknown
+  marker failures, and existing gate failures when the section is present.
 - Keep the static Step 0 and Decisions guards in `test/check_skills.py` and
   `test/python/test_check_skills.py`; no exception for omitted optional sections is needed.
 
@@ -69,13 +72,13 @@ Design Review heading (`skills/sdlc-config/scripts/design_check.py:372-381`). In
 | ID | Decision | Rationale and alternative | Ticket decision |
 | :--- | :--- | :--- | :--- |
 | D1 | Limit the change to chat reports. | Triage PR reports and Context Brief artifacts have different consumers; changing them would break their formats. | Ticket decision 1: chat output changes without ticket or PR body changes. |
-| D2 | Extend only the optional Design Review handling in `design_check.py`; keep required lint and gate checks. | Reusing existing required checks avoids a second validation path; weakening all checks would hide missing Decisions or gate evidence. | Ticket decision 2: verification and failure stops remain active. |
+| D2 | Use a Required/Optional Design Review facts marker; missing or unknown markers keep the missing-section error. | This preserves critical Design Review evidence while allowing optional omission. | User decision: keep critical Design Review required; ticket decision 2: verification and failure stops remain active. |
 | D3 | Add a focused SK-86 delta and tests. | Active SK-50 and SK-31 changes have separate contracts; editing them would create drift and conflicts. | Ticket decision 3: reuse lint and tests with focused scenarios. |
 
 ## Risks / Trade-offs
 
 - Omission can hide useful context → mark sections as optional and test both omitted and included cases.
-- A broad design-check change can weaken gates → skip only the optional Design Review heading and keep
+- A broad design-check change can weaken gates → default missing or unknown markers to required and keep
   existing checks when the section is present.
 - Many templates can drift → update them together and run the configured lint loop and tests.
 
@@ -123,7 +126,7 @@ N/A — no state machine is added or changed.
 
 ```diff
 - A missing `## <n>. Design Review` heading is an error
-+ An omitted optional Design Review heading is accepted; required checks remain enforced
++ A missing heading is accepted only with an Optional facts marker; Required or unknown markers keep the error
 ```
 
 #### `report-format chat report contract` (changed)

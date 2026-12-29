@@ -9,7 +9,8 @@
 - Update global and skill chat-report instructions to omit optional analysis sections when they do not apply.
 - Keep `TL;DR`, required facts, `Decisions`, and `Next step` or `Recommendation` in every chat report.
 - Add a `report-format` delta spec and update focused report, design-check, and lint tests.
-- Reconcile `design_check.py` report checks with omitted optional sections without weakening required `TL;DR`, `Decisions`, or gate checks.
+- Reconcile `design_check.py` report checks so optional Design Review sections can be omitted while critical reports keep required evidence.
+- Add a Required/Optional Design Review facts marker to kickoff reports; missing or unknown markers default to required.
 - Keep ticket and PR body formats unchanged.
 
 ### Out of Scope
