@@ -120,7 +120,12 @@ class EvalHarnessTest(unittest.TestCase):
 
     def test_resolve_command_presets_and_custom(self):
         claude = run_evals.resolve_command("claude", None, "hello", "/tmp/w", "/tmp/p")
-        self.assertEqual(claude, ["claude", "-p", "hello"])
+        self.assertEqual(claude[:3], ["claude", "-p", "hello"])
+        # user settings would load ~/.claude/skills instead of the branch's skills
+        self.assertEqual(claude[claude.index("--setting-sources") + 1], "project,local")
+        allowed = claude[claude.index("--allowedTools") + 1].split(",")
+        self.assertIn("Bash(python3 -I:*)", allowed)
+        self.assertNotIn("Bash", allowed)
         codex = run_evals.resolve_command("codex", None, "hello", "/tmp/w", "/tmp/p")
         self.assertEqual(codex, ["codex", "exec", "hello"])
         custom = run_evals.resolve_command(
