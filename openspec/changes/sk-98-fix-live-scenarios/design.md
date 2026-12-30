@@ -19,6 +19,7 @@ N/A — rule wording, test data, and one helper in the test agent change; no pub
 1. **(auto) Remove the variables in `provider_agent.py`.** Alternative: `run_evals.py`. Rejected, because the agent process itself needs the provider key.
 2. **(auto) Set `plan.approve: ask` in the stacked epic scenario.** Alternative: let the agent build everything and check the final report. Rejected, because the scenario checks the proposal, and a full build needs more than 40 turns.
 3. **(auto) Keep the checks of the other three scenarios.** They found real misses.
+4. **(auto) Raise the time limit of two scenarios to 300 seconds.** The stacked epic timed out in 2 of 3 local runs at 180 seconds, and the kickoff needed up to 171 seconds.
 
 ## Risks / Trade-offs
 
