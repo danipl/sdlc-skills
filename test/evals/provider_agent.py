@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from typing import Any, Callable
 import urllib.error
 import urllib.request
@@ -84,6 +85,15 @@ def _redact(text: str, secret: str) -> str:
     return text
 
 
+def command_env(cwd: str, env: dict[str, str] | None = None) -> dict[str, str]:
+    """Return the environment for agent commands: no provider settings and no pointer to the CI checkout."""
+    source = os.environ if env is None else env
+    hidden = ("AI_PROVIDER_", "GITHUB_", "RUNNER_")
+    kept = {k: v for k, v in source.items() if not k.startswith(hidden) and k != "OLDPWD"}
+    kept["PWD"] = cwd
+    return kept
+
+
 def execute_tool(name: str, arguments: dict[str, object], cwd: str) -> str:
     """Execute one workspace-scoped tool call (read_file, write_file, run_command)."""
     if name == "read_file":
@@ -109,6 +119,7 @@ def execute_tool(name: str, arguments: dict[str, object], cwd: str) -> str:
             command,
             shell=True,
             cwd=cwd,
+            env=command_env(cwd),
             capture_output=True,
             text=True,
             timeout=60,
@@ -218,6 +229,7 @@ def run_agent_loop(
 
     send = transport or (lambda payload: _http_post_json(base_url, api_key, payload))
     trace: list[str] = []
+    start = time.monotonic()
 
     for turn in range(1, max_turns + 1):
         payload: dict[str, Any] = {
@@ -235,6 +247,8 @@ def run_agent_loop(
             return _redact(str(message.get("content") or ""), api_key)
 
         trace.append(f"turn {turn}: {_redact(_format_tool_trace(tool_calls), api_key)}")
+        # Written before the tools run, so a scenario that times out still shows its last step.
+        print(f"[{time.monotonic() - start:.0f}s] {trace[-1]}", file=sys.stderr, flush=True)
         messages.append(message)
         for call in tool_calls:
             func = call.get("function") or {}
