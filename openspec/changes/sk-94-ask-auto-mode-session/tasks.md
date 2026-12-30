@@ -17,6 +17,7 @@
 - [x] 3.3 Add "auto mode off" to the 12 affected prompts and add scenarios for the question, an on signal, and a saved `true`; verify with `run_evals.py --list` and `check_skills.py`
 - [x] 3.4 Remove `CI` from the live test agent environment; verify with a unit test
 - [x] 3.5 Run the new scenarios with a live agent, and record the result
+- [x] 3.6 State in `sdlc-pr-feedback` that the linted report is sent verbatim; verify with repeated live runs of `pr-feedback-verdicts-and-stop`
 
 ## 4. DOCS
 

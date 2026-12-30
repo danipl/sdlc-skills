@@ -143,6 +143,7 @@ Compatible: one added line. `RESULT` stays the last line. No line for `sdlc-conf
 9. **(auto) The question is fixed text with no recommendation.** Alternative: a full Decision Brief. Rejected, because it only asks for a preference.
 10. **(auto) An unclear reply means off.** Alternative: ask again. Rejected, because off is the safe value.
 11. **(auto) The two auto mode scenarios use a precise idea.** With a vague idea, the agent correctly stopped on `no_clear_recommendation`. Alternative: let auto mode pass that stop. Rejected, because it weakens a critical decision.
+12. **Send the linted feedback report verbatim in `sdlc-pr-feedback`.** The user asked for this fix here. The live test failed on and off, also on `main`, because the agent rewrote the report after the lint.
 
 ## Risks / Trade-offs
 
