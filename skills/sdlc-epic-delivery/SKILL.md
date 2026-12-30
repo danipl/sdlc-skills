@@ -7,7 +7,6 @@ triggers:
   - "implement the epic"
   - "whole epic"
   - "remaining tickets of"
-  - "auto-mode"
   - "haz la épica"
   - "épica completa"
   - "/sdlc-epic-delivery"

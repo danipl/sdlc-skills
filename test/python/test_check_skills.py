@@ -52,6 +52,18 @@ class CheckSkillsTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"ERROR .*" + pattern)
 
+    def test_auto_mode_question_missing(self):
+        self.edit("skills/sdlc-config/references/step0.md", "Do we activate auto mode in this session?", "Continue?")
+        self.assertError("step0.md.*auto mode rule missing")
+
+    def test_auto_mode_trigger_on_epic(self):
+        self.edit("skills/sdlc-epic-delivery/SKILL.md", '  - "whole epic"\n', '  - "whole epic"\n  - "auto-mode"\n')
+        self.assertError("'auto-mode' is a mode signal")
+
+    def test_grill_direct_call_accepts_auto_mode(self):
+        self.edit("skills/sdlc-grill/SKILL.md", "- **Auto mode:** ", "- **Auto mode:** direct user invocation always asks. ")
+        self.assertError("must accept auto mode in a direct call")
+
     def test_part_line_missing(self):
         self.edit("skills/sdlc-release/SKILL.md", "Part: Evaluate", "Stage: Evaluate")
         self.assertError("sdlc-release/SKILL.md:\\d+: no 'Part: ")

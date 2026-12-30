@@ -317,7 +317,10 @@ that scripts can check.
 
 ## Auto mode and critical decisions
 
-By default, the skills stop at every approval point: approve a plan, land a branch, create a ticket.
+Say "auto mode" or "auto mode off" in your prompt, and the skills use it for the whole session. If you
+say nothing, the first skill that needs your approval asks one question: activate auto mode, Yes or No.
+
+With auto mode off, the skills stop at every approval point: approve a plan, land a branch, create a ticket.
 With auto mode on, they take the recommended option (including PR ready/draft and the final
 manual-test ticket-comment and local-stack yes/no questions), say what they chose and why, and list
 every automatic choice in the final report. Per-check manual-test answers and explicit
@@ -327,8 +330,8 @@ Critical decisions always stop, even in auto mode: a change of scope, security o
 project invariant, data loss, a breaking change, closing a ticket without the work, a release, or
 anything that touches work this session did not create. You can add your own.
 
-Set the default in `sdlc.yaml` (`autonomy.auto_mode`) and override it for one task in the chat:
-"do PROJ-12 in auto mode", or "ask me before each step". Details:
+Set `autonomy.auto_mode: true` in `sdlc.yaml` to start in auto mode with no question. Your words in the
+chat always win: "do PROJ-12 in auto mode", or "ask me before each step". CI runs never ask. Details:
 [`autonomy.md`](skills/sdlc-config/references/autonomy.md).
 
 ## PR triage and auto merge

@@ -37,7 +37,7 @@ Read-only interrogation of an idea, plan, or ticket until every branch is confir
 - **Evidence before questions:** check code, living specs, `openspec/config.yaml`, `.agents/sdlc.yaml`, and tickets first; ask only what only the user can decide. Write `not checked` for unread facts.
 - **One question at a time:** every question follows [`../sdlc-config/references/decision-brief.md`](../sdlc-config/references/decision-brief.md) (send brief in chat before any question dialog). Batch only if user asks.
 - **No premature finish:** end only when every branch is `Confirmed`, `Default`, `Deferred`, or `N/A`. Push back on vague answers ("sounds good").
-- **Auto mode:** direct user invocation always asks. When called from `sdlc-ticket-kickoff` or `sdlc-epic-delivery` with auto mode on, mark non-critical branches `Default (auto)` and ask only critical branches (gate `decision`).
+- **Auto mode:** with auto mode on (direct call, or called from `sdlc-ticket-kickoff` or `sdlc-epic-delivery`), mark non-critical branches `Default (auto)` and ask only critical branches (gate `decision`).
 
 ## Phase routing (load on entry)
 

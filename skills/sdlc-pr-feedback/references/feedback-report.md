@@ -2,7 +2,9 @@
 
 ## 1. Phase 3: Analysis report template
 
-Lint with `output_lint.py --kind report` before sending. For the chat analysis and resolution reports, omit optional analysis sections that do not apply instead of printing `N/A`; keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` or `Recommendation` line.
+**Mandatory before sending:** write the report to `$SCRATCH/sdlc-pr-feedback-report.md`, lint it with `python3 -I <config>/scripts/output_lint.py --kind report <file>`, fix every `ERROR`, and **output that exact linted report verbatim as your final reply**. Never rewrite or shorten it after the lint. Keep the `> **TL;DR** — <STATUS>:` line, and end with `**Recommendation:** <1 | 2> — <reason>` with an em-dash (`1 — Point 1 fixes…`, never `1. Point 1 fixes…`).
+
+For the chat analysis and resolution reports, omit optional analysis sections that do not apply instead of printing `N/A`; keep `TL;DR`, required facts, `## Decisions`, and the final `Next step` or `Recommendation` line.
 
 ```markdown
 # Review Feedback Analysis: [<ID>] <Title>
@@ -57,4 +59,4 @@ Lint with `output_lint.py --kind report` before sending. For the chat analysis a
 3. Run full verification gate; confirm zero open tasks in `tasks.md`.
 4. For every `DEFER` point, offer a ticket via `sdlc-ticket-create`.
 5. Commit on ticket branch (`{{repo.commit_pattern}}` `Address review feedback`, split by `{{rules.commit_groups}}`). In `pr` mode push and reply on PR; in `direct` mode do not push.
-6. Emit `# Review Feedback Resolved: [<ID>] <Title>` report (TL;DR `DONE`, facts table with `Ticket`, `Fix commits`, `Applied`, `Rejected / Deferred`, `OpenSpec Sync`, `Verification Gate`, `## Decisions`, `**Next step:**`). Lint with `output_lint.py --kind report`.
+6. Emit `# Review Feedback Resolved: [<ID>] <Title>` report (TL;DR `DONE`, facts table with `Ticket`, `Fix commits`, `Applied`, `Rejected / Deferred`, `OpenSpec Sync`, `Verification Gate`, `## Decisions`, `**Next step:**`). Write, lint, and send it verbatim as in section 1.

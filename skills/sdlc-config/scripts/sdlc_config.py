@@ -6,6 +6,7 @@ Usage:
   sdlc_config.py check                parse the file, print "OK <path>" (exit 1 on error)
   sdlc_config.py get [dotted.key]     print the value (or the whole file) as JSON; null when missing
   sdlc_config.py ready [--skill NAME] is the config complete enough for this skill? (exit 1 when not)
+                                      AUTO_MODE names the saved mode: ask | on (sdlc.yaml) | off (CI)
                                       WARN lines name keys that do not block (for example an ignored key)
 
 Other scripts import it:
@@ -166,6 +167,25 @@ def context_manifest(cfg, skill=None):
     return refs
 
 
+# These skills have no routine gate that auto mode could pass, so they never ask for the mode.
+NO_AUTO_MODE_QUESTION = ("sdlc-config", "sdlc-ticket-research")
+
+
+def auto_mode_line(cfg, skill=None, env=None):
+    """Return the AUTO_MODE line for `ready` (Step 0.5), or None when the skill does not ask.
+
+    It reports only the saved setting and the CI variable. The user's own words win over it.
+    """
+    env = os.environ if env is None else env
+    if not skill or skill in NO_AUTO_MODE_QUESTION:
+        return None
+    if get(cfg, "autonomy.auto_mode") is True:
+        return "AUTO_MODE: on (sdlc.yaml)"
+    if str(env.get("CI", "")).strip().lower() in ("true", "1"):
+        return "AUTO_MODE: off (CI)"
+    return "AUTO_MODE: ask (no user signal in this session -> ask Yes / No first, step0.md 0.5)"
+
+
 def triage_problems(cfg):
     """Shape checks for the optional triage section."""
     if "triage" not in cfg:
@@ -321,6 +341,9 @@ def main(argv):
             print("WARN %s: %s" % (key, problem))
         if not problems:
             print("OK %s%s" % (path, " (for %s)" % skill if skill else ""))
+            mode = auto_mode_line(cfg, skill)
+            if mode:
+                print(mode)
             for ref in context_manifest(cfg, skill):
                 print("LOAD: %s" % ref)
         print("RESULT " + ("NOT_READY" if problems else "READY"))

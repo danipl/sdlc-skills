@@ -33,6 +33,9 @@ N/A — no decisions
 
 
 class EvalHarnessTest(unittest.TestCase):
+    def test_agent_env_removes_only_ci(self):
+        self.assertEqual(run_evals.agent_env({"CI": "true", "PATH": "/bin"}), {"PATH": "/bin"})
+
     def setUp(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp(prefix="sdlc-eval-unit-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)

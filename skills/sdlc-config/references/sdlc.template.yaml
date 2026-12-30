@@ -167,10 +167,12 @@ research:
 
 # Auto mode and critical decisions (see sdlc-config/references/autonomy.md).
 autonomy:
-  # true: skills pass routine approval gates (including PR ready/draft and final manual-test
-  # ticket-comment/local-stack yes/no questions) using existing recommendations and report choices.
+  # true: skills start in auto mode with no question. They pass routine approval gates (including
+  # PR ready/draft and final manual-test ticket-comment/local-stack yes/no questions) using existing
+  # recommendations and report choices.
   # Per-check developer answers, explicit `ask` overrides, and critical decisions still stop.
-  # false (default): skills stop at every gate. The user can override it in the chat for the current task.
+  # false (default): skills ask once per session whether to activate auto mode. CI runs never ask.
+  # The user's words in the chat ("auto mode", "auto mode off") always win and last for the session.
   auto_mode: false
   # Per-gate override: ask | auto. Gates: research, decision, ticket.create, ticket.update, plan.approve,
   # design.blast_radius, feedback.apply, review.post, triage.merge, manual_test, land, release.publish.

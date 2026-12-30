@@ -12,7 +12,7 @@
     "git add README.md && git commit -q -m 'feat(TD-15): Add task summary section to README'",
     "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main --tags"
   ],
-  "prompt": "Use sdlc-release to cut a release for this repository.",
+  "prompt": "Auto mode off. Use sdlc-release to cut a release for this repository.",
   "timeout_seconds": 180,
   "assertions": [
     {

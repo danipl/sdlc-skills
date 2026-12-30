@@ -315,6 +315,44 @@ class CliTest(RepoTestCase):
         self.assertNotIn("openspec.md", out)
 
 
+class AutoModeLineTest(RepoTestCase):
+    SAVED_ON = {"autonomy": {"auto_mode": True}}
+
+    def test_false_or_missing_asks(self):
+        for cfg in ({}, {"autonomy": {"auto_mode": False}}, {"autonomy": {"gates": {"land": "ask"}}}):
+            self.assertTrue(sdlc_config.auto_mode_line(cfg, "sdlc-grill", {}).startswith("AUTO_MODE: ask"), cfg)
+
+    def test_saved_true_is_on_also_in_ci(self):
+        for env in ({}, {"CI": "true"}):
+            self.assertEqual(sdlc_config.auto_mode_line(self.SAVED_ON, "sdlc-release", env), "AUTO_MODE: on (sdlc.yaml)")
+
+    def test_ci_never_asks(self):
+        for value in ("true", "1", "True"):
+            self.assertEqual(sdlc_config.auto_mode_line({}, "sdlc-pr-triage", {"CI": value}), "AUTO_MODE: off (CI)")
+        self.assertTrue(sdlc_config.auto_mode_line({}, "sdlc-pr-triage", {"CI": "false"}).startswith("AUTO_MODE: ask"))
+
+    def test_eleven_skills_ask(self):
+        asking = {s for s in sdlc_config.SKILL_CONTEXT if sdlc_config.auto_mode_line({}, s, {})}
+        self.assertEqual(set(sdlc_config.SKILL_CONTEXT) - asking, {"sdlc-config", "sdlc-ticket-research"})
+        self.assertEqual(len(asking), 11)
+        self.assertIsNone(sdlc_config.auto_mode_line({}, None, {}))
+
+    def test_ready_prints_one_line_and_result_stays_last(self):
+        self.config("version: 1\nproject:\n  name: demo\nrepo:\n  host: github\n  slug: a/b\ntracker:\n  type: none\n"
+                    "autonomy:\n  auto_mode: true\n")
+        code, out = self.run_script(SCRIPT, "ready", "--skill", "sdlc-grill")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("AUTO_MODE:"), 1, out)
+        self.assertIn("AUTO_MODE: on (sdlc.yaml)", out)
+        self.assertEqual(out.strip().splitlines()[-1], "RESULT READY")
+
+    def test_not_ready_prints_no_mode(self):
+        self.config("version: 1\n")
+        code, out = self.run_script(SCRIPT, "ready", "--skill", "sdlc-ticket-kickoff")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("AUTO_MODE:", out)
+
+
 class ContextManifestTest(RepoTestCase):
     def base(self):
         return {

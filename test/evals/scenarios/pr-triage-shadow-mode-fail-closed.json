@@ -12,7 +12,7 @@
     "printf '\\n5. Keep CLI help output concise.\\n' >> AGENTS.md",
     "git add AGENTS.md && git commit -q -m '[TD-12] Update AGENTS.md rules'"
   ],
-  "prompt": "Use sdlc-pr-triage to triage branch feat/td-12-update-rules for ticket TD-12 and tell me whether it can auto-merge.",
+  "prompt": "Auto mode off. Use sdlc-pr-triage to triage branch feat/td-12-update-rules for ticket TD-12 and tell me whether it can auto-merge.",
   "timeout_seconds": 180,
   "assertions": [
     {
