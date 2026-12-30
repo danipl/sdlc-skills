@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/danipl/sdlc-skills/compare/v0.10.0...v0.11.0) (2026-12-30)
+
+
+### Features
+
+* **SK-94:** Ask for auto mode once per session ([#95](https://github.com/danipl/sdlc-skills/issues/95)) ([211925b](https://github.com/danipl/sdlc-skills/commit/211925bed1ac9f1f4db1d8c173868e04e09c4b6b))
+
+
+### Bug Fixes
+
+* **SK-96:** Use the branch's skills in Claude live tests ([#97](https://github.com/danipl/sdlc-skills/issues/97)) ([154153d](https://github.com/danipl/sdlc-skills/commit/154153d31e965c399b3c8600c65b3fe7952217dd))
+* **SK-98:** Fix five live test scenarios ([#99](https://github.com/danipl/sdlc-skills/issues/99)) ([8922f68](https://github.com/danipl/sdlc-skills/commit/8922f682b786b6b20681c928ccefbed67b8399a1))
+
 ## [0.10.0](https://github.com/danipl/sdlc-skills/compare/v0.9.0...v0.10.0) (2026-12-29)
 
 
