@@ -36,8 +36,21 @@ REQUIRED_PROVIDER_ENV = (
     "AI_PROVIDER_MODEL",
 )
 
+# Tools a scenario may use without a prompt. The agent works in a temporary git repository.
+CLAUDE_ALLOWED_TOOLS = (
+    "Read", "Write", "Edit",
+    "Bash(python3 -I:*)", "Bash(git:*)", "Bash(openspec:*)",
+    "Bash(node:*)", "Bash(npm test:*)", "Bash(ls:*)", "Bash(cat:*)",
+)
+
 PRESET_COMMANDS: dict[str, list[str]] = {
-    "claude": ["claude", "-p", "{prompt}"],
+    # A skill in ~/.claude/skills wins over the branch's copy in the workspace, so user settings are not
+    # loaded. That also drops the user's permissions, so the preset names its own allowed tools.
+    "claude": [
+        "claude", "-p", "{prompt}",
+        "--setting-sources", "project,local",
+        "--allowedTools", ",".join(CLAUDE_ALLOWED_TOOLS),
+    ],
     "codex": ["codex", "exec", "{prompt}"],
     "provider": [sys.executable, "-I", PROVIDER_AGENT_PATH, "--prompt-file", "{prompt_file}"],
 }

@@ -1,4 +1,5 @@
 """Unit tests for the opt-in eval harness under test/evals/."""
+import io
 import json
 import os
 import shlex
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import helpers
 
@@ -123,7 +125,12 @@ class EvalHarnessTest(unittest.TestCase):
 
     def test_resolve_command_presets_and_custom(self):
         claude = run_evals.resolve_command("claude", None, "hello", "/tmp/w", "/tmp/p")
-        self.assertEqual(claude, ["claude", "-p", "hello"])
+        self.assertEqual(claude[:3], ["claude", "-p", "hello"])
+        # user settings would load ~/.claude/skills instead of the branch's skills
+        self.assertEqual(claude[claude.index("--setting-sources") + 1], "project,local")
+        allowed = claude[claude.index("--allowedTools") + 1].split(",")
+        self.assertIn("Bash(python3 -I:*)", allowed)
+        self.assertNotIn("Bash", allowed)
         codex = run_evals.resolve_command("codex", None, "hello", "/tmp/w", "/tmp/p")
         self.assertEqual(codex, ["codex", "exec", "hello"])
         custom = run_evals.resolve_command(
@@ -558,6 +565,40 @@ class EvalHarnessTest(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 2)
         self.assertIn("AI_PROVIDER_API_KEY", proc.stderr)
+
+    def test_provider_agent_commands_do_not_see_checkout_or_key(self):
+        hidden = {
+            "GITHUB_WORKSPACE": "/ci/real-checkout",
+            "RUNNER_WORKSPACE": "/ci/real-checkout",
+            "OLDPWD": "/ci/real-checkout",
+            "PWD": "/ci/real-checkout",
+            "AI_PROVIDER_API_KEY": "sk-hidden-key",
+        }
+        with mock.patch.dict(os.environ, {**hidden, "EVAL_KEEP": "kept"}):
+            out = provider_agent.execute_tool("run_command", {"command": "env"}, self.fixture)
+        self.assertNotIn("/ci/real-checkout", out)
+        self.assertNotIn("sk-hidden-key", out)
+        self.assertIn("EVAL_KEEP=kept", out)
+        self.assertIn("PATH=", out)
+
+    def test_provider_agent_records_each_step_before_it_runs(self):
+        call = {"id": "c1", "function": {"name": "run_command", "arguments": '{"command": "echo sk-step-key"}'}}
+        replies = [{"tool_calls": [call]}, {"content": "done"}]
+        seen_before_run = []
+
+        def fake_tool(name, arguments, cwd):
+            seen_before_run.append(err.getvalue())
+            return "ok"
+
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as err, \
+                mock.patch.object(provider_agent, "execute_tool", fake_tool):
+            out = provider_agent.run_agent_loop(
+                "p", self.fixture, "sk-step-key", "http://unused", "m",
+                transport=lambda payload: {"choices": [{"message": replies.pop(0)}]},
+            )
+        self.assertEqual(out, "done")
+        self.assertIn("turn 1: run_command(echo [REDACTED])", seen_before_run[0])
+        self.assertNotIn("sk-step-key", err.getvalue())
 
     def test_provider_agent_tools_loop_and_secret_redaction(self):
         # Tool execution: write_file, read_file, run_command, and path escape guard

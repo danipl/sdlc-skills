@@ -213,7 +213,9 @@ Applies to review findings, bug reports, audit problems, manual-test results, an
    with `scripts/design_check.py` (see [`design-review.md`](design-review.md) section 5 and 8),
    including the optional blast radius analysis.
 3. **Final chat reports** (the last report of a skill run): write them to `$SCRATCH/<skill>-report.md`,
-   lint with `--kind report`, fix, then send.
+   lint with `--kind report`, fix, then send. The reply is the file and nothing else: its first
+   character is the `#` of the title. Never add a line about the lint result, the working tree, or
+   what you did before it; such a fact belongs inside the report.
 4. **Step messages and short replies:** run the checklist below in your head before sending.
 
 Checklist:

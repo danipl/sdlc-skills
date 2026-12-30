@@ -2,6 +2,8 @@
 
 ## 1. Phase 3.1–3.2: Write OpenSpec changes & plan waves
 
+**Before the first branch:** in `pr` mode with `autonomy.gates.land: ask`, the user must have answered **ready for review or draft**. If not, go back to Phase 2, ask, and end the turn, also in auto mode.
+
 1. **Plan branch topology** from `{{repo.integration}}` and `{{repo.epic_delivery}}` (default `single_pr` when omitted):
    - **`pr` + `single_pr`:** create one epic branch from fresh `<BASE>` (`{{repo.branch_pattern}}` with `<EPIC-ID>`). Commit every open subtask's OpenSpec change on this epic branch in wave order.
    - **`pr` + `stacked_prs`:** build the dependency graph across open subtasks. Whenever a subtask depends on 2 or more earlier subtasks, linearize that connected component into one chain (`<BASE> <- A <- B <- C`). Independent chains branch from `<BASE>` in parallel. Create each subtask branch from its parent branch (or `<BASE>` for chain roots) and commit its OpenSpec change.
