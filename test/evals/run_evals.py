@@ -129,6 +129,12 @@ def load_scenarios(
     return scenarios
 
 
+def agent_env(env: dict[str, str] | None = None) -> dict[str, str]:
+    """Return the agent's environment without CI: a scenario plays a user session, and CI runs never ask."""
+    source = os.environ if env is None else env
+    return {key: value for key, value in source.items() if key != "CI"}
+
+
 def validate_provider_env(env: dict[str, str] | None = None) -> None:
     """Raise ValueError listing any missing AI_PROVIDER_* variables."""
     source = os.environ if env is None else env
@@ -595,6 +601,7 @@ def run_scenario(
         proc = subprocess.run(
             command,
             cwd=workspace,
+            env=agent_env(),
             capture_output=True,
             text=True,
             timeout=timeout,

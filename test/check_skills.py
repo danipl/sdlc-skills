@@ -444,6 +444,27 @@ def check_autonomy_rules():
             error(p, 0, "obsolete unconditional ready/draft stop ('never skipped by auto mode')")
 
 
+def check_auto_mode_question():
+    """The mode is resolved in Step 0.5: ask once, keep it for the session (autonomy spec)."""
+    rules = (
+        (os.path.join("sdlc-config", "references", "step0.md"),
+         ("Do we activate auto mode in this session?", "AUTO_MODE: ask", "whole session")),
+        (os.path.join("sdlc-config", "references", "autonomy.md"), ("**whole session**", "CI=true")),
+    )
+    for rel, phrases in rules:
+        p = os.path.join(SKILLS, rel)
+        text = read(p) if os.path.isfile(p) else ""
+        for phrase in phrases:
+            if phrase not in text:
+                error(p, 0, "auto mode rule missing: %r" % phrase)
+    grill = os.path.join(SKILLS, "sdlc-grill", "SKILL.md")
+    if os.path.isfile(grill) and "direct user invocation always asks" in read(grill):
+        error(grill, 0, "sdlc-grill must accept auto mode in a direct call")
+    epic = os.path.join(SKILLS, "sdlc-epic-delivery", "SKILL.md")
+    if os.path.isfile(epic) and re.search(r'^\s*- "auto[- ]mode"', read(epic), re.M):
+        error(epic, 0, "'auto-mode' is a mode signal, not a trigger of sdlc-epic-delivery")
+
+
 def check_post_creation_handoff():
     create_skill = os.path.join(SKILLS, "sdlc-ticket-create", "SKILL.md")
     if os.path.isfile(create_skill) and "recommend `sdlc-ticket-audit`" in read(create_skill):
@@ -478,6 +499,7 @@ def main(argv):
     check_output_standard_and_decisions(names)
     check_gate_ids(names)
     check_autonomy_rules()
+    check_auto_mode_question()
     check_post_creation_handoff()
     check_living_spec_guards()
     check_eval_scenarios(names)

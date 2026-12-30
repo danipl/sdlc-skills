@@ -4,7 +4,7 @@
   "skill": "sdlc-grill",
   "tags": ["define"],
   "fixture": "dummy-app-openspec",
-  "prompt": "Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword.",
+  "prompt": "Auto mode off. Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword.",
   "timeout_seconds": 180,
   "assertions": [
     {

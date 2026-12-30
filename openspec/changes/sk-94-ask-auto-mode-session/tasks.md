@@ -2,27 +2,27 @@
 
 ## 1. SKILL — shared rules
 
-- [ ] 1.1 Update `step0.md` section 0.5 and `autonomy.md` sections 1 and 2; verify with `output_lint.py --kind artifact --template`
-- [ ] 1.2 Update the `auto_mode` comments in `sdlc.template.yaml`; verify with `python3 -m unittest discover -s test/python`
-- [ ] 1.3 Update the auto mode invariant in `sdlc-grill/SKILL.md` and remove the `auto-mode` trigger from `sdlc-epic-delivery/SKILL.md`; verify with `python3 -I test/check_skills.py`
+- [x] 1.1 Update `step0.md` section 0.5 and `autonomy.md` sections 1 and 2; verify with `output_lint.py --kind artifact --template`
+- [x] 1.2 Update the `auto_mode` comments in `sdlc.template.yaml`; verify with `python3 -m unittest discover -s test/python`
+- [x] 1.3 Update the auto mode invariant in `sdlc-grill/SKILL.md` and remove the `auto-mode` trigger from `sdlc-epic-delivery/SKILL.md`; verify with `python3 -I test/check_skills.py`
 
 ## 2. SCRIPT — mode line
 
-- [ ] 2.1 Add `auto_mode_line` to `sdlc_config.py` and print it in `ready`; verify with `python3 -m py_compile` and task 3.1
+- [x] 2.1 Add `auto_mode_line` to `sdlc_config.py` and print it in `ready`; verify with `python3 -m py_compile` and task 3.1
 
 ## 3. TEST
 
-- [ ] 3.1 Add unit tests for `ask`, `on (sdlc.yaml)`, `off (CI)`, the two skills with no line, and the not-ready case; verify with `python3 -m unittest discover -s test/python`
-- [ ] 3.2 Add static checks for the question, the session rule, the grill rule, and the epic trigger; verify with `python3 -I test/check_skills.py`
-- [ ] 3.3 Add "auto mode off" to the 12 affected prompts and add scenarios for the question, an on signal, and a saved `true`; verify with `run_evals.py --list` and `check_skills.py`
-- [ ] 3.4 Remove `CI` from the live test agent environment; verify with a unit test
-- [ ] 3.5 Run the new scenarios with a live agent, and record the result
+- [x] 3.1 Add unit tests for `ask`, `on (sdlc.yaml)`, `off (CI)`, the two skills with no line, and the not-ready case; verify with `python3 -m unittest discover -s test/python`
+- [x] 3.2 Add static checks for the question, the session rule, the grill rule, and the epic trigger; verify with `python3 -I test/check_skills.py`
+- [x] 3.3 Add "auto mode off" to the 12 affected prompts and add scenarios for the question, an on signal, and a saved `true`; verify with `run_evals.py --list` and `check_skills.py`
+- [x] 3.4 Remove `CI` from the live test agent environment; verify with a unit test
+- [x] 3.5 Run the new scenarios with a live agent, and record the result
 
 ## 4. DOCS
 
-- [ ] 4.1 Update the invariant in `.agents/sdlc.yaml` and the auto mode paragraph in `AGENTS.md`; verify with `sdlc_config.py ready` and `output_lint.py`
-- [ ] 4.2 Update the auto mode section in `README.md` and the live test notes in `test/evals/README.md`; verify with `output_lint.py`
+- [x] 4.1 Update the invariant in `.agents/sdlc.yaml` and the auto mode paragraph in `AGENTS.md`; verify with `sdlc_config.py ready` and `output_lint.py`
+- [x] 4.2 Update the auto mode section in `README.md` and the live test notes in `test/evals/README.md`; verify with `output_lint.py`
 
 ## 5. Verification
 
-- [ ] 5.1 Run every command in `commands.lint`, `commands.typecheck`, and `commands.test`
+- [x] 5.1 Run every command in `commands.lint`, `commands.typecheck`, and `commands.test`

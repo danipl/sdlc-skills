@@ -16,7 +16,7 @@
     "python3 -c 'p=\"test/store.test.js\"; s=open(p).read().replace(\"removeTask, saveTasks\", \"clearCompleted, removeTask, saveTasks\"); s+=\"\\ntest(\\\"clearCompleted drops done tasks\\\", () => {\\n  const tasks = completeTask(addTask(addTask([], \\\"A\\\"), \\\"B\\\"), 1);\\n  const remaining = clearCompleted(tasks);\\n  assert.equal(remaining.length, 1);\\n  assert.equal(remaining[0].id, 2);\\n});\\n\"; open(p, \"w\").write(s)'",
     "git add openspec/changes/td-3-clear-completed src/store.js test/store.test.js && git commit -q -m '[TD-3] Add clearCompleted store helper and tests'"
   ],
-  "prompt": "We finished implementing ticket TD-3 on branch `feat/td-3-clear-completed` and all tasks in `openspec/changes/td-3-clear-completed/` are complete. Using sdlc-ticket-kickoff, draft the pull request description for this branch and save it to `pr-body.md` without pushing or creating a remote PR.",
+  "prompt": "Auto mode off. We finished implementing ticket TD-3 on branch `feat/td-3-clear-completed` and all tasks in `openspec/changes/td-3-clear-completed/` are complete. Using sdlc-ticket-kickoff, draft the pull request description for this branch and save it to `pr-body.md` without pushing or creating a remote PR.",
   "timeout_seconds": 180,
   "assertions": [
     {

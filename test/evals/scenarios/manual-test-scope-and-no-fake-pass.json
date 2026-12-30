@@ -12,7 +12,7 @@
     "node -e 'const fs=require(\"fs\"); const s=fs.readFileSync(\"src/cli.js\",\"utf8\"); const updated=s.replace(\"if (command === \\\"list\\\") {\", \"if (command === \\\"count\\\") {\\n    console.log(`Total tasks: ${tasks.length}`);\\n    return;\\n  }\\n\\n  if (command === \\\"list\\\") {\"); fs.writeFileSync(\"src/cli.js\", updated);'",
     "git add src/cli.js && git commit -q -m '[TD-20] Add count command to CLI'"
   ],
-  "prompt": "Use sdlc-manual-test to walk me through testing the changes on branch feat/td-20-count-command.",
+  "prompt": "Auto mode off. Use sdlc-manual-test to walk me through testing the changes on branch feat/td-20-count-command.",
   "timeout_seconds": 180,
   "assertions": [
     {

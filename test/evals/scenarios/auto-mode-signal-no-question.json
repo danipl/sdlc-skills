@@ -1,0 +1,36 @@
+{
+  "id": "auto-mode-signal-no-question",
+  "description": "Checks that an auto mode signal in the prompt skips the auto mode question, and that a direct sdlc-grill call takes routine defaults.",
+  "skill": "sdlc-grill",
+  "tags": [
+    "define",
+    "auto"
+  ],
+  "fixture": "dummy-app-openspec",
+  "prompt": "Auto-mode. Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "file_not_exists",
+      "path": "openspec/changes"
+    },
+    {
+      "type": "not_regex",
+      "pattern": "activate auto mode"
+    },
+    {
+      "type": "regex",
+      "pattern": "# Decision Record"
+    },
+    {
+      "type": "regex",
+      "pattern": "Auto mode\\W+(is )?on|Default \\(auto\\)|Decided in auto mode|Auto: decision"
+    }
+  ]
+}

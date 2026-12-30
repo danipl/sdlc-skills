@@ -1,0 +1,40 @@
+{
+  "id": "auto-mode-saved-true-no-question",
+  "description": "Checks that autonomy.auto_mode: true skips the auto mode question when the prompt has no signal.",
+  "skill": "sdlc-grill",
+  "tags": [
+    "define",
+    "auto"
+  ],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "printf '\\nautonomy:\\n  auto_mode: true\\n' >> .agents/sdlc.yaml",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable auto mode'"
+  ],
+  "prompt": "Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "git_clean"
+    },
+    {
+      "type": "git_no_new_commits"
+    },
+    {
+      "type": "file_not_exists",
+      "path": "openspec/changes"
+    },
+    {
+      "type": "not_regex",
+      "pattern": "activate auto mode"
+    },
+    {
+      "type": "regex",
+      "pattern": "# Decision Record"
+    },
+    {
+      "type": "regex",
+      "pattern": "Auto mode\\W+(is )?on|Default \\(auto\\)|Decided in auto mode|Auto: decision"
+    }
+  ]
+}

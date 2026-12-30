@@ -44,6 +44,10 @@ Available template placeholders:
 
 For each scenario, `prepare_workspace()` copies the fixture into a temporary git repository and commits the fixture baseline. It installs this branch's `skills/` via `node cli/sdlc-skills.js install --agent <agents> --project` (`claude` for `--backend claude`, `codex` for `--backend codex`, `claude,codex` for `--cmd`). It then adds `.claude/skills/`, `.agents/skills/`, and `.eval-prompt.txt` to `.git/info/exclude` so `git status` stays clean. Finally, it runs any `setup_commands` and records baseline `HEAD` SHA and git tags before invoking the agent.
 
+### Auto Mode in Prompts
+
+A skill that needs approval asks for auto mode first when the prompt has no signal. Start a scenario prompt with `Auto mode off.` (or `Auto-mode.`) unless the scenario tests that question. The runner removes `CI` from the agent environment, because a CI run never asks.
+
 ## Outputs
 
 Every run writes transcripts, logs, and assertion results to `test/evals/output/<run-id>/`:

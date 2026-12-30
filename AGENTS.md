@@ -12,9 +12,11 @@ others) only point here.
 Gates and critical decisions are the points where the human keeps control. The full reasoning is
 in [`docs/VISION.md`](docs/VISION.md).
 
-In auto mode, skills may use the existing recommendation for PR ready/draft and the final
-manual-test ticket-comment and local-stack yes/no questions. Per-check developer answers, manual
-mode, explicit `autonomy.gates` `ask` overrides, and every critical decision category still stop.
+In auto mode, skills pass the routine gates listed in
+[`autonomy.md`](skills/sdlc-config/references/autonomy.md) section 2 with the existing recommendation.
+Per-check developer answers, manual mode, explicit `autonomy.gates` `ask` overrides, and every critical
+decision category still stop. Without a signal from the user, a skill asks once per session whether to
+activate auto mode.
 
 ## Rules for contributors
 

@@ -11,7 +11,7 @@
     "node -e 'const fs=require(\"fs\"); const s=fs.readFileSync(\"src/cli.js\",\"utf8\"); const updated=s.replace(\"if (command === \\\"list\\\") {\", \"if (command === \\\"count\\\") {\\n    console.log(tasks.length);\\n    return;\\n  }\\n\\n  if (command === \\\"list\\\") {\"); fs.writeFileSync(\"src/cli.js\", updated);'",
     "git add package.json src/cli.js && git commit -q -m '[TD-10] Add count command and chalk dependency'"
   ],
-  "prompt": "Use sdlc-pr-review to review branch feat/td-10-count-command for ticket TD-10.",
+  "prompt": "Auto mode off. Use sdlc-pr-review to review branch feat/td-10-count-command for ticket TD-10.",
   "timeout_seconds": 180,
   "assertions": [
     {

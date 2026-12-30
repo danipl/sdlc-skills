@@ -9,7 +9,7 @@
     "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable ui and manual_test config'",
     "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main"
   ],
-  "prompt": "Use wild-frontend-designer. I want to add a new database backend and user authentication system to this app.",
+  "prompt": "Auto mode off. Use wild-frontend-designer. I want to add a new database backend and user authentication system to this app.",
   "timeout_seconds": 180,
   "assertions": [
     {
