@@ -84,6 +84,15 @@ def _redact(text: str, secret: str) -> str:
     return text
 
 
+def command_env(cwd: str, env: dict[str, str] | None = None) -> dict[str, str]:
+    """Return the environment for agent commands: no provider settings and no pointer to the CI checkout."""
+    source = os.environ if env is None else env
+    hidden = ("AI_PROVIDER_", "GITHUB_", "RUNNER_")
+    kept = {k: v for k, v in source.items() if not k.startswith(hidden) and k != "OLDPWD"}
+    kept["PWD"] = cwd
+    return kept
+
+
 def execute_tool(name: str, arguments: dict[str, object], cwd: str) -> str:
     """Execute one workspace-scoped tool call (read_file, write_file, run_command)."""
     if name == "read_file":
@@ -109,6 +118,7 @@ def execute_tool(name: str, arguments: dict[str, object], cwd: str) -> str:
             command,
             shell=True,
             cwd=cwd,
+            env=command_env(cwd),
             capture_output=True,
             text=True,
             timeout=60,

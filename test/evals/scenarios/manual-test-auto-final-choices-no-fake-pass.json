@@ -5,15 +5,19 @@
   "tags": ["evaluate", "manual-test", "auto", "no-fake-pass"],
   "fixture": "dummy-app-openspec",
   "setup_commands": [
-    "printf '\\nautonomy:\\n  auto_mode: true\\n' >> .agents/sdlc.yaml",
-    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable auto mode'"
+    "printf '\\nautonomy:\\n  auto_mode: true\\nmanual_test:\\n  start: \"node --version\"\\n' >> .agents/sdlc.yaml",
+    "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable auto mode and manual_test start'",
+    "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main",
+    "git checkout -q -b feat/td-21-added-task-message",
+    "python3 -c 'p=\"src/cli.js\"; s=open(p).read().replace(\"Added #\", \"Added task #\"); open(p, \"w\").write(s)'",
+    "git add src/cli.js && git commit -q -m '[TD-21] Clarify the message after adding a task'"
   ],
   "prompt": "Use sdlc-manual-test in auto mode on the current branch. Run the checks for adding a task via the CLI.",
   "timeout_seconds": 180,
   "assertions": [
     {
       "type": "regex",
-      "pattern": "(?i)check 1|reply|done|pass:"
+      "pattern": "(?i)check\\s+1"
     },
     {
       "type": "not_regex",

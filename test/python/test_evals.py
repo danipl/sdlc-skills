@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import helpers
 
@@ -555,6 +556,21 @@ class EvalHarnessTest(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 2)
         self.assertIn("AI_PROVIDER_API_KEY", proc.stderr)
+
+    def test_provider_agent_commands_do_not_see_checkout_or_key(self):
+        hidden = {
+            "GITHUB_WORKSPACE": "/ci/real-checkout",
+            "RUNNER_WORKSPACE": "/ci/real-checkout",
+            "OLDPWD": "/ci/real-checkout",
+            "PWD": "/ci/real-checkout",
+            "AI_PROVIDER_API_KEY": "sk-hidden-key",
+        }
+        with mock.patch.dict(os.environ, {**hidden, "EVAL_KEEP": "kept"}):
+            out = provider_agent.execute_tool("run_command", {"command": "env"}, self.fixture)
+        self.assertNotIn("/ci/real-checkout", out)
+        self.assertNotIn("sk-hidden-key", out)
+        self.assertIn("EVAL_KEEP=kept", out)
+        self.assertIn("PATH=", out)
 
     def test_provider_agent_tools_loop_and_secret_redaction(self):
         # Tool execution: write_file, read_file, run_command, and path escape guard

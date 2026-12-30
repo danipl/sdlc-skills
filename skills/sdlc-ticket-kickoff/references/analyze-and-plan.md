@@ -11,7 +11,7 @@ Read before starting Phase 1. Keep all edits inside `openspec/changes/<change>/`
 ## Phase 2: Branch from fresh default branch
 
 1. Run `git fetch {{repo.remote}} {{repo.default_branch}}` and `git status --porcelain` (warn if dirty).
-2. Name branch via `{{repo.branch_pattern}}` (`{type}` from `{{repo.branch_types}}`, lowercase slug).
+2. Name branch via `{{repo.branch_pattern}}` (`{type}` from `{{repo.branch_types}}`, lowercase slug). `{id}` is the **lowercase** ticket id (`cd-12`, never `CD-12`); only `{ID}` keeps the capitals.
 3. If matching branch exists, `git checkout <branch>`; else `git checkout -b <branch> <BASE>`.
 4. Print compact `### Phase 2 — Branch Status` table (`Active branch`, `Base`, `Action`, `Working tree`, `Warning`).
 
