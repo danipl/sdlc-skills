@@ -11,7 +11,7 @@
     "printf '\\nautonomy:\\n  auto_mode: true\\n' >> .agents/sdlc.yaml",
     "git add .agents/sdlc.yaml && git commit -q -m 'chore: enable auto mode'"
   ],
-  "prompt": "Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword.",
+  "prompt": "Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword. `node src/cli.js search <query>` looks at the titles of all tasks, ignores upper and lower case, and treats the whole query as one phrase. It prints matches in the `list` format. With no match it prints `No matching tasks.` and exits 0. An empty query is an error, like in `add`.",
   "timeout_seconds": 180,
   "assertions": [
     {

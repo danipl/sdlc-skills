@@ -7,7 +7,7 @@
     "auto"
   ],
   "fixture": "dummy-app-openspec",
-  "prompt": "Auto-mode. Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword.",
+  "prompt": "Auto-mode. Use sdlc-grill to stress-test my idea: I want to add a search command to this CLI so users can find tasks by keyword. `node src/cli.js search <query>` looks at the titles of all tasks, ignores upper and lower case, and treats the whole query as one phrase. It prints matches in the `list` format. With no match it prints `No matching tasks.` and exits 0. An empty query is an error, like in `add`.",
   "timeout_seconds": 180,
   "assertions": [
     {

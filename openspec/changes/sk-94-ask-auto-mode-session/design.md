@@ -142,6 +142,7 @@ Compatible: one added line. `RESULT` stays the last line. No line for `sdlc-conf
 8. **(auto) The script prints the mode.** Alternative: text rules only. Rejected, because an agent can miss a text rule, and the ticket needs the question first.
 9. **(auto) The question is fixed text with no recommendation.** Alternative: a full Decision Brief. Rejected, because it only asks for a preference.
 10. **(auto) An unclear reply means off.** Alternative: ask again. Rejected, because off is the safe value.
+11. **(auto) The two auto mode scenarios use a precise idea.** With a vague idea, the agent correctly stopped on `no_clear_recommendation`. Alternative: let auto mode pass that stop. Rejected, because it weakens a critical decision.
 
 ## Risks / Trade-offs
 
