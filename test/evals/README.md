@@ -44,6 +44,10 @@ Available template placeholders:
 
 For each scenario, `prepare_workspace()` copies the fixture into a temporary git repository and commits the fixture baseline. It installs this branch's `skills/` via `node cli/sdlc-skills.js install --agent <agents> --project` (`claude` for `--backend claude`, `codex` for `--backend codex`, `claude,codex` for `--cmd`). It then adds `.claude/skills/`, `.agents/skills/`, and `.eval-prompt.txt` to `.git/info/exclude` so `git status` stays clean. Finally, it runs any `setup_commands` and records baseline `HEAD` SHA and git tags before invoking the agent.
 
+### Claude Backend
+
+`--backend claude` runs `claude -p` with `--setting-sources project,local`. Claude Code gives a skill in `~/.claude/skills` priority over the copy in the workspace, so with your user settings the run would test your installed skills and not this branch. Your own permission settings are not loaded either, so the preset allows only the tools in `CLAUDE_ALLOWED_TOOLS` (`run_evals.py`). When a new scenario needs another command, add it there. A custom `--cmd` does not get these flags: add them yourself.
+
 ## Outputs
 
 Every run writes transcripts, logs, and assertion results to `test/evals/output/<run-id>/`:
