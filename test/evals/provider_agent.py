@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from typing import Any, Callable
 import urllib.error
 import urllib.request
@@ -228,6 +229,7 @@ def run_agent_loop(
 
     send = transport or (lambda payload: _http_post_json(base_url, api_key, payload))
     trace: list[str] = []
+    start = time.monotonic()
 
     for turn in range(1, max_turns + 1):
         payload: dict[str, Any] = {
@@ -245,6 +247,8 @@ def run_agent_loop(
             return _redact(str(message.get("content") or ""), api_key)
 
         trace.append(f"turn {turn}: {_redact(_format_tool_trace(tool_calls), api_key)}")
+        # Written before the tools run, so a scenario that times out still shows its last step.
+        print(f"[{time.monotonic() - start:.0f}s] {trace[-1]}", file=sys.stderr, flush=True)
         messages.append(message)
         for call in tool_calls:
             func = call.get("function") or {}

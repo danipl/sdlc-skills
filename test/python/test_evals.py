@@ -1,4 +1,5 @@
 """Unit tests for the opt-in eval harness under test/evals/."""
+import io
 import json
 import os
 import shlex
@@ -571,6 +572,25 @@ class EvalHarnessTest(unittest.TestCase):
         self.assertNotIn("sk-hidden-key", out)
         self.assertIn("EVAL_KEEP=kept", out)
         self.assertIn("PATH=", out)
+
+    def test_provider_agent_records_each_step_before_it_runs(self):
+        call = {"id": "c1", "function": {"name": "run_command", "arguments": '{"command": "echo sk-step-key"}'}}
+        replies = [{"tool_calls": [call]}, {"content": "done"}]
+        seen_before_run = []
+
+        def fake_tool(name, arguments, cwd):
+            seen_before_run.append(err.getvalue())
+            return "ok"
+
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as err, \
+                mock.patch.object(provider_agent, "execute_tool", fake_tool):
+            out = provider_agent.run_agent_loop(
+                "p", self.fixture, "sk-step-key", "http://unused", "m",
+                transport=lambda payload: {"choices": [{"message": replies.pop(0)}]},
+            )
+        self.assertEqual(out, "done")
+        self.assertIn("turn 1: run_command(echo [REDACTED])", seen_before_run[0])
+        self.assertNotIn("sk-step-key", err.getvalue())
 
     def test_provider_agent_tools_loop_and_secret_redaction(self):
         # Tool execution: write_file, read_file, run_command, and path escape guard
