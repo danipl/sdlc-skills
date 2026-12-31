@@ -25,6 +25,7 @@ Filter scenarios by id, skill, or tag:
 ```bash
 python3 -I test/evals/run_evals.py --scenario config-gate-missing
 python3 -I test/evals/run_evals.py --skill sdlc-ticket-kickoff
+python3 -I test/evals/run_evals.py --skill "sdlc-ticket-kickoff, sdlc-pr-review"
 python3 -I test/evals/run_evals.py --tag smoke
 ```
 
@@ -131,7 +132,7 @@ python3 -I test/evals/run_evals.py --backend provider --tag smoke
 1. Create a GitHub Actions environment named `evals` in repository settings.
 2. Add `AI_PROVIDER_API_KEY` as an environment secret, and `AI_PROVIDER_URL` and `AI_PROVIDER_MODEL` as environment variables (or secrets).
 3. **From the Actions tab:** open **Actions -> evals -> Run workflow** and choose optional `skill`, `tag` (default `smoke`, or `all`), `model`, and `timeout` inputs.
-4. **From any pull request (repo owner and repository admins only):** comment `/evals` (runs `smoke`), `/evals define`, `/evals execute`, `/evals evaluate`, `/evals all`, or `/evals skill:<name>`. A secret-free `authorize` job checks `permission == "admin"` before `live-evals` loads `environment: evals` secrets, then posts the pass/fail table back to the PR.
+4. **From any pull request (repo owner and repository admins only):** comment `/evals` (runs `smoke`), `/evals define`, `/evals execute`, `/evals evaluate`, `/evals all`, `/evals skill:<name>`, or `/evals skill:<name1>, <name2>, <name3>`. A secret-free `authorize` job checks `permission == "admin"` before `live-evals` loads `environment: evals` secrets, then posts the pass/fail table (with the `/evals skill:<name>` re-run command for each scenario) back to the PR.
 5. Download the `eval-outputs-<run-id>` artifact to inspect `summary.json`, `stdout.txt`, `stderr.txt`, and `result.json` (uploaded even on failure).
 
 ## Tests

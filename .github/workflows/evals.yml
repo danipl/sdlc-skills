@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       skill:
-        description: "Optional skill name filter (for example sdlc-ticket-kickoff)"
+        description: "Optional skill name filter, comma-separated (for example sdlc-ticket-kickoff, sdlc-pr-review)"
         required: false
         default: ""
         type: string
@@ -99,24 +99,35 @@ jobs:
             exit 0
           fi
 
-          # Parse first line: /evals [smoke|define|execute|evaluate|all|skill:<name>]
+          # Parse first line: /evals [smoke|define|execute|evaluate|all|skill:<name>[, <name>...]]
           first_line=$(printf '%s\n' "$COMMENT_BODY" | head -n 1 | tr -d '\r')
-          arg=$(printf '%s' "$first_line" | awk '{print $2}')
+          if ! printf '%s' "$first_line" | grep -Eq '^/evals([[:space:]]|$)'; then
+            echo "::error::Invalid /evals command."
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          rest=$(printf '%s' "$first_line" | sed -E 's|^/evals[[:space:]]*||; s|[[:space:]]+$||')
           skill=""
           tag="smoke"
-          if [ -n "$arg" ]; then
-            case "$arg" in
+          if [ -n "$rest" ]; then
+            case "$rest" in
               skill:*)
-                skill="${arg#skill:}"
+                raw_skills="${rest#skill:}"
                 tag=""
-                if ! printf '%s' "$skill" | grep -Eq '^[a-z0-9-]+$'; then
+                if printf '%s' "$raw_skills" | grep -Eq '(^|,)[[:space:]]*(,|$)'; then
+                  echo "::error::Invalid skill name in /evals comment."
+                  echo "allowed=false" >> "$GITHUB_OUTPUT"
+                  exit 1
+                fi
+                skill=$(printf '%s' "$raw_skills" | sed -E 's/[[:space:]]*,[[:space:]]*/,/g; s/^[[:space:]]+//; s/[[:space:]]+$//')
+                if ! printf '%s' "$skill" | grep -Eq '^[a-z0-9-]+(,[a-z0-9-]+)*$'; then
                   echo "::error::Invalid skill name in /evals comment."
                   echo "allowed=false" >> "$GITHUB_OUTPUT"
                   exit 1
                 fi
                 ;;
               *)
-                tag="$arg"
+                tag="$rest"
                 if ! printf '%s' "$tag" | grep -Eq '^[a-z0-9-]+$'; then
                   echo "::error::Invalid tag in /evals comment."
                   echo "allowed=false" >> "$GITHUB_OUTPUT"
@@ -199,26 +210,18 @@ jobs:
           PR_NUMBER: ${{ needs.authorize.outputs.pr_number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 - <<'PY' > /tmp/eval-pr-comment.md
-          import glob, json, os
+          python3 -I - <<'PY' > /tmp/eval-pr-comment.md
+          import glob, json, os, sys
+
+          sys.path.insert(0, os.path.abspath("test/evals"))
+          import run_evals
 
           run_url = os.environ["RUN_URL"]
           summaries = sorted(glob.glob("test/evals/output/*/summary.json"))
-          if not summaries:
-              print("## Live Evals Summary\n")
-              print(f"No `summary.json` was generated. Check the [workflow run]({run_url}).")
-          else:
+          data = None
+          if summaries:
               with open(summaries[-1], "r", encoding="utf-8") as fh:
                   data = json.load(fh)
-              passed = data.get("passed", 0)
-              total = data.get("total", 0)
-              failed = data.get("failed", 0)
-              status = "PASS" if failed == 0 and total > 0 else "FAIL"
-              print(f"## Live Evals Summary — {status} ({passed}/{total} passed)\n")
-              print("| Scenario | Status | Duration |")
-              print("| :--- | :--- | :--- |")
-              for row in data.get("results", []):
-                  print(f"| `{row['scenario_id']}` | {row['status']} | {row['duration_seconds']}s |")
-              print(f"\nFull transcripts and `result.json` artifacts: [workflow run]({run_url}).")
+          sys.stdout.write(run_evals.format_pr_comment(data, run_url))
           PY
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/eval-pr-comment.md

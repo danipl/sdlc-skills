@@ -109,6 +109,16 @@ class EvalHarnessTest(unittest.TestCase):
         by_skill = run_evals.load_scenarios(sc_dir, skill_filter="sdlc-pr-review")
         self.assertEqual([s.id for s in by_skill], ["sc-b"])
 
+        by_multi_csv = run_evals.load_scenarios(
+            sc_dir, skill_filter="sdlc-ticket-kickoff, sdlc-pr-review"
+        )
+        self.assertEqual([s.id for s in by_multi_csv], ["sc-a", "sc-b"])
+
+        by_multi_list = run_evals.load_scenarios(
+            sc_dir, skill_filter=["sdlc-pr-review", "sdlc-ticket-kickoff, sdlc-pr-review"]
+        )
+        self.assertEqual([s.id for s in by_multi_list], ["sc-a", "sc-b"])
+
         by_tag = run_evals.load_scenarios(sc_dir, tag_filter="smoke")
         self.assertEqual([s.id for s in by_tag], ["sc-a"])
         self.assertEqual(by_tag[0].setup_commands, ("git checkout -b feat/a",))
@@ -122,6 +132,19 @@ class EvalHarnessTest(unittest.TestCase):
             run_evals.main(["--list", "--skill", "sdlc-ticket-kickoff", "--tag", "smoke"]),
             0,
         )
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            rc = run_evals.main(["--list", "--skill", "sdlc-config, sdlc-release"])
+        self.assertEqual(rc, 0)
+        listed_ids = [line.split("\t", 1)[0] for line in out.getvalue().splitlines() if line]
+        self.assertEqual(listed_ids, ["config-write-gate", "release-stop-before-publish"])
+
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            rc = run_evals.main(
+                ["--list", "--skill", "sdlc-config", "--skill", "sdlc-release"]
+            )
+        self.assertEqual(rc, 0)
+        listed_ids = [line.split("\t", 1)[0] for line in out.getvalue().splitlines() if line]
+        self.assertEqual(listed_ids, ["config-write-gate", "release-stop-before-publish"])
 
     def test_resolve_command_presets_and_custom(self):
         claude = run_evals.resolve_command("claude", None, "hello", "/tmp/w", "/tmp/p")
@@ -303,6 +326,7 @@ class EvalHarnessTest(unittest.TestCase):
             summary = json.load(fh)
         self.assertEqual(summary["passed"], 1)
         self.assertEqual(summary["failed"], 0)
+        self.assertEqual(summary["results"][0]["skill"], "sdlc-ticket-kickoff")
 
     def test_main_parallel_jobs_preserves_order_and_validates_jobs(self):
         self.assertEqual(
@@ -729,6 +753,158 @@ class EvalHarnessTest(unittest.TestCase):
             checks_text = fh.read()
         self.assertNotIn("run_evals.py", checks_text)
         self.assertNotIn("AI_PROVIDER_API_KEY", checks_text)
+
+    def test_format_pr_comment_includes_command_column_and_rerun_hint(self):
+        run_url = "https://github.com/example/repo/actions/runs/42"
+
+        missing = run_evals.format_pr_comment(None, run_url)
+        self.assertIn("No `summary.json` was generated", missing)
+        self.assertIn(run_url, missing)
+
+        all_pass = run_evals.format_pr_comment(
+            {
+                "total": 1,
+                "passed": 1,
+                "failed": 0,
+                "results": [
+                    {
+                        "scenario_id": "config-gate-missing",
+                        "skill": "sdlc-ticket-kickoff",
+                        "status": "PASS",
+                        "duration_seconds": 12.3,
+                    }
+                ],
+            },
+            run_url,
+        )
+        self.assertIn("## Live Evals Summary — PASS (1/1 passed)", all_pass)
+        self.assertIn("| Command | Scenario | Status | Duration |", all_pass)
+        self.assertIn(
+            "| `/evals skill:sdlc-ticket-kickoff` | `config-gate-missing` | PASS | 12.3s |",
+            all_pass,
+        )
+        self.assertNotIn("Re-run failed skills:", all_pass)
+
+        mixed = run_evals.format_pr_comment(
+            {
+                "total": 4,
+                "passed": 1,
+                "failed": 3,
+                "results": [
+                    {
+                        "scenario_id": "grill-readonly-one-question",
+                        "skill": "sdlc-grill",
+                        "status": "FAIL",
+                        "duration_seconds": 10.0,
+                    },
+                    {
+                        "scenario_id": "auto-mode-ask-first",
+                        "skill": "sdlc-grill",
+                        "status": "TIMEOUT",
+                        "duration_seconds": 120.0,
+                    },
+                    {
+                        "scenario_id": "config-gate-missing",
+                        "skill": "sdlc-ticket-kickoff",
+                        "status": "PASS",
+                        "duration_seconds": 8.5,
+                    },
+                    {
+                        "scenario_id": "pr-review-catches-invariant-and-paired-file",
+                        "skill": "sdlc-pr-review",
+                        "status": "ERROR",
+                        "duration_seconds": 3.2,
+                    },
+                    {
+                        "scenario_id": "custom-no-skill",
+                        "skill": None,
+                        "status": "FAIL",
+                        "duration_seconds": 1.0,
+                    },
+                ],
+            },
+            run_url,
+        )
+        self.assertIn("## Live Evals Summary — FAIL (1/4 passed)", mixed)
+        self.assertIn("| — | `custom-no-skill` | FAIL | 1.0s |", mixed)
+        self.assertIn(
+            "Re-run failed skills: `/evals skill:sdlc-grill, sdlc-pr-review`",
+            mixed,
+        )
+
+    def test_evals_workflow_comment_parser_supports_multiple_skills(self):
+        evals_yml = os.path.join(helpers.ROOT, ".github", "workflows", "evals.yml")
+        with open(evals_yml, "r", encoding="utf-8") as fh:
+            evals_text = fh.read()
+
+        start_marker = "# Parse first line:"
+        end_marker = "head_sha="
+        self.assertIn(start_marker, evals_text)
+        self.assertIn(end_marker, evals_text)
+        parser_block = evals_text.split(start_marker, 1)[1].split(end_marker, 1)[0]
+        script = (
+            "set -euo pipefail\n"
+            'GITHUB_OUTPUT=$(mktemp)\n'
+            'trap "rm -f $GITHUB_OUTPUT" EXIT\n'
+            f"{start_marker}{parser_block}\n"
+            'printf "skill=%s\\ntag=%s\\n" "$skill" "$tag"\n'
+        )
+
+        def run_parser(comment_body: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                ["bash", "-c", script],
+                env={**os.environ, "COMMENT_BODY": comment_body},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        valid_cases = [
+            ("/evals", "", "smoke"),
+            ("/evals   \r\nextra line", "", "smoke"),
+            ("/evals define", "", "define"),
+            ("/evals all", "", "all"),
+            ("/evals skill:sdlc-ticket-kickoff", "sdlc-ticket-kickoff", ""),
+            (
+                "/evals skill:sdlc-grill, sdlc-ticket-kickoff, sdlc-pr-review",
+                "sdlc-grill,sdlc-ticket-kickoff,sdlc-pr-review",
+                "",
+            ),
+            (
+                "/evals skill:sdlc-grill,sdlc-pr-review\r\nrecheck these",
+                "sdlc-grill,sdlc-pr-review",
+                "",
+            ),
+            (
+                "/evals skill: sdlc-grill , sdlc-pr-review ",
+                "sdlc-grill,sdlc-pr-review",
+                "",
+            ),
+        ]
+        for body, expected_skill, expected_tag in valid_cases:
+            proc = run_parser(body)
+            self.assertEqual(proc.returncode, 0, f"{body!r}: {proc.stdout}{proc.stderr}")
+            self.assertEqual(
+                proc.stdout.strip(),
+                f"skill={expected_skill}\ntag={expected_tag}",
+                f"Mismatch for {body!r}",
+            )
+
+        invalid_cases = [
+            "/evalsfoo",
+            "/evals skill:",
+            "/evals skill:   ",
+            "/evals skill:sdlc-grill,",
+            "/evals skill:sdlc-grill, ",
+            "/evals skill:,sdlc-grill",
+            "/evals skill:sdlc-grill, , sdlc-pr-review",
+            "/evals skill:sdlc-grill sdlc-pr-review",
+            "/evals skill:sdlc-grill;id",
+            "/evals smoke extra",
+        ]
+        for body in invalid_cases:
+            proc = run_parser(body)
+            self.assertNotEqual(proc.returncode, 0, f"Expected failure for {body!r}")
 
 
 if __name__ == "__main__":

@@ -93,12 +93,31 @@ class EvalResult:
     stderr: str
     error: str | None
     assertions: list[dict[str, object]]
+    skill: str | None = None
+
+
+def parse_skill_filter(
+    skill_filter: str | list[str] | tuple[str, ...] | None,
+) -> list[str]:
+    """Normalize a single, comma-separated, or repeated skill filter into a deduplicated list."""
+    if not skill_filter:
+        return []
+    raw_items = [skill_filter] if isinstance(skill_filter, str) else list(skill_filter)
+    skills: list[str] = []
+    seen: set[str] = set()
+    for item in raw_items:
+        for part in str(item).split(","):
+            name = part.strip()
+            if name and name not in seen:
+                seen.add(name)
+                skills.append(name)
+    return skills
 
 
 def load_scenarios(
     scenarios_dir: str = SCENARIOS_DIR,
     selected_ids: list[str] | None = None,
-    skill_filter: str | None = None,
+    skill_filter: str | list[str] | tuple[str, ...] | None = None,
     tag_filter: str | None = None,
 ) -> list[Scenario]:
     """Load scenario JSON files from scenarios_dir, optionally filtered."""
@@ -133,8 +152,10 @@ def load_scenarios(
         if missing:
             raise ValueError(f"Unknown scenario id(s): {', '.join(missing)}")
 
-    if skill_filter:
-        scenarios = [s for s in scenarios if s.skill == skill_filter]
+    wanted_skills = parse_skill_filter(skill_filter)
+    if wanted_skills:
+        skill_set = set(wanted_skills)
+        scenarios = [s for s in scenarios if s.skill in skill_set]
 
     if tag_filter:
         scenarios = [s for s in scenarios if tag_filter in s.tags]
@@ -665,9 +686,47 @@ def run_scenario(
         stderr=stderr,
         error=error,
         assertions=assertion_results,
+        skill=scenario.skill,
     )
     write_outputs(output_dir, result)
     return result
+
+
+def format_pr_comment(summary: dict[str, object] | None, run_url: str) -> str:
+    """Render the Markdown summary comment posted to a pull request."""
+    if not summary:
+        return (
+            "## Live Evals Summary\n\n"
+            f"No `summary.json` was generated. Check the [workflow run]({run_url}).\n"
+        )
+
+    passed = int(summary.get("passed", 0))
+    total = int(summary.get("total", 0))
+    failed = int(summary.get("failed", 0))
+    status = "PASS" if failed == 0 and total > 0 else "FAIL"
+    lines = [
+        f"## Live Evals Summary — {status} ({passed}/{total} passed)",
+        "",
+        "| Command | Scenario | Status | Duration |",
+        "| :--- | :--- | :--- | :--- |",
+    ]
+    failed_skills: list[str] = []
+    for row in summary.get("results", []):
+        skill = row.get("skill")
+        cmd = f"`/evals skill:{skill}`" if skill else "—"
+        lines.append(
+            f"| {cmd} | `{row['scenario_id']}` | {row['status']} | {row['duration_seconds']}s |"
+        )
+        if row.get("status") != "PASS" and skill and str(skill) not in failed_skills:
+            failed_skills.append(str(skill))
+
+    if failed_skills:
+        lines.append("")
+        lines.append(f"Re-run failed skills: `/evals skill:{', '.join(failed_skills)}`")
+
+    lines.append("")
+    lines.append(f"Full transcripts and `result.json` artifacts: [workflow run]({run_url}).")
+    return "\n".join(lines) + "\n"
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -694,8 +753,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--skill",
+        action="append",
+        dest="skills",
         default=None,
-        help="Run only scenarios targeting this skill name.",
+        help="Run only scenarios targeting these skill name(s) (repeatable or comma-separated).",
     )
     parser.add_argument(
         "--tag",
@@ -733,7 +794,7 @@ def main(argv: list[str] | None = None) -> int:
     scenarios = load_scenarios(
         SCENARIOS_DIR,
         args.scenarios,
-        skill_filter=args.skill,
+        skill_filter=args.skills,
         tag_filter=args.tag,
     )
 
@@ -797,7 +858,12 @@ def main(argv: list[str] | None = None) -> int:
         "passed": sum(1 for r in results if r.status == "PASS"),
         "failed": sum(1 for r in results if r.status != "PASS"),
         "results": [
-            {"scenario_id": r.scenario_id, "status": r.status, "duration_seconds": r.duration_seconds}
+            {
+                "scenario_id": r.scenario_id,
+                "skill": r.skill,
+                "status": r.status,
+                "duration_seconds": r.duration_seconds,
+            }
             for r in results
         ],
     }
