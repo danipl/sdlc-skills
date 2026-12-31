@@ -93,6 +93,8 @@ Short summary, one line each. Full detail: `design.md`.
 
 ## Awaiting Your Approval
 
+> **Model-switch checkpoint:** Planning is complete (`openspec-propose`) and implementation (`openspec-apply-change`) has not started yet. If you want to switch models before implementation begins, do it now before replying **Proceed**.
+
 1. **Proceed** — approve the plan; agent re-validates and implements automatically.
 2. **Refine** — request changes or note edits made to the files; agent updates, re-validates, and re-shows this report.
 3. **Clarify** — answer open questions first.
@@ -105,4 +107,4 @@ Short summary, one line each. Full detail: `design.md`.
 
 - Do NOT edit application code before explicit **Proceed**.
 - Feedback loop (Refine / Clarify / Blast radius): follow [`../../sdlc-config/references/design-review.md`](../../sdlc-config/references/design-review.md) section 7, re-lint, and re-show this report.
-- **Auto mode:** if validation passed and no critical Open Question, `confirmed_decision`, or `breaking_change` blocks it, run `design.blast_radius` first when triggered, print `Auto: plan.approve -> Proceed — <reason>`, show the report, and continue to Phase 5.5 (`implement-and-close.md`).
+- **Auto mode:** `plan.approve` never skips in auto mode. When a blast-radius trigger fires, run `design.blast_radius` before emitting this report, then still STOP with the model-switch warning and wait for explicit **Proceed** before entering Phase 5.5 (`implement-and-close.md`).

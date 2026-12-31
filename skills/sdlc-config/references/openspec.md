@@ -7,7 +7,7 @@ OpenSpec is a spec tool (CLI `openspec`). It keeps two things in `{{openspec.roo
   modifies, or removes), `design.md`, and `tasks.md`. Archiving a change merges its delta specs into
   the living specs and moves the folder to `changes/archive/YYYY-MM-DD-<name>/`.
 
-Steps: **explore → propose → apply → archive**.
+Steps: **explore → propose → apply → verify → archive**.
 
 ## Main rule
 
@@ -55,14 +55,19 @@ Archived changes cannot be opened with `show`: read `changes/archive/<name>/prop
 ## Companion OpenSpec skills
 
 `openspec init` installs `openspec-*` skills and `/opsx:*` commands in a project
-(`openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`,
-`openspec-sync-specs`, `openspec-archive-change`). When they exist, follow them for
-propose / apply / update / archive. When they do not, do the same with the CLI:
+(`openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-verify-change`,
+`openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`). When they exist,
+route matching SDLC phases through them for explore / propose / apply / verify / update / archive.
+When a companion skill is not installed, do the same with the CLI:
 
+- **Explore:** read living specs (`openspec list --specs`, `openspec show "<spec>" --type spec`) and
+  active changes (`openspec list --json`) before brainstorming or grilling.
 - **Propose:** `openspec new change "<name>"`, then for each artifact in the order `openspec status`
   reports as `ready`: `openspec instructions <artifact> --change "<name>" --json`, write it.
 - **Apply:** `openspec instructions apply --change <name> --json`, then do `tasks.md` in order and
   tick each task `- [x]` after its verification passes.
+- **Verify:** `openspec validate <name> --strict`, confirm every task in `tasks.md` is ticked, and
+  reconcile implementation against `design.md` and delta specs.
 - **Update:** edit the artifact files, then `openspec validate <name> --strict`.
 - **Archive:** `openspec archive <name> --yes` (it merges delta specs), then `openspec validate --specs`.
 

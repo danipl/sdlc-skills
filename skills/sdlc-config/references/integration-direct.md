@@ -26,7 +26,7 @@ Lint ticket-branch commits with `--kind commit` (no `--landing`). When `{{rules.
 
 ## Land (after user chooses "Push to `{{repo.default_branch}}`")
 
-1. Archive active OpenSpec change on the ticket branch (`openspec-archive-change` or `openspec archive "<change>" --yes`, `--skip-specs` if `skip_specs: true`), run `openspec validate --specs`, and commit (`{{repo.commit_pattern}}` `Archive OpenSpec change and sync specs`).
+1. Archive active OpenSpec change on the ticket branch via `openspec-archive-change` when installed (else `openspec archive "<change>" --yes` per `openspec.md`, `--skip-specs` if `skip_specs: true`), run `openspec validate --specs`, and commit (`{{repo.commit_pattern}}` `Archive OpenSpec change and sync specs`).
 2. Update default branch and squash-commit:
    ```bash
    git fetch {{repo.remote}} {{repo.default_branch}}

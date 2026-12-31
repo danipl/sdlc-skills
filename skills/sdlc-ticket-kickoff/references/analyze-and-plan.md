@@ -29,7 +29,7 @@ Skip if Phase 3 left no user decision (`Grill: skipped — no open decisions`). 
 
 ## Phase 4: Write & validate OpenSpec change
 
-1. **Scaffold:** `openspec new change "<change>"` (skip if Phase 0 found it). If OpenSpec is off, write all four sections into `$SCRATCH/<id>-plan.md` and note it in the report.
+1. **Scaffold & propose:** follow `openspec-propose` when installed; otherwise use the CLI steps in `../../sdlc-config/references/openspec.md` (`openspec new change "<change>"`, skip if Phase 0 found it). If OpenSpec is off, write all four sections into `$SCRATCH/<id>-plan.md` and note it in the report.
 2. **Write artifacts** (check `openspec status --change "<change>" --json` and `openspec instructions <artifact> --change "<change>" --json`):
    - `proposal.md`: Why (`<ID>` + ADRs), In/Out of Scope, drift reconciliation, affected capabilities (or `skip_specs: true` + reason).
    - `specs/<capability>/spec.md`: delta specs (`ADDED`/`MODIFIED`/`REMOVED Requirements`, RFC 2119, `#### Scenario:` WHEN/THEN). Skip if `skip_specs: true`.

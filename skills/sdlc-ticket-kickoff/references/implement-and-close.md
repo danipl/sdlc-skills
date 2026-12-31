@@ -9,8 +9,8 @@ Read only after **Proceed** (gate `plan.approve`) or Phase 0 resume of an in-pro
 3. **Re-validate (Phase 4.3 loop, max 3 rounds):** `openspec validate --strict`, project rules, `design_check.py design`, and `output_lint.py --kind artifact` on `design.md`.
    - Pass -> go to step 4 immediately.
    - Fail -> fix format/structure issues yourself; if a fix changes scope, behavior, or a confirmed decision (`scope_change` / `confirmed_decision`, critical), stop and ask with a Decision Brief. Commit any plan edits (`OpenSpec plan: validation fixes`).
-4. **Implement automatically:** follow `openspec-apply-change` (or `openspec.md`), executing `tasks.md` layer by layer, verifying each task, and ticking `- [x]`. Delegate layers via `{{delegates}}` when supported.
-5. **Self-review:** check diff against `design.md`, delta specs, ticket DoD, and project rules (`invariants`, `paired_files`, `i18n`, `ui`). Confirm all `tasks.md` items are ticked. In `direct` mode, set ticket stage to `review`.
+4. **Implement automatically:** follow `openspec-apply-change` when installed (else `openspec.md` CLI fallback), executing `tasks.md` layer by layer, verifying each task, and ticking `- [x]`. Delegate layers via `{{delegates}}` when supported.
+5. **Self-review:** run `openspec-verify-change` when installed (else `openspec validate --strict` and manual reconciliation per `openspec.md`), checking diff against `design.md`, delta specs, ticket DoD, and project rules (`invariants`, `paired_files`, `i18n`, `ui`). Confirm all `tasks.md` items are ticked. In `direct` mode, set ticket stage to `review`.
 
 ## Phase 6: Close-out — verify, commit, manual test or land
 
