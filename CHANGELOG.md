@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/danipl/sdlc-skills/compare/v0.11.0...v0.12.0) (2026-12-31)
+
+
+### Features
+
+* **evals:** add Command column to PR summary and support multi-skill filtering ([cb25d34](https://github.com/danipl/sdlc-skills/commit/cb25d3478c20d4d0405b585118ab50b67a12e8d4))
+* **SK-102:** Rich descriptions, model-switch stop, and close-out ([#106](https://github.com/danipl/sdlc-skills/issues/106)) ([01f3c60](https://github.com/danipl/sdlc-skills/commit/01f3c60db4adbf056ebd83eed5c1be4a536d3f23))
+
+
+### Documentation
+
+* document all skills with goals and structured outputs ([7f06a99](https://github.com/danipl/sdlc-skills/commit/7f06a993022f94c8013b3ae006af27858322670a))
+
 ## [0.11.0](https://github.com/danipl/sdlc-skills/compare/v0.10.0...v0.11.0) (2026-12-30)
 
 
