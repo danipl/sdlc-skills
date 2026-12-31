@@ -2,15 +2,20 @@
 """Lint an sdlc output against references/output-standard.md.
 
 Usage:
-  output_lint.py --kind report|artifact|commit|step|pr [--landing] [FILE]   (FILE omitted or "-" = stdin)
+  output_lint.py --kind report|artifact|commit|step|pr|ticket [--landing] [FILE]   (FILE omitted or "-" = stdin)
 
 Prints one line per problem: "ERROR <line>: <message>" or "WARN <line>: <message>".
 Last line: "RESULT PASS" or "RESULT FAIL" (exit 1 on FAIL). Warnings do not fail.
 
---kind pr checks a pull request body: it needs non-empty Summary, Why, How, Design analysis, and
-Non-functional impact sections (headings of level 2 to 4, case ignored), warns on sdlc-* or
-OpenSpec mentions in prose outside code blocks (respecting communication.allow), and runs the
-writing checks of artifact.
+--kind pr checks a pull request body: it needs non-empty Summary, Why, How, Design analysis,
+Non-functional impact, and How to review & test sections (headings of level 2 to 4, case ignored),
+requires structured design evidence in non-N/A Design analysis, warns on sdlc-* or OpenSpec mentions
+in prose outside code blocks (respecting communication.allow), and runs the writing checks of
+artifact.
+
+--kind ticket checks a ticket body: it needs non-empty Problem, Goal, Scope, Out of Scope,
+Functional & Non-Functional Requirements, Technical Context, and Definition of Done sections
+(headings of level 2 to 4, case ignored), and runs the writing checks of artifact.
 
 --kind commit --landing checks the title that lands on the default branch (a PR title or a squash
 subject). When .agents/sdlc.yaml has release.mode: release_please, the subject must be a
@@ -147,9 +152,22 @@ def check_decisions(lines, err):
         err(i + 1, "'## Decisions' needs a table with a 'Made by' column, or 'N/A — <reason>'")
 
 
-PR_SECTIONS = ("Summary", "Why", "How", "Design analysis", "Non-functional impact")
-PR_HEADING = re.compile(r"^#{2,4}\s+(.+?)\s*#*\s*$")
+PR_SECTIONS = ("Summary", "Why", "How", "Design analysis", "Non-functional impact", "How to review & test")
+TICKET_SECTIONS = (
+    "Problem",
+    "Goal",
+    "Scope",
+    "Out of Scope",
+    "Functional & Non-Functional Requirements",
+    "Technical Context",
+    "Definition of Done",
+)
+SECTION_HEADING = re.compile(r"^#{2,4}\s+(.+?)\s*#*\s*$")
 PR_NOISE_RE = re.compile(r"\b(sdlc-[a-z0-9-]+|openspec)\b", re.I)
+DESIGN_EVIDENCE_RE = re.compile(
+    r"(?:^\s*(?:```+|~~~+)|^\s*\|.+\|\s*$|\b(?:invariants?|decisions?|interfaces?|diagrams?|blast radius|solid|reuse)\b)",
+    re.I,
+)
 
 
 def check_pr_noise(body, allow, warn):
@@ -164,10 +182,9 @@ def check_pr_noise(body, allow, warn):
             warn(n, "process noise '%s': keep SDLC workflow terms out of PR descriptions" % term)
 
 
-def check_pr_sections(lines, err):
-    """PR kind only. Error when a required section heading is missing, or when it has no text
-    before the next heading."""
-    fence, outside = None, []  # line indexes outside fenced code blocks
+def _heading_spans(lines):
+    """Return (heads, spans) for headings outside fenced code blocks."""
+    fence, outside = None, []
     for i, l in enumerate(lines):
         m = re.match(r"^\s*(```+|~~~+)", l)
         if m:
@@ -175,9 +192,14 @@ def check_pr_sections(lines, err):
             continue
         if not fence:
             outside.append(i)
-    heads = [i for i in outside if re.match(r"^#{1,6}\s", lines[i])]
-    for name in PR_SECTIONS:
-        found = [i for i in heads for m in [PR_HEADING.match(lines[i])]
+    return [i for i in outside if re.match(r"^#{1,6}\s", lines[i])]
+
+
+def check_required_sections(lines, required, err):
+    """Error when any required heading (level 2 to 4, case ignored) is missing or empty."""
+    heads = _heading_spans(lines)
+    for name in required:
+        found = [i for i in heads for m in [SECTION_HEADING.match(lines[i])]
                  if m and m.group(1).strip().lower() == name.lower()]
         if not found:
             err(1, "missing '%s' section" % name)
@@ -188,9 +210,27 @@ def check_pr_sections(lines, err):
             err(i + 1, "'%s' section is empty" % name)
 
 
+def check_pr_design_analysis(lines, err):
+    """PR kind only. Non-N/A Design analysis must include structured design evidence."""
+    heads = _heading_spans(lines)
+    found = [i for i in heads for m in [SECTION_HEADING.match(lines[i])]
+             if m and m.group(1).strip().lower() == "design analysis"]
+    if not found:
+        return
+    i = found[0]
+    end = min([h for h in heads if h > i] or [len(lines)])
+    section_lines = [lines[j] for j in range(i + 1, end) if lines[j].strip()]
+    if not section_lines:
+        return
+    if re.match(r"^N/A\s*[—-]", section_lines[0].strip()):
+        return
+    if not any(DESIGN_EVIDENCE_RE.search(line) for line in section_lines):
+        err(i + 1, "'Design analysis' needs structured evidence (diagram, diff/code block, table, or explicit invariants/decisions) or 'N/A — <reason>'")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=["report", "artifact", "commit", "step", "pr"], required=True)
+    ap.add_argument("--kind", choices=["report", "artifact", "commit", "step", "pr", "ticket"], required=True)
     ap.add_argument("--template", action="store_true", help="placeholders allowed (checks skill templates)")
     ap.add_argument("--landing", action="store_true",
                     help="with --kind commit: the title that lands on the default branch (PR or squash title)")
@@ -280,8 +320,11 @@ def main():
             err(1, "landing title is not a Conventional Commit subject ('feat(PROJ-1): Add x'); "
                    "Release Please skips it (release.mode release_please)")
     elif args.kind == "pr":
-        check_pr_sections(lines, err)
+        check_required_sections(lines, PR_SECTIONS, err)
+        check_pr_design_analysis(lines, err)
         check_pr_noise(body, allow, warn)
+    elif args.kind == "ticket":
+        check_required_sections(lines, TICKET_SECTIONS, err)
     elif args.kind == "step":
         if any(l.startswith("> **TL;DR**") for l in lines):
             warn(1, "step messages do not start with a TL;DR")

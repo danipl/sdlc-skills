@@ -73,7 +73,7 @@ For each wave in order:
 - **`pr` mode, `single_pr` (`integration-pr.md`, no auto-merge):**
   1. Archive every subtask's OpenSpec change on the epic branch (`openspec archive "<change>" --yes`, `--skip-specs` if `skip_specs: true`), run `openspec validate --specs`, and commit (`{{repo.commit_pattern}}` `Archive OpenSpec changes and sync specs`).
   2. Push the epic branch (`git push -u {{repo.remote}} <epic-branch>`).
-  3. Write one PR body listing all subtasks and `{{repo.closes_pattern}}` for every subtask and the epic; lint with `output_lint.py --kind pr` and lint landing title with `output_lint.py --kind commit --landing`.
+  3. Write one PR body following the 6-section layout in `integration-pr.md`: summarize all subtasks, pull Mermaid code-path/state diagrams, interface diffs, invariants touched, key decisions, and blast radius from each subtask's `design.md` and ticket, and include `{{repo.closes_pattern}}` for every subtask and the epic; lint with `output_lint.py --kind pr` and lint landing title with `output_lint.py --kind commit --landing`.
   4. Run `pr-create` (pass `--draft` when Draft was chosen in Phase 2; same flow for ready and draft, never auto-merge). If host refuses `--draft`, stop and ask: create ready for review or stop.
   5. Set every subtask and the epic to stage `review`.
 - **`pr` mode, `stacked_prs` (`integration-pr.md`, no auto-merge):**

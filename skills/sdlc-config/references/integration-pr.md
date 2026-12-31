@@ -56,7 +56,7 @@ Without `{{repo.pr_template}}`, use these 6 sections in order:
 - After: <behavior after>
 
 ## Design analysis
-<Code-path diagram, interface diffs, SOLID/reuse note, or "N/A — simple change.">
+<Synthesize from `design.md` and the ticket: human-friendly prose plus Mermaid code-path/state diagram, new/modified interface diffs, invariants touched, key decisions (research/grill/implementation), and blast radius. Use `N/A — <reason>` only for trivial changes.>
 
 ## Non-functional impact
 - <Performance/token cost, compatibility, security, CI time. Or "None".>
@@ -67,7 +67,7 @@ Without `{{repo.pr_template}}`, use these 6 sections in order:
 
 Ticket: [<ID>](<ID-URL>)
 ```
-With `{{repo.pr_template}}`, fill every section and include headings named `Summary`, `Why`, `How`, `Design analysis`, and `Non-functional impact`.
+With `{{repo.pr_template}}`, fill every section and include headings named `Summary`, `Why`, `How`, `Design analysis`, `Non-functional impact`, and `How to review & test`.
 
 ## Publish (after user chooses "Push + create PR")
 

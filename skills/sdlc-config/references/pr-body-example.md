@@ -48,6 +48,8 @@ flowchart LR
 
 **SOLID, patterns, and reuse:** Single responsibility and dependency inversion hold via the new
 `IdempotencyStore` port; reuses the existing clock helper for 24-hour key expiry.
+**Invariants & decisions:** Preserves the no-duplicate-charge invariant; scoped keys per customer
+account (confirmed during design discussion) instead of globally.
 
 | Area | Dependents | Tests | Risk | Mitigation |
 | :--- | :--- | :--- | :--- | :--- |
