@@ -49,5 +49,5 @@ _(re-reviews only: previous-round status per finding: FIXED / STILL OPEN)_
 
 ## 3. Close-out (gate `land`)
 
-Run only when verdict is `APPROVED` (or `APPROVED WITH SUGGESTIONS` accepted by user) and user says "close it" / "merge it" (or auto mode passes `land` on clean `APPROVED`).
-Follow `integration-pr.md` or `integration-direct.md` "Land" steps: archive OpenSpec change, lint landing title (`output_lint.py --kind commit --landing`), merge PR or squash-commit to default branch, close ticket, emit landing report. In auto mode, `land` reuses the `integration-pr.md` ready/draft recommendation unless an explicit `ask` override or `no_clear_recommendation` applies.
+Run when verdict is `APPROVED` (or `APPROVED WITH SUGGESTIONS` accepted by user) and user says `"close the session"`, `"close it"`, `"the work is finished"`, `"merge it"`, or synonyms (or auto mode passes `land` on clean `APPROVED`).
+Follow the **Session close-out** section in `integration-pr.md` or `integration-direct.md`: tear down checkout-owned test stack via `stack_stop.py` (keeping `foreign_work`), delete `{{research.dir}}`, perform state-aware publish or land (archive OpenSpec change, lint landing title with `output_lint.py --kind commit --landing`, merge PR or squash-commit to default branch, run `close-done` on related tickets), auto-close the parent epic when zero open subtasks remain, and emit the landing report. In auto mode, `land` reuses the `integration-pr.md` ready/draft recommendation unless an explicit `ask` override or `no_clear_recommendation` applies.

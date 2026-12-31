@@ -20,19 +20,31 @@
 
 - <not covered item 1>
 
+## Functional & Non-Functional Requirements
+
+- **Functional:** <observable behavior or user flow>
+- **Non-functional:** <performance, compatibility, security, reliability, or "None">
+
+## Technical Context
+
+- **Invariants & paired files:** <touched `rules.invariants` / `rules.paired_files`, or "None">
+- **Interfaces:** <new or modified contracts/APIs/schemas, or "None">
+- **Diagram:** <Mermaid flowchart or stateDiagram for non-trivial changes>
+(for trivial single-file or copy changes, write only `N/A — <reason>`)
+
 ## Dependencies
 
 - <ticket ids this needs first, or "None">
 
 ## Decisions
 
-Confirmed in `sdlc-grill` on <YYYY-MM-DD>. Kickoff treats each row as a confirmed decision.
+Confirmed in `sdlc-grill`, research, or discussion on <YYYY-MM-DD>. Kickoff treats each row as a confirmed decision.
 
 | # | Topic | Decision |
 | :--- | :--- | :--- |
 | 1 | <branch or topic> | <the decision, one testable sentence> |
 
-(include `## Decisions` only when an `sdlc-grill` Decision Record exists)
+(include `## Decisions` when `sdlc-grill`, research, or user discussion settled decisions)
 
 ## Open Questions
 

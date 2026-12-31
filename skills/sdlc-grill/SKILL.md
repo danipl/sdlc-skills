@@ -29,7 +29,7 @@ Follow [`../sdlc-config/references/step0.md`](../sdlc-config/references/step0.md
 2. Load only files listed in `LOAD:` lines from `ready`.
 3. Follow [`../sdlc-config/references/output-standard.md`](../sdlc-config/references/output-standard.md).
 
-Read-only interrogation of an idea, plan, or ticket until every branch is confirmed or explicitly deferred, producing a **Decision Record** that hands off to sdlc-ticket-create or back to `sdlc-ticket-kickoff`. (Use `openspec-explore` for open-ended brainstorming; use `sdlc-grill` to harden decisions.)
+Read-only interrogation of an idea, plan, or ticket until every branch is confirmed or explicitly deferred, producing a **Decision Record** that hands off to sdlc-ticket-create or back to `sdlc-ticket-kickoff`. (Route open-ended brainstorming to `openspec-explore` when installed, else `openspec.md` read-only CLI steps; use `sdlc-grill` to harden decisions.)
 
 ## Invariants
 

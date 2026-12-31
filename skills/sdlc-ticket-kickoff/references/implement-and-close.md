@@ -9,8 +9,8 @@ Read only after **Proceed** (gate `plan.approve`) or Phase 0 resume of an in-pro
 3. **Re-validate (Phase 4.3 loop, max 3 rounds):** `openspec validate --strict`, project rules, `design_check.py design`, and `output_lint.py --kind artifact` on `design.md`.
    - Pass -> go to step 4 immediately.
    - Fail -> fix format/structure issues yourself; if a fix changes scope, behavior, or a confirmed decision (`scope_change` / `confirmed_decision`, critical), stop and ask with a Decision Brief. Commit any plan edits (`OpenSpec plan: validation fixes`).
-4. **Implement automatically:** follow `openspec-apply-change` (or `openspec.md`), executing `tasks.md` layer by layer, verifying each task, and ticking `- [x]`. Delegate layers via `{{delegates}}` when supported.
-5. **Self-review:** check diff against `design.md`, delta specs, ticket DoD, and project rules (`invariants`, `paired_files`, `i18n`, `ui`). Confirm all `tasks.md` items are ticked. In `direct` mode, set ticket stage to `review`.
+4. **Implement automatically:** follow `openspec-apply-change` when installed (else `openspec.md` CLI fallback), executing `tasks.md` layer by layer, verifying each task, and ticking `- [x]`. Delegate layers via `{{delegates}}` when supported.
+5. **Self-review:** run `openspec-verify-change` when installed (else `openspec validate --strict` and manual reconciliation per `openspec.md`), checking diff against `design.md`, delta specs, ticket DoD, and project rules (`invariants`, `paired_files`, `i18n`, `ui`). Confirm all `tasks.md` items are ticked. In `direct` mode, set ticket stage to `review`.
 
 ## Phase 6: Close-out — verify, commit, manual test or land
 
@@ -38,7 +38,5 @@ Follow the active integration reference (`integration-pr.md` or `integration-dir
 ```
 
    - If user picks **Manual test**: run [`sdlc-manual-test`](../../sdlc-manual-test/SKILL.md), commit its report (`openspec/changes/<change>/manual-checks-<id>.md`), then show this choice again.
-4. **Land (on user choice or auto `land`):**
-   - `direct` (`integration-direct.md`): archive change, lint squash title (`--kind commit --landing`), squash onto `{{repo.default_branch}}`, push, close ticket, emit report.
-   - `pr` (`integration-pr.md`): resolve **ready for review or draft** (ask in manual mode or on `autonomy.gates.land: ask`; reuse the existing recommendation in auto mode unless unclear), push branch, lint PR body (`output_lint.py --kind pr`) and PR title (`--kind commit --landing`), create PR, set ticket stage to `review`, emit `PR Published` report.
+4. **Session close-out / Land (on `"close the session"`, `"close it"`, `"the work is finished"`, user landing choice, or auto `land`):** follow the **Session close-out** section in `integration-pr.md` or `integration-direct.md` (tear down any checkout-owned stack via `stack_stop.py` keeping `foreign_work`, delete `{{research.dir}}`, then publish a new PR or land/merge based on state, and auto-close the parent epic when zero open subtasks remain).
 5. **Stay local:** stop without pushing; note plan, branch, and tasks remain on disk.

@@ -26,7 +26,7 @@ Lint ticket-branch commits with `--kind commit` (no `--landing`). When `{{rules.
 
 ## Land (after user chooses "Push to `{{repo.default_branch}}`")
 
-1. Archive active OpenSpec change on the ticket branch (`openspec-archive-change` or `openspec archive "<change>" --yes`, `--skip-specs` if `skip_specs: true`), run `openspec validate --specs`, and commit (`{{repo.commit_pattern}}` `Archive OpenSpec change and sync specs`).
+1. Archive active OpenSpec change on the ticket branch via `openspec-archive-change` when installed (else `openspec archive "<change>" --yes` per `openspec.md`, `--skip-specs` if `skip_specs: true`), run `openspec validate --specs`, and commit (`{{repo.commit_pattern}}` `Archive OpenSpec change and sync specs`).
 2. Update default branch and squash-commit:
    ```bash
    git fetch {{repo.remote}} {{repo.default_branch}}
@@ -43,8 +43,17 @@ Lint ticket-branch commits with `--kind commit` (no `--landing`). When `{{rules.
    ```
    If rejected because `<BASE>` moved: `git fetch`, `git rebase <BASE>`, re-run verification gate, push again.
    If rejected for any other reason (protected branch, permissions): stop and report `BLOCKED`.
-5. Verify ticket closed via tracker `read`; if still open, run `close-done` and verify.
+5. Verify ticket closed via tracker `read`; if still open, run `close-done` and verify. Check parent epic auto-close (step 4 below).
 6. Emit `Pushed to {{repo.default_branch}}` report (`Commit`, `Ticket`, `OpenSpec Change`, `Local branch`, `## Decisions`, `**Next step:**`).
+
+## Session close-out ("close the session", "close it", "the work is finished")
+
+Run these steps in order when the user finishes a session from `sdlc-ticket-kickoff` Phase 6 or `sdlc-pr-review`:
+
+1. **Tear down test environment:** if a local test stack started by this checkout is running, stop it via `python3 -I ../sdlc-manual-test/scripts/stack_stop.py` (keep the `foreign_work` critical stop for processes not started by this checkout).
+2. **Clean up research folder:** delete the entire `{{research.dir}}` (default `.agents/research/`) folder if it exists.
+3. **Land:** run **Land** above (archive OpenSpec, squash-commit onto `{{repo.default_branch}}`, push, and run `close-done` on related tickets).
+4. **Parent epic auto-close (after `close-done`):** check tracker `parent` (and `Part of <EPIC-ID>` in the ticket body). If a parent epic exists, list its `children` and task list; when zero open subtasks remain, run `close-done` on the parent epic too, verify it is closed, and include it in the report.
 
 ## Choice shown before landing
 

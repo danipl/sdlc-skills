@@ -13,9 +13,10 @@ without reading it.
 `<BASE>` = `{{repo.remote}}/{{repo.default_branch}}`. Run `git fetch {{repo.remote}} {{repo.default_branch}}`
 first (read-only for the checkout), so the checks below compare against the latest default branch.
 
-The brief is `{{research.dir}}/<id>.md` (default `.agents/research/<id>.md`). Its facts table holds
-`Researched on`, `Base commit`, and `Description hash`; its Impact map has a `File` column with plain
-paths (no `:line`).
+The brief is `{{research.dir}}/<id>.md` (default `.agents/research/<id>.md`). Session close-out
+removes the entire `{{research.dir}}` folder when a session ends (`integration-pr.md`,
+`integration-direct.md`). Its facts table holds `Researched on`, `Base commit`, and
+`Description hash`; its Impact map has a `File` column with plain paths (no `:line`).
 
 | What you find | State |
 | :--- | :--- |

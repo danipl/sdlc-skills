@@ -20,6 +20,9 @@ triggers:
   - "continue"
   - "continúa"
   - "resume"
+  - "close the session"
+  - "the work is finished"
+  - "cierra la sesión"
   - "/sdlc-ticket-kickoff"
 metadata:
   language_policy: "Analysis, code, and plans in project.artifact_language; conversation in the user's language"
@@ -69,12 +72,12 @@ If a change was found, print a compact `### Phase 0 — Resume` table (`Change`,
 | :--- | :--- | :--- |
 | **Phases 1–4** (Fetch, Branch, Align, Grill, Plan) | New ticket or Refine/Clarify | **MUST read** [`references/analyze-and-plan.md`](references/analyze-and-plan.md) before Phase 1 |
 | **Phase 5** (Kickoff report & STOP) | Plan committed and validated | **MUST read** [`references/kickoff-report.md`](references/kickoff-report.md) before writing the report |
-| **Phases 5.5–6** (Implement, Verify, Land) | User answered **Proceed** or resume in progress | **MUST read** [`references/implement-and-close.md`](references/implement-and-close.md) before Phase 5.5 |
+| **Phases 5.5–6** (Implement, Verify, Close-out / Land) | User answered **Proceed**, resume in progress, or `"close the session"` / `"close it"` / `"the work is finished"` | **MUST read** [`references/implement-and-close.md`](references/implement-and-close.md) before Phase 5.5 |
 
 ## Gates summary
 
 - `research` (Phase 1): [`../sdlc-config/references/research-gate.md`](../sdlc-config/references/research-gate.md) (skipped on Phase 0 resume).
 - `decision` (Phase 3.5): run [`sdlc-grill`](../sdlc-grill/SKILL.md) only when open decisions remain.
 - `design.blast_radius` (Phase 5): run blast radius analysis before `plan.approve` when triggered in auto mode, or when user picks option 4.
-- `plan.approve` (Phase 5 STOP): never edit application code before explicit **Proceed** (auto mode passes only if validation passed and no critical question/`confirmed_decision`/`breaking_change` blocks it).
+- `plan.approve` (Phase 5 STOP): always stops after `openspec-propose` and before `openspec-apply-change` (including in auto mode) with a model-switch warning; never edit application code before explicit **Proceed**.
 - `manual_test` & `land` (Phase 6): offer manual test or landing; in `pr` mode ask **ready for review or draft** in manual mode or on `autonomy.gates.land: ask` (in auto mode, reuse the existing recommendation unless no clear recommendation exists).

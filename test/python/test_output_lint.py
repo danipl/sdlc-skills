@@ -174,9 +174,64 @@ class OutputLintTest(RepoTestCase):
         self.assertPass(PR_BODY, "pr")
 
     def test_pr_body_missing_sections(self):
-        for name in ("Summary", "Why", "How", "Design analysis", "Non-functional impact"):
+        for name in ("Summary", "Why", "How", "Design analysis", "Non-functional impact", "How to review & test"):
             text = PR_BODY.replace("## %s\n" % name, "## Other\n")
             self.assertFail(text, "missing '%s' section" % name, "pr")
+
+    def test_pr_body_thin_design_analysis_fails(self):
+        text = PR_BODY.replace(
+            "N/A — small documentation and script change.",
+            "Updated the service to handle retries.",
+        )
+        self.assertFail(text, "'Design analysis' needs structured evidence", "pr")
+
+    def test_pr_body_structured_design_analysis_passes(self):
+        for block in (
+            "```mermaid\nflowchart LR\n  A --> B\n```",
+            "- **Invariants:** preserves tenant isolation.",
+            "| Area | Risk |\n| :--- | :--- |\n| API | Low |",
+        ):
+            with self.subTest(block=block[:20]):
+                text = PR_BODY.replace("N/A — small documentation and script change.", block)
+                self.assertPass(text, "pr")
+
+    def test_ticket_body_passes_and_rejects_missing_or_empty(self):
+        ticket = """\
+## Problem
+Issues lack technical context.
+
+## Goal
+Include requirements and technical context in every ticket.
+
+## Scope
+- Update ticket template and linter.
+
+## Out of Scope
+- Editing closed issues.
+
+## Functional & Non-Functional Requirements
+- Functional: template includes required headings.
+
+## Technical Context
+N/A — documentation update only.
+
+## Definition of Done
+- Ticket linter passes.
+"""
+        self.assertPass(ticket, "ticket")
+        for name in (
+            "Problem",
+            "Goal",
+            "Scope",
+            "Out of Scope",
+            "Functional & Non-Functional Requirements",
+            "Technical Context",
+            "Definition of Done",
+        ):
+            with self.subTest(missing=name):
+                self.assertFail(ticket.replace("## %s\n" % name, "## Other\n"), "missing '%s' section" % name, "ticket")
+        empty_ctx = ticket.replace("N/A — documentation update only.\n", "")
+        self.assertFail(empty_ctx, "'Technical Context' section is empty", "ticket")
 
     def test_pr_body_rejects_legacy_what_changes(self):
         legacy = """\
