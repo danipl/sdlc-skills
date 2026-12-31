@@ -82,7 +82,18 @@ With `{{repo.pr_template}}`, fill every section and include headings named `Summ
 
 1. Archive active OpenSpec change on the PR branch via `openspec-archive-change` when installed (else `openspec archive "<change>" --yes` per `openspec.md`, `--skip-specs` if `skip_specs: true`), run `openspec validate --specs`, commit (`{{repo.commit_pattern}}` `Archive OpenSpec change and sync specs`), and push.
 2. Run `pr-ready` if draft, lint squash title (`--kind commit --landing`), run `pr-merge` with `{{repo.merge_method}}` (always pass `--subject` on squash) and branch deletion if `{{repo.delete_branch_on_merge}}`. Verify merged via `pr-view`.
-3. Close ticket (`close-done`) and verify.
+3. Close ticket (`close-done`) and verify. Check parent epic auto-close (step 4 below).
+
+## Session close-out ("close the session", "close it", "the work is finished")
+
+Run these steps in order when the user finishes a session from `sdlc-ticket-kickoff` Phase 6 or `sdlc-pr-review`:
+
+1. **Tear down test environment:** if a local test stack started by this checkout is running, stop it via `python3 -I ../sdlc-manual-test/scripts/stack_stop.py` (keep the `foreign_work` critical stop for processes not started by this checkout).
+2. **Clean up research folder:** delete the entire `{{research.dir}}` (default `.agents/research/`) folder if it exists.
+3. **State-aware publish or land:**
+   - **No PR exists yet for the branch:** run **Publish** above (push, create PR with `Closes #<n>` for related tickets, set related tickets to stage `review`; do not close tickets before merge).
+   - **Approved PR is already open:** run **Land** above (archive OpenSpec, merge PR, run `close-done` on related tickets and verify each is closed).
+4. **Parent epic auto-close (after `close-done`):** check tracker `parent` (and `Part of <EPIC-ID>` in the ticket body). If a parent epic exists, list its `children` and task list; when zero open subtasks remain, run `close-done` on the parent epic too, verify it is closed, and include it in the report.
 
 ## Choice shown before landing
 

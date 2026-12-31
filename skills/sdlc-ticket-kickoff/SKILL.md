@@ -20,6 +20,9 @@ triggers:
   - "continue"
   - "continúa"
   - "resume"
+  - "close the session"
+  - "the work is finished"
+  - "cierra la sesión"
   - "/sdlc-ticket-kickoff"
 metadata:
   language_policy: "Analysis, code, and plans in project.artifact_language; conversation in the user's language"
@@ -69,7 +72,7 @@ If a change was found, print a compact `### Phase 0 — Resume` table (`Change`,
 | :--- | :--- | :--- |
 | **Phases 1–4** (Fetch, Branch, Align, Grill, Plan) | New ticket or Refine/Clarify | **MUST read** [`references/analyze-and-plan.md`](references/analyze-and-plan.md) before Phase 1 |
 | **Phase 5** (Kickoff report & STOP) | Plan committed and validated | **MUST read** [`references/kickoff-report.md`](references/kickoff-report.md) before writing the report |
-| **Phases 5.5–6** (Implement, Verify, Land) | User answered **Proceed** or resume in progress | **MUST read** [`references/implement-and-close.md`](references/implement-and-close.md) before Phase 5.5 |
+| **Phases 5.5–6** (Implement, Verify, Close-out / Land) | User answered **Proceed**, resume in progress, or `"close the session"` / `"close it"` / `"the work is finished"` | **MUST read** [`references/implement-and-close.md`](references/implement-and-close.md) before Phase 5.5 |
 
 ## Gates summary
 
