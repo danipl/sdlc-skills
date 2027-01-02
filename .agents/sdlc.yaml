@@ -79,6 +79,6 @@ release:
   mode: release_please
 
 autonomy:
-  auto_mode: false
+  auto_mode: true
   critical_extra:
     - "Any change that removes or weakens an approval gate or a critical decision category in a skill."
