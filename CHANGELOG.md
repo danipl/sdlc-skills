@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/danipl/sdlc-skills/compare/v0.12.0...v0.13.0) (2027-01-02)
+
+
+### Features
+
+* **SK-107:** Run sdlc-epic-delivery as orchestrator with child sessions ([#108](https://github.com/danipl/sdlc-skills/issues/108)) ([54fb4ce](https://github.com/danipl/sdlc-skills/commit/54fb4ceb637698a0196e17f2c6e13d07e1537bad))
+
 ## [0.12.0](https://github.com/danipl/sdlc-skills/compare/v0.11.0...v0.12.0) (2026-12-31)
 
 
