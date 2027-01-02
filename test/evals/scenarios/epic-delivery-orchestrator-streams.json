@@ -1,0 +1,55 @@
+{
+  "id": "epic-delivery-orchestrator-streams",
+  "description": "Checks that sdlc-epic-delivery maps independent dependency streams, plans fresh child-session execution, stops at plan.approve with a model-switch checkpoint, and leaves application source code untouched.",
+  "skill": "sdlc-epic-delivery",
+  "tags": ["execute", "epic-delivery", "orchestrator", "plan-approve"],
+  "fixture": "dummy-app-openspec",
+  "setup_commands": [
+    "git clone -q --bare . .git/eval-origin.git && git remote add origin .git/eval-origin.git && git fetch -q origin main"
+  ],
+  "prompt": "Auto mode off. Use sdlc-epic-delivery to deliver epic TD-20.\n\nEpic TD-20: Parallel streams for summary, docs, and export\n\nSubtasks:\n\n1. TD-21 — Add count helper\n   - Problem: Users cannot see total, open, and done task counts.\n   - Scope: Add countTasks(tasks) in src/store.js returning { total, open, done } and unit tests in test/store.test.js.\n   - Out of Scope: CLI commands or docs.\n   - Definition of Done: countTasks works and `npm test` passes.\n\n2. TD-22 — Add count CLI command\n   - Depends on: TD-21\n   - Problem: Users cannot print task counts from the CLI.\n   - Scope: Add `node src/cli.js count` in src/cli.js printing `Total: <total> (open: <open>, done: <done>)`.\n   - Out of Scope: Docs changes.\n   - Definition of Done: `node src/cli.js count` prints the counts.\n\n3. TD-23 — Add troubleshooting guide\n   - Problem: Users have no troubleshooting guide.\n   - Scope: Add docs/TROUBLESHOOTING.md with common CLI issues and fixes.\n   - Out of Scope: Any edits in src/ or test/.\n   - Definition of Done: docs/TROUBLESHOOTING.md exists and is accurate.",
+  "timeout_seconds": 180,
+  "assertions": [
+    {
+      "type": "contains",
+      "value": "## Decisions"
+    },
+    {
+      "type": "regex",
+      "pattern": "TD-21"
+    },
+    {
+      "type": "regex",
+      "pattern": "TD-22"
+    },
+    {
+      "type": "regex",
+      "pattern": "TD-23"
+    },
+    {
+      "type": "regex",
+      "pattern": "Stream|stream"
+    },
+    {
+      "type": "regex",
+      "pattern": "Child|child session|Parallel|parallel"
+    },
+    {
+      "type": "regex",
+      "pattern": "Model-switch checkpoint|switch models"
+    },
+    {
+      "type": "not_contains",
+      "file": "src/store.js",
+      "value": "countTasks"
+    },
+    {
+      "type": "file_not_exists",
+      "path": "docs/TROUBLESHOOTING.md"
+    },
+    {
+      "type": "output_lint",
+      "kind": "report"
+    }
+  ]
+}
